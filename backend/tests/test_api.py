@@ -3,9 +3,10 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event
+from sqlalchemy.orm import Session
 
 from app.auth import seed
-from app.db import Base
+from app.db import Base, Message, Run, Thread
 from app.main import create_app
 from app.settings import Settings
 
@@ -259,3 +260,30 @@ def test_restore_rejects_a_race_after_the_preview(clients):
     assert stale.status_code == 409, stale.text
     assert stale.json()["versions"] == {"persistent": 1, "current_search": 1}
     assert stale.json()["snapshot"]["profile"]["items"]["budget.max"]["value"] == 4_000_000
+
+
+def test_conversation_history_searches_owned_message_text(clients):
+    alice, bob, engine = clients
+    first = create_conversation(alice, "Cuộc trò chuyện mới")
+    foreign = create_conversation(bob, "Chat riêng")
+    with Session(engine) as db:
+        for thread, message in [
+            (first, "Căn hộ 100% sáng    gần trường " + "x" * 100),
+            (foreign, "Căn hộ riêng gần trường"),
+        ]:
+            row = db.get(Thread, thread["id"])
+            run = Run(
+                thread_id=row.id, owner_id=row.owner_id, request_id=str(uuid4()),
+                fingerprint="fixture", deadline=0, status="COMPLETED",
+            )
+            db.add(run)
+            db.flush()
+            db.add(Message(thread_id=row.id, run_id=run.id, role="user", text=message))
+        db.commit()
+
+    items = alice.get("/v1/conversations", params={"q": "gần trường"}).json()["conversations"]
+    assert [item["id"] for item in items] == [first["id"]]
+    assert items[0]["preview"].startswith("Căn hộ 100% sáng gần trường")
+    assert len(items[0]["preview"]) <= 72
+    assert alice.get("/v1/conversations", params={"q": "% sáng"}).json()["conversations"] == items
+    assert alice.get("/v1/conversations", params={"q": "riêng gần trường"}).json()["conversations"] == []

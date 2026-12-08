@@ -7,19 +7,20 @@ async function login(page: Page) {
   await expect(page.getByRole("heading", { name: "Tìm nhà của bạn" })).toBeVisible();
 }
 
-async function create(page: Page, name = "Lần tìm mới") {
+async function create(page: Page) {
   const posted = page.waitForResponse(response => response.url().endsWith("/api/v1/conversations") &&
     response.request().method() === "POST");
-  await page.getByRole("button", { name, exact: true }).click();
+  await page.getByRole("button", { name: "Chat mới", exact: true }).click();
   const response = await posted;
   expect(response.ok()).toBeTruthy();
   const data = await response.json();
-  await expect(page.getByText(data.search_title + " · " + data.title, { exact: true })).toBeVisible();
-  return data as { id: string; search_id: string; title: string; search_title: string };
+  await expect(page.locator("button[data-thread-id=" + JSON.stringify(data.id) + "]")).toHaveAttribute("aria-current", "true");
+  return data as { id: string; search_id: string; title: string };
 }
 
 async function openSearches(page: Page) {
-  await page.getByRole("button", { name: "Lần tìm", exact: true }).click();
+  const toggle = page.getByRole("button", { name: "Cuộc trò chuyện", exact: true });
+  if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
 }
 
 async function editBudget(page: Page, search: string, value: number, scope = "CURRENT_SEARCH") {
@@ -32,7 +33,7 @@ async function editBudget(page: Page, search: string, value: number, scope = "CU
   expect(response.ok()).toBeTruthy();
 }
 
-test("first search, grouped conversations and keyboard drafts", async ({ page }) => {
+test("flat conversation history and keyboard drafts", async ({ page }) => {
   await page.route("**/api/v1/conversations", async route => {
     if (route.request().method() === "GET") await route.fulfill({ json: { conversations: [] } });
     else await route.continue();
@@ -53,14 +54,10 @@ test("first search, grouped conversations and keyboard drafts", async ({ page })
   await expect(box).toHaveValue("Tôi muốn ở gần trường\n\n");
   await expect(page.getByRole("log").locator("article")).toHaveCount(0);
 
-  const second = await create(page, "Trò chuyện mới cùng lần tìm");
-  expect(second.search_id).toBe(first.search_id);
+  const second = await create(page);
+  expect(second.search_id).not.toBe(first.search_id);
   await openSearches(page);
-  const group = page.locator("[data-search-id=" + JSON.stringify(second.search_id) + "]");
-  // The first screen starts from an empty fixture list, even when other tests have used this account.
-  await expect(group.filter({ has: page.getByRole("button", { name: second.title, exact: true }) })).toHaveCount(1);
-  const matchingGroup = group.filter({ has: page.getByRole("button", { name: second.title, exact: true }) });
-  await matchingGroup.getByRole("button", { name: first.title, exact: true }).click();
+  await page.locator("button[data-thread-id=" + JSON.stringify(first.id) + "]").click();
   await expect(box).toHaveValue("Tôi muốn ở gần trường\n\n");
   await box.fill("Xin chào");
   await box.press("Enter");
@@ -93,16 +90,14 @@ test("lost SSE before its first event recovers the receipt for the right search"
   try {
     await accepted;
     await openSearches(page);
-    await page.locator("[data-search-id=" + JSON.stringify(first.search_id) + "]")
-      .getByRole("button", { name: first.title, exact: true }).click();
+    await page.locator("button[data-thread-id=" + JSON.stringify(first.id) + "]").click();
     const recovered = page.waitForResponse(response => response.url().includes(other.id + "/runs/by-request/"));
     resolveStream();
     expect((await recovered).ok()).toBeTruthy();
     await expect(page.getByText("Đã cập nhật hồ sơ.", { exact: true })).toBeHidden();
     await expect(page.getByText("4.000.000 đ/tháng", { exact: true })).toBeHidden();
     await openSearches(page);
-    await page.locator("[data-search-id=" + JSON.stringify(other.search_id) + "]")
-      .getByRole("button", { name: other.title, exact: true }).click();
+    await page.locator("button[data-thread-id=" + JSON.stringify(other.id) + "]").click();
     await expect(page.getByText("Đã cập nhật hồ sơ.", { exact: true })).toBeVisible();
     await expect(page.getByText("4.000.000 đ/tháng", { exact: true })).toBeVisible();
     await expect(page.getByRole("log").getByText("Ngân sách tối đa 4 triệu", { exact: true })).toHaveCount(1);
@@ -178,7 +173,7 @@ test("mobile sheet keeps editing inside one dialog and restores focus", async ({
 
 test("a stale dashboard cannot create a search under the cookie of another account", async ({ page }) => {
   await login(page);
-  await expect(page.getByRole("button", { name: "Lần tìm mới", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Chat mới", exact: true })).toBeEnabled();
   const response = await page.request.post("/api/v1/auth/login", { data: {
     account: "binh", password: process.env.DEMO_PASSWORD ?? "homematch-demo",
   } });
@@ -186,14 +181,15 @@ test("a stale dashboard cannot create a search under the cookie of another accou
   const path = "/api/v1/conversations";
   const previous = (await (await page.request.get(path)).json()).conversations.length;
   const mismatch = page.waitForResponse(reply => reply.url().endsWith(path) && reply.request().method() === "POST");
-  await page.getByRole("button", { name: "Lần tìm mới", exact: true }).click();
+  await page.getByRole("button", { name: "Chat mới", exact: true }).click();
   expect((await mismatch).status()).toBe(409);
   const actual = await (await page.request.get(path)).json();
   expect(actual.conversations.length).toBe(previous);
-  await expect(page.locator(".compact-rail .avatar")).toHaveText("B");
+  await expect(page.getByRole("complementary", { name: "Cuộc trò chuyện", exact: true })
+    .getByText("Bình", { exact: false })).toBeVisible();
 
   await page.request.post("/api/v1/auth/logout");
-  await page.getByRole("button", { name: "Lần tìm mới", exact: true }).click();
+  await page.getByRole("button", { name: "Chat mới", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
 });
 
@@ -219,14 +215,13 @@ test("returning to a thread preserves the reading position and offers the new me
     sessionStorage.getItem("homematch-chat-scroll:an/" + id) ?? "null",
   )?.following, original)).toBe(false);
 
-  await create(page, "Trò chuyện mới cùng lần tìm");
+  await create(page);
   const response = await page.request.post("/api/v1/conversations/" + original.id + "/messages:stream", {
     data: { request_id: crypto.randomUUID(), content: "Xin chào" },
   });
   expect(response.ok()).toBeTruthy();
   await openSearches(page);
-  await page.getByRole("button", { name: original.title, exact: true })
-    .and(page.locator("[data-search-id=" + JSON.stringify(original.search_id) + "] button")).click();
+  await page.locator("button[data-thread-id=" + JSON.stringify(original.id) + "]").click();
   await expect(page.getByRole("button", { name: "Tin nhắn mới", exact: true })).toBeVisible();
   expect(await feed.evaluate(div => div.scrollTop)).toBeLessThan(64);
   await page.getByRole("button", { name: "Tin nhắn mới", exact: true }).click();
@@ -256,11 +251,57 @@ test("an unconfirmed request in another chat does not disable sending", async ({
   await composer.fill("Chào HomeMatch");
   await page.getByRole("button", { name: "Gửi", exact: true }).click();
   await expect(page.getByRole("button", { name: "Kết nối lại" })).toBeVisible();
-  const second = await create(page, "Trò chuyện mới cùng lần tìm");
+  const second = await create(page);
   await composer.fill("Mình muốn căn có chỗ học gần Phú Nhuận.");
   await expect(page.getByRole("button", { name: "Gửi", exact: true })).toBeEnabled();
   await composer.press("Enter");
   await expect(page.getByRole("log").getByText("Mình muốn căn có chỗ học gần Phú Nhuận.", { exact: true })).toBeVisible();
   const transcript = await page.request.get("/api/v1/conversations/" + second.id);
   expect((await transcript.json()).messages.filter((message: { role: string }) => message.role === "user")).toHaveLength(1);
+});
+
+test("desktop can search and collapse either panel while keeping the chat draft", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(page);
+  const searchToggle = page.getByRole("button", { name: "Cuộc trò chuyện", exact: true });
+  const profileToggle = page.getByRole("button", { name: "Nhu cầu", exact: true });
+  const searchPanel = page.getByRole("complementary", { name: "Cuộc trò chuyện", exact: true });
+  await expect(searchPanel).toBeVisible({ timeout: 3500 });
+  await expect(searchPanel.getByRole("button", { name: "Mở cuộc trò chuyện hiện tại" })).toBeVisible();
+  const created = await create(page);
+  const thread = searchPanel.locator("button[data-thread-id=" + JSON.stringify(created.id) + "]");
+  const label = "Căn gần ga Mây Lam";
+  const composer = page.getByRole("textbox", { name: "Nhu cầu thuê nhà" });
+  await composer.fill(label);
+  await page.getByRole("button", { name: "Gửi", exact: true }).click();
+  await expect(thread).toContainText(label);
+  const profile = page.getByRole("complementary", { name: "Nhu cầu", exact: true });
+  await expect(profile).toBeVisible();
+  await composer.fill("Mình muốn ở gần trường");
+  const filter = page.getByRole("searchbox", { name: "Tìm cuộc trò chuyện" });
+  await filter.fill("Không có cuộc trò chuyện này");
+  await expect(searchPanel.getByText("Không tìm thấy cuộc trò chuyện.")).toBeVisible();
+  await filter.fill("Mây Lam");
+  await expect(thread).toBeVisible();
+  await thread.click();
+  await expect(thread).toHaveAttribute("aria-current", "true");
+  await filter.clear();
+  await expect(searchPanel.getByRole("heading", { name: "Lịch sử trò chuyện" })).toBeVisible();
+
+  await profile.getByRole("button", { name: "Xem lại nhu cầu" }).click();
+  await expect(page.getByRole("complementary", { name: "Xem lại nhu cầu" })).toBeVisible();
+  await expect(composer).toBeVisible();
+  await expect(composer).toHaveValue("Mình muốn ở gần trường");
+  await profileToggle.click();
+  await searchToggle.click();
+  await expect(profileToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(searchPanel).toBeHidden();
+  await expect(composer).toHaveValue("Mình muốn ở gần trường");
+  await page.reload();
+  await expect(searchToggle).toHaveAttribute("aria-expanded", "false");
+  await expect(profileToggle).toHaveAttribute("aria-expanded", "false");
+  await searchToggle.click();
+  await profileToggle.click();
+  await expect(searchPanel).toBeVisible();
+  await expect(profile).toBeVisible();
 });

@@ -141,7 +141,11 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
           onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
           onKeyDown={onComposerKey} />
         {chat.waiting ? <button className="button secondary" type="button" onClick={() => void chat.stop()}>Dừng</button>
-          : <button className="button primary" disabled={!ready || (!!threadId && !chat.canSend) || !draft.trim()}>{creation ? "Đang mở…" : "Gửi"}</button>}
+          : <button className="button primary composer-send" disabled={!ready || (!!threadId && !chat.canSend) || !draft.trim()}>
+            {creation ? "Đang mở…" : "Gửi"}
+            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6"
+              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 16V4m-5 5 5-5 5 5" /></svg>
+          </button>}
       </div>
     </form>
   </>;

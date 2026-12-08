@@ -23,7 +23,7 @@ export type Receipt = {
 export type Revision = { id: string; scope: Scope; version: number; changes: Change[]; timestamp: number };
 export type Conversation = {
   id: string; search_id: string; title: string; created_at: number;
-  search_title: string; search_created_at: number;
+  search_title: string; search_created_at: number; preview?: string;
 };
 export type Message = { id: string; role: "user" | "assistant"; text: string; created_at: number; profile_written?: boolean };
 export type Thread = Conversation & { messages: Message[]; active_run_id: string | null };

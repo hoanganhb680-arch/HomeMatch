@@ -22,6 +22,8 @@ Cookie xác thực phiên. Web gửi thêm `X-HomeMatch-Account` theo dashboard 
 
 Khi đọc chi tiết hội thoại, mỗi tin của assistant có thêm `profile_written`. Giá trị bằng `true` khi cùng run và cùng tài khoản có receipt `SUCCESS` đã commit. Lượt chỉ đọc và lượt chỉ có `NO_CHANGE` trả `false`. Tin của người dùng bỏ trường này. UI đọc lại trạng thái từ lịch sử sau reload.
 
+`GET /v1/conversations` trả tối đa 100 cuộc chat gần đây. Truyền `q` để tìm trong tên và nội dung hội thoại của phiên hiện tại, áp dụng bộ lọc trước giới hạn 100 kết quả. Trường tùy chọn `preview` chứa đoạn rút gọn tối đa 72 ký tự từ tin đầu của người dùng để nhận diện chat trong danh sách.
+
 Tạo thread có thể nhận `search_id` đang thuộc tài khoản. Khi bỏ trống, API tạo đợt tìm mới với tên `search_title` nếu có, mặc định dùng `title`. Phản hồi tạo, danh sách và chi tiết đều trả `search_title` và `search_created_at` cùng các trường thread hiện có.
 
 `GET /v1/preferences/revisions/{revision_id}/restore-preview?search_id=…` trả `scope`, hai `versions`, `changes` trong phạm vi khôi phục và `effective_changes` trong lần tìm đã cấp quyền. Cả hai bộ diff có `old` và `new`, kể cả ghi chú. Bản xem trước chỉ đọc. POST restore dùng hai version từ bản xem trước; khi phiên bản đổi, người dùng xem lại trước khi xác nhận.

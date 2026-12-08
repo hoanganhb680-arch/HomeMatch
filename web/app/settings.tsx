@@ -177,7 +177,7 @@ export function HistoryPanel({ account, search, fields, onSave }: {
     {history.data?.revisions.length === 0 && <p>Hồ sơ chưa có thay đổi.</p>}
     {history.data?.revisions.map(entry => <article className="revision" key={entry.id}>
       <div>
-        <h2>{entry.scope === "PERSISTENT" ? "Mặc định lâu dài" : "Lần tìm này"} · v{entry.version}</h2>
+        <h2>{entry.scope === "PERSISTENT" ? "Mặc định lâu dài" : "Hồ sơ hiện tại"} · v{entry.version}</h2>
         <time className="subdued" dateTime={new Date(entry.timestamp * 1000).toISOString()}>
           {new Date(entry.timestamp * 1000).toLocaleString("vi-VN")}
         </time>
@@ -194,7 +194,7 @@ export function HistoryPanel({ account, search, fields, onSave }: {
         {!preview.isFetching && preview.isError && <p role="alert">Chưa tải được bản xem trước. <button className="text-button"
           onClick={() => void preview.refetch()}>Thử lại</button></p>}
         {!preview.isFetching && !preview.isError && preview.data && <>
-          <h3>{preview.data.scope === "PERSISTENT" ? "Mặc định lâu dài" : "Lần tìm này"}</h3>
+          <h3>{preview.data.scope === "PERSISTENT" ? "Mặc định lâu dài" : "Hồ sơ hiện tại"}</h3>
           {preview.data.changes.length ? changeList(preview.data.changes, true) : <p>Phạm vi này đã ở trạng thái được chọn.</p>}
           <h3>Nhu cầu hiệu lực trong lần tìm đang mở</h3>
           {preview.data.effective_changes.length ? changeList(preview.data.effective_changes, true)

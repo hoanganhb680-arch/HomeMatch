@@ -8,8 +8,8 @@
 | Bộ hướng dẫn | v1.0, dành cho giai đoạn trước build |
 | Feature | F01 — Preference Elicitation & Management |
 | Baseline sản phẩm | [docs/f01-plan.md](docs/f01-plan.md), phiên bản 1.1 |
-| Trạng thái implementation | Aqua Calm chạy live tại 13032. Đã kiểm tra chat, sửa tiêu chí và tra lại ngân sách bằng Gemini. Còn gate thiết bị thật và ca câu hỏi chờ riêng ở §3 |
-| Repo đích / branch | hoanganhb680-arch/HomeMatch, bản Aqua Calm từ nhánh `codex/f01-aqua-calm` |
+| Trạng thái implementation | Lịch sử chat và bảng màu mới chạy trên 3030 và 13032. Kiểm tra mở lại chat và hồ sơ cũ đạt. Ca câu hỏi chờ riêng ở §3 |
+| Repo đích / branch | hoanganhb680-arch/HomeMatch, bản lịch sử chat từ nhánh `codex/f01-aqua-calm` |
 | Stack/auth/database | FastAPI, PostgreSQL 17, cookie session local, MCP SDK Python 2.3, LangGraph, Next.js 16 |
 | Build / unit / integration | Build Compose và frontend, test backend với PostgreSQL thật và Playwright đã chạy |
 | Benchmark / eval | Đã đo fixture và chạy bộ eval F01. Gemini và Graphiti local đã chạy smoke live. Chưa nghiệm thu OpenAI hoặc Zep Cloud |
@@ -48,6 +48,24 @@ Backend với PostgreSQL kiểm thử đạt 96 test không live. Ruff kiểm tr
 **Nghiệm thu live sau bản sửa tra memory**. Thread A trả “Vâng, tôi đã hiểu.” trong 1,47 giây, không fallback. Thread B nhớ đúng “hồ bơi Mây Đồng Hồ” trong 2,68 giây, không timeout. Xóa đạt `COMPLETED` sau 3,56 giây, graph vắng trong FalkorDB, bật lại vẫn tra rỗng. Lịch sử chat còn đọc được và tài khoản thử đã tắt memory. Log xác nhận 3 request sinh nội dung ở Agent, 3 request sinh nội dung và 6 embedding ở worker khi ghi, 0 embedding ở API khi đọc. Probe chẩn đoán dùng thêm 1 embedding. Web trả HTTP 200.
 
 Suite backend với PostgreSQL đạt 96 test. Ca FalkorDB không dùng Gemini chạy riêng với `HOMEMATCH_TEST_FALKORDB=1` và đạt. Ruff kiểm tra và format đạt.
+
+### Lịch sử chat và bảng màu mới
+
+Bản local ở http://localhost:3030 và preview ở http://localhost:13032 liệt kê từng cuộc chat, lấy đoạn đầu của tin nhắn làm nhãn khi có, và tìm theo tên hoặc nội dung. Tạo chat mới tạo một hồ sơ hiện tại riêng. Các cuộc chat cũ vẫn mở lại theo ID và giữ liên kết hồ sơ cũ. Đối chiếu trước và sau khi thay container preview cho cùng nội dung hội thoại, tin nhắn và hồ sơ. Cổng 3030 dùng image của nhánh Aqua Calm trong Compose hiện có.
+
+Mẫu lịch sử từ [Copilot](https://support.microsoft.com/en-US/Microsoft-365-Copilot/how-microsoft-365-copilot-chat-history-works), [Gemini](https://support.google.com/gemini/answer/13666746) và [ChatGPT](https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt). Tách màu bề mặt, điều hướng và thao tác theo [Material Design](https://m3.material.io/styles/color/the-color-system/) và kiểm tra sáu cặp màu chữ chính theo [W3C](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html). Kết quả các cặp đã đo từ 6,44:1 đến 14,15:1.
+
+Build `homematch-flat-api` và `homematch-flat-web` đạt. `pytest -q -m 'not live'` đạt 106 ca. `npm run test:e2e` đạt 15 ca trên fixture. Preview mở lại dữ liệu cũ bằng tìm kiếm, kiểm tra tràn ngang từ 320 đến 1440 px. Các lượt kiểm tra dùng fixture hoặc đọc dữ liệu có sẵn. Task ưu tiên vẫn ghi ở §3.
+
+Khi cập nhật 3030, gắn image đã build cho API, worker và web rồi chạy `docker compose -f compose.yaml -f compose.graphiti.yaml up -d --no-deps --no-build --wait --wait-timeout 55 api worker web`. Trước và sau cập nhật, đối chiếu dấu vân tay của 138 hội thoại, 392 tin nhắn, 68 hồ sơ, 114 bản sửa và trạng thái privacy. Container và volume PostgreSQL/FalkorDB được giữ. Chromium xác nhận bảng màu, tìm kiếm, mở chat và hồ sơ cũ ở cả 3030 và 13032.
+
+### Bố cục ba cột
+
+Preview ở http://localhost:13032 mở thanh lần tìm bên trái, chat giữa và hồ sơ bên phải trên desktop từ 1200 px. Có tìm theo tên lần tìm hoặc cuộc trò chuyện đang tải, thu gọn độc lập hai cột và mở hồ sơ chi tiết ngay cạnh chat. Mobile dùng hộp thoại. Trạng thái thu gọn lưu theo tài khoản trong tab.
+
+Bản tinh chỉnh dùng tông tối xanh của HomeMatch. Cột trái có lối tắt chat, tìm kiếm và bộ nhớ, nhóm lần tìm mở/thu gọn được. Kết quả tìm kiếm hiện tạm thời trong nhóm đang thu gọn. Cột phải là bảng nổi với khu vực tiêu chí đang áp dụng, lịch sử và thao tác. Playwright xác nhận mở/thu gọn nhóm, giữ bản nháp và các luồng cũ.
+
+Build `docker build -t homematch-three-panel-web ./web` đạt. `HOMEMATCH_TEST_URL=http://localhost:13033` và `npm run test:e2e` chạy 15/15 ca với fixture riêng. Mở lại hội thoại và hồ sơ cũ trên preview thật, kiểm tra không tràn ngang ở 320, 390, 768, 1024, 1280 và 1440 px. Không phát sinh lượt gọi model. Tại mốc ba cột ban đầu, cổng 3030 phục vụ bản trên main. Task ưu tiên ở §3.
 
 ### Chat và hồ sơ sau nghiên cứu UI — 08/12/2026
 

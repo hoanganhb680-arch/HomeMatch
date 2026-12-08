@@ -10,7 +10,7 @@ import "./preferences.css";
 
 export { formatValue } from "./preference-model";
 
-const scopes: Record<Scope, string> = { CURRENT_SEARCH: "Đợt này", PERSISTENT: "Mặc định" };
+const scopes: Record<Scope, string> = { CURRENT_SEARCH: "Hiện tại", PERSISTENT: "Mặc định" };
 const operations: Record<Operation, string> = {
   SET: "Đặt giá trị", CLEAR: "Để chưa xác định", MARK_INDIFFERENT: "Không quan tâm",
   RESET_TO_DEFAULT: "Dùng lại mặc định",
@@ -18,7 +18,7 @@ const operations: Record<Operation, string> = {
 const affectedScope: Record<Operation, string> = {
   SET: "", CLEAR: "Tiêu chí sẽ hiển thị là “Chưa xác định”.",
   MARK_INDIFFERENT: "Tiêu chí sẽ hiển thị là “Không quan tâm”.",
-  RESET_TO_DEFAULT: "Đợt này sẽ dùng giá trị trong hồ sơ mặc định nếu có.",
+  RESET_TO_DEFAULT: "Hiện tại sẽ dùng giá trị trong hồ sơ mặc định nếu có.",
 };
 
 const runtimeStorage = new Map<string, string | null>();
@@ -222,7 +222,7 @@ export default function ProfilePanel({
         close();
         setConfirmation(request.scope === "PERSISTENT"
           ? receipt.status === "SUCCESS" ? "Đã lưu vào hồ sơ mặc định." : "Hồ sơ mặc định đã ở trạng thái bạn chọn."
-          : receipt.status === "SUCCESS" ? "Đã lưu vào đợt tìm này." : "Đợt tìm này đã ở trạng thái bạn chọn.");
+          : receipt.status === "SUCCESS" ? "Đã lưu vào hồ sơ hiện tại." : "Hồ sơ hiện tại đã ở trạng thái bạn chọn.");
         onSave(receipt, request.scope, searchId);
       } catch (error) {
         if (error instanceof ApiError && error.payload.status === "VERSION_CONFLICT") {
@@ -268,7 +268,7 @@ export default function ProfilePanel({
         <label>Phạm vi
           <select value={draft.scope} disabled={defaults} onChange={event => changeScope(event.target.value as Scope)}>
             {Object.keys(scopes).map(key => <option key={key} value={key}>
-              {key === "PERSISTENT" ? "Mặc định lâu dài" : "Đợt tìm này"}
+              {key === "PERSISTENT" ? "Mặc định lâu dài" : "Hồ sơ hiện tại"}
               {key !== draft.scope && readStored<Draft>(draftKey(prefix, field.key, key as Scope)) ? " · Có bản nháp" : ""}
             </option>)}
           </select>
@@ -288,9 +288,9 @@ export default function ProfilePanel({
           </select>
         </label>
       </> : <p className="preference-help">{affectedScope[draft.operation]}</p>}
-      {draft.scope === "PERSISTENT" && <p className="preference-help">Áp dụng cho các đợt tìm có dùng mặc định.</p>}
+      {draft.scope === "PERSISTENT" && <p className="preference-help">Áp dụng cho các hồ sơ dùng mặc định.</p>}
       {draft.scope === "CURRENT_SEARCH" && items[field.key]?.scope === "PERSISTENT"
-        && <p className="preference-help">Tiêu chí đang xem lấy từ mặc định. Lượt sửa áp dụng cho đợt tìm này.</p>}
+        && <p className="preference-help">Tiêu chí đang xem lấy từ mặc định. Lượt sửa áp dụng cho hồ sơ hiện tại.</p>}
     </fieldset>
     {draft.conflict?.target && !pending && <div className="alert" role="alert">
       <p>Hồ sơ vừa thay đổi. Kiểm tra giá trị mới trước khi lưu lại.</p>
@@ -338,7 +338,7 @@ export default function ProfilePanel({
     <div hidden={inSheet && open}>
       <header className="preference-heading">
         <div>{!inSheet && <h2>{title}</h2>}
-          {summary && ready && <p>{Object.values(items).filter(item => item.state !== "UNKNOWN").length} tiêu chí đang dùng</p>}{defaults && <p>Dùng lại tiêu chí cho các đợt tìm sau.</p>}</div>
+          {defaults && <p>Dùng lại tiêu chí cho các cuộc chat sau.</p>}</div>
         <button ref={historyControl} className="icon-button" type="button" aria-label="Xem lịch sử thay đổi" title="Lịch sử thay đổi"
           onClick={onHistory} disabled={!search}>
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6"
@@ -357,22 +357,23 @@ export default function ProfilePanel({
         {busy ? "Xem lượt lưu đang xử lý" : "Xác nhận lại lượt lưu"}
       </button></div>}
       {summary ? <>
+        {ready && activeFields.length > 0 && <h3 className="profile-section-title">Đang áp dụng</h3>}
         <div className="profile-list">
           {activeFields.map(row)}
           {activeFields.length === 0 && <p className="preference-empty">{!search
-            ? "Tạo một đợt tìm để lưu nhu cầu của bạn."
+            ? "Tạo một cuộc chat để lưu nhu cầu của bạn."
             : profile ? "Bạn có thể thêm tiêu chí tại đây hoặc mô tả nhu cầu trong chat." : "Đang tải hồ sơ nhu cầu…"}</p>}
         </div>
         <div className="preference-panel-actions">
           <button type="button" className="button secondary" onClick={event => start(undefined, event.currentTarget)}
             disabled={!ready || !!pending || !fields.some(entry => !items[entry.key] || items[entry.key].state === "UNKNOWN")}>
-            Thêm tiêu chí
+            <span aria-hidden="true">＋ </span>Thêm tiêu chí
           </button>
           {onReview && <button type="button" className="text-button" onClick={onReview} disabled={!search}>Xem lại nhu cầu</button>}
         </div>
       </> : <>
         {profile && <p className="profile-version">{defaults ? `Mặc định v${profile.versions.persistent}`
-          : `Đợt này v${profile.versions.current_search} · Mặc định v${profile.versions.persistent}`}</p>}
+          : `Hiện tại v${profile.versions.current_search} · Mặc định v${profile.versions.persistent}`}</p>}
         <div className="preference-panel-actions preference-review-actions">
           <button type="button" className="button secondary" disabled={!ready || !!pending || !fields.some(entry =>
             !items[entry.key] || items[entry.key].state === "UNKNOWN")} onClick={event => start(undefined, event.currentTarget)}>
@@ -385,7 +386,7 @@ export default function ProfilePanel({
             <summary>{group.name}<small>{count}/{group.fields.length} đã có</small></summary>
             <div className="profile-list">{group.fields.map(row)}</div>
           </details>;
-        })}</div> : <p className="preference-empty">{search ? "Đang tải hồ sơ nhu cầu…" : "Tạo một đợt tìm để chỉnh hồ sơ."}</p>}
+        })}</div> : <p className="preference-empty">{search ? "Đang tải hồ sơ nhu cầu…" : "Tạo một cuộc chat để chỉnh hồ sơ."}</p>}
       </>}
       {!!notes.length && <section className="preference-notes">
         <h3>Cần làm rõ</h3>

@@ -107,6 +107,7 @@ export function useChat(account: string, threadId: string, searchId: string | un
     }
     void client.invalidateQueries({ queryKey: ["thread", account, threadId] });
     void client.invalidateQueries({ queryKey: ["profile", account] });
+    void client.invalidateQueries({ queryKey: ["conversations", account] });
   }, [live.data, run, turn, threadId, account, client]);
 
   function applyResult(draft: Draft, status: string, receipts: Receipt[], alreadySaved = false) {
@@ -186,6 +187,7 @@ export function useChat(account: string, threadId: string, searchId: string | un
       transports.current.delete(target);
       update(target, { turn: null, text: "" });
       void client.invalidateQueries({ queryKey: ["thread", account, target] });
+      void client.invalidateQueries({ queryKey: ["conversations", account] });
     }
   }
 

@@ -3,16 +3,16 @@ from contextlib import asynccontextmanager
 from typing import Literal
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
-from sqlalchemy import select, text
+from sqlalchemy import or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .auth import COOKIE_NAME, SESSION_SECONDS, authenticate, login, logout
 from .chat import ChatError, ChatRuntime
-from .db import Search, Thread, build_engine, lock_account, make_session_factory
+from .db import Message, Run, Search, Thread, build_engine, lock_account, make_session_factory
 from .domain import Mutation, Versions, catalog
 from .memory import MemoryConflict, MemoryService
 from .preferences import PreferenceService, RestorePreview, Result
@@ -64,8 +64,12 @@ class PrivacyInput(Input):
     memory_enabled: StrictBool
 
 
-def thread_view(row: Thread, search: Search) -> dict:
+def thread_view(row: Thread, search: Search, first_text: str | None = None) -> dict:
+    preview = " ".join(first_text.split()) if first_text else ""
+    if len(preview) > 72:
+        preview = preview[:71].rstrip() + "…"
     return {
+        **({"preview": preview} if preview else {}),
         "id": row.id,
         "search_id": row.search_id,
         "title": row.title,
@@ -196,16 +200,32 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"fields": catalog()}
 
     @app.get("/v1/conversations")
-    def conversations(owner: str = Depends(principal)):
+    def conversations(owner: str = Depends(principal), q: str = Query(default="", max_length=120)):
+        owned_messages = (
+            select(Message.text)
+            .join(Run, Run.id == Message.run_id)
+            .where(Message.thread_id == Thread.id, Run.owner_id == owner)
+        )
+        first_user_text = (
+            owned_messages.where(Message.role == "user")
+            .order_by(Message.created_at, Message.id)
+            .limit(1)
+            .scalar_subquery()
+        )
+        statement = (
+            select(Thread, Search, first_user_text)
+            .join(Search, Search.id == Thread.search_id)
+            .where(Thread.owner_id == owner, Search.owner_id == owner)
+        )
+        query = q.strip()
+        if query:
+            matches = owned_messages.where(Message.text.icontains(query, autoescape=True)).exists()
+            statement = statement.where(or_(Thread.title.icontains(query, autoescape=True), matches))
         with sessions() as db:
-            rows = db.execute(
-                select(Thread, Search)
-                .join(Search, Search.id == Thread.search_id)
-                .where(Thread.owner_id == owner, Search.owner_id == owner)
-                .order_by(Thread.created_at.desc())
-                .limit(100)
-            )
-            return {"conversations": [thread_view(thread, search) for thread, search in rows]}
+            rows = db.execute(statement.order_by(Thread.created_at.desc(), Thread.id.desc()).limit(100))
+            return {
+                "conversations": [thread_view(thread, search, first_text) for thread, search, first_text in rows]
+            }
 
     @app.post("/v1/conversations", status_code=201)
     def new_conversation(body: ConversationInput, owner: str = Depends(principal)):

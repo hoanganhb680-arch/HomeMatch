@@ -1,7 +1,7 @@
 "use client";
 
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useDeferredValue, useEffect, useRef, useState, type FormEvent } from "react";
 import { AquaDialog } from "./aqua-dialog";
 import { ApiError, api, sessionChangedEvent, type Conversation, type Field, type Profile, type Receipt, type Scope, type Thread, type ViewScope } from "./contracts";
 import { ConversationPane } from "./conversation-pane";
@@ -10,10 +10,24 @@ import { HistoryPanel, MemorySettings } from "./settings";
 import { useChat } from "./use-chat";
 
 type Session = { account: string; model_mode?: string };
+type Panel = "navigation" | "profile";
+
 type View = "chat" | "history" | "privacy" | "review" | "defaults";
 
 export function Mark() {
   return <span className="mark" aria-hidden="true"><i /><b /></span>;
+}
+
+const glyphPaths = {
+  chat: "M5 5.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z",
+  search: "m16 16 4 4m-2.5-8.5a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z",
+  memory: "M7 18a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3ZM9 9v6m6-6v6M2 10h2m16 0h2M2 14h2m16 0h2",
+  create: "M11 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6m1-9a2 2 0 0 0-3 0l-7 7-1 4 4-1 7-7a2 2 0 0 0 0-3Z",
+} as const;
+
+function WorkspaceGlyph({ name }: { name: keyof typeof glyphPaths }) {
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.6"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={glyphPaths[name]} /></svg>;
 }
 
 function Login({ onLogin, unavailable }: { onLogin: (session: Session) => void; unavailable: boolean }) {
@@ -66,20 +80,9 @@ function Login({ onLogin, unavailable }: { onLogin: (session: Session) => void; 
 
 function titleDate(timestamp: number) {
   if (!timestamp) return "";
-  return new Date(timestamp * 1000).toLocaleDateString("vi-VN", { day: "numeric", month: "numeric", year: "numeric" });
-}
-
-function groupConversations(threads: Conversation[]) {
-  const groups = new Map<string, { id: string; title: string; date: number; threads: Conversation[] }>();
-  for (const thread of threads) {
-    const existing = groups.get(thread.search_id);
-    if (existing) existing.threads.push(thread);
-    else groups.set(thread.search_id, {
-      id: thread.search_id, title: thread.search_title || "Lần tìm nhà",
-      date: thread.search_created_at || thread.created_at, threads: [thread],
-    });
-  }
-  return [...groups.values()].sort((first, second) => second.date - first.date || second.id.localeCompare(first.id));
+  return new Intl.DateTimeFormat("vi-VN", {
+    day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit",
+  }).format(timestamp * 1000);
 }
 
 function Dashboard({ session, onLogout }: { session: Session; onLogout: () => void }) {
@@ -90,23 +93,35 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
   const [focusThread, setFocusThread] = useState("");
   const [creationProblem, setCreationProblem] = useState("");
   const [view, setView] = useState<View>("chat");
-  const [drawer, setDrawer] = useState<"navigation" | "profile" | null>(null);
+  const [drawer, setDrawer] = useState<Panel | null>(null);
+  const [closedPanels, setClosedPanels] = useState<Panel[]>([]);
+  const [threadFilter, setThreadFilter] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
   const [desktop, setDesktop] = useState(false);
   const createBusy = useRef(false);
   const navigation = useRef(0);
   const account = session.account;
   const selectedKey = "homematch-selected-thread:" + account;
+  const layoutKey = "homematch-panels:" + account;
   const conversations = useQuery({
     queryKey: ["conversations", account], queryFn: () => api<{ conversations: Conversation[] }>("/conversations", { expectedAccount: account }),
   });
   const available = conversations.data?.conversations ?? [];
+  const filter = useDeferredValue(threadFilter.trim());
+  const matching = useQuery({
+    queryKey: ["conversations", account, "search", filter],
+    queryFn: ({ signal }) => api<{ conversations: Conversation[] }>(
+      "/conversations?" + new URLSearchParams({ q: filter }), { expectedAccount: account, signal }),
+    enabled: Boolean(filter),
+  });
+  const visibleConversations = (filter ? matching.data?.conversations : available) ?? [];
   const threadId = selected || available[0]?.id || "";
   const thread = useQuery({
     queryKey: ["thread", account, threadId], queryFn: () => api<Thread>("/conversations/" + threadId, { expectedAccount: account }), enabled: !!threadId, staleTime: 0,
   });
-  const entry = available.find(candidate => candidate.id === threadId);
+  const entry = available.find(candidate => candidate.id === threadId)
+    ?? matching.data?.conversations.find(candidate => candidate.id === threadId);
   const search = thread.data?.search_id ?? entry?.search_id;
-  const activeGroup = available.filter(candidate => candidate.search_id === search);
   const editing = view === "review" || view === "defaults";
   const management = view === "privacy" || view === "history";
   const effective = useQuery({
@@ -133,17 +148,19 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
     }
     update();
     query.addEventListener("change", update);
+    const layout = sessionStorage.getItem(layoutKey)?.split(",");
+    setClosedPanels((["navigation", "profile"] as const).filter(panel => layout?.includes(panel)));
     const lastThread = sessionStorage.getItem(selectedKey);
     if (lastThread) setSelected(lastThread);
     return () => query.removeEventListener("change", update);
-  }, [selectedKey]);
+  }, [layoutKey, selectedKey]);
 
   useEffect(() => {
-    if (selected && conversations.data && !conversations.data.conversations.some(candidate => candidate.id === selected)) {
+    if (selected && thread.error instanceof ApiError && [403, 404].includes(thread.error.httpStatus)) {
       setSelected("");
       sessionStorage.removeItem(selectedKey);
     }
-  }, [conversations.data, selected, selectedKey]);
+  }, [selected, selectedKey, thread.error]);
 
   function refreshSearch(target: string, persistent: boolean) {
     const key = persistent ? ["profile", account] : ["profile", account, target];
@@ -175,26 +192,34 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
     setCreationProblem("");
   }
 
+  function setPanel(panel: Panel, open: boolean) {
+    const next = closedPanels.filter(item => item !== panel);
+    if (!open) next.push(panel);
+    setClosedPanels(next);
+    sessionStorage.setItem(layoutKey, next.join(","));
+  }
+
   function openView(next: View) {
     navigation.current++;
     setScope(next === "defaults" ? "PERSISTENT" : "EFFECTIVE");
+    if (desktop && (next === "review" || next === "defaults")) setPanel("profile", true);
     setView(next);
     setDrawer(null);
     setCreationProblem("");
   }
 
-  async function newConversation(sameSearch = false) {
-    if (createBusy.current || (sameSearch && !search)) return;
+  async function newConversation() {
+    if (createBusy.current) return;
     createBusy.current = true;
     const navigationAtStart = navigation.current;
     setCreation(true);
     setCreationProblem("");
+    setThreadFilter("");
     try {
       await client.cancelQueries({ queryKey: ["conversations", account] });
-      const created = await api<Conversation>("/conversations", { expectedAccount: account, method: "POST", body: JSON.stringify({
-        title: sameSearch ? "Trò chuyện " + (activeGroup.length + 1) : "Trò chuyện đầu tiên",
-        ...(sameSearch ? { search_id: search } : { search_title: "Lần tìm " + (groupConversations(available).length + 1) }),
-      }) });
+      const created = await api<Conversation>("/conversations", {
+        expectedAccount: account, method: "POST", body: JSON.stringify({ title: "Cuộc trò chuyện mới" }),
+      });
       client.setQueryData<{ conversations: Conversation[] }>(["conversations", account], previous => ({
         conversations: [created, ...(previous?.conversations ?? []).filter(candidate => candidate.id !== created.id)],
       }));
@@ -212,81 +237,113 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
 
   const label = view === "privacy" ? "Cài đặt bộ nhớ" : view === "history" ? "Lịch sử thay đổi" : "Tìm nhà của bạn";
   const hasList = !!conversations.data;
-  const showInlineProfile = desktop && !management;
   const showProfile = !!search && !management;
-  const showMain = !desktop || !editing;
+  const leftOpen = desktop ? !closedPanels.includes("navigation") : drawer === "navigation";
+  const rightOpen = showProfile && (desktop ? !closedPanels.includes("profile") : drawer === "profile" || editing);
 
-  return <div className={"workspace" + (!showProfile ? " no-profile" : "") +
-    (management ? " manage" : "") + (desktop && editing ? " reviewing" : "")}>
+  function togglePanel(panel: Panel) {
+    if (!desktop) {
+      setDrawer(panel);
+      return;
+    }
+    const wasOpen = panel === "navigation" ? leftOpen : rightOpen;
+    if (panel === "profile" && wasOpen && editing) openView("chat");
+    setPanel(panel, !wasOpen);
+  }
+
+  return <div className="workspace" data-navigation={desktop && leftOpen} data-profile={desktop && rightOpen}>
     <header className="topbar">
-      <div className="brand"><Mark /><span>HomeMatch</span></div>
       <div className="topbar-actions">
-        <button className="button secondary" aria-haspopup="dialog" aria-expanded={drawer === "navigation"}
-          onClick={() => setDrawer("navigation")}>Lần tìm</button>
-        {showProfile && <button className="button secondary" aria-haspopup="dialog" aria-expanded={drawer === "profile" || editing}
-          onClick={() => setDrawer("profile")}>Nhu cầu</button>}
+        <button type="button" className="button panel-toggle" aria-label="Cuộc trò chuyện"
+          aria-haspopup={desktop ? undefined : "dialog"} aria-expanded={leftOpen} aria-controls="search-panel"
+          onClick={() => togglePanel("navigation")}>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="M9 5v14" />
+          </svg>
+          <span>Chat</span>
+        </button>
+        <div className="brand"><Mark /><span>HomeMatch</span></div>
+      </div>
+      <div className="topbar-actions">
+        {desktop && !leftOpen && <button className="button secondary topbar-create" onClick={() => void newConversation()}
+          disabled={creation || !hasList}>Chat mới</button>}
+        {showProfile && <button type="button" className="button panel-toggle" aria-label="Nhu cầu"
+          aria-haspopup={desktop ? undefined : "dialog"} aria-expanded={rightOpen} aria-controls="profile-panel"
+          onClick={() => togglePanel("profile")}>
+          <span>Nhu cầu</span>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="M15 5v14" />
+          </svg>
+        </button>}
       </div>
     </header>
-    <aside className="compact-rail" aria-label="Điều hướng">
-      <span className="rail-brand" title="HomeMatch"><Mark /></span>
-      <button className="icon-button rail-create" aria-label="Lần tìm mới" title="Lần tìm mới"
-        onClick={() => void newConversation()} disabled={creation || !hasList}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
-          strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-      </button>
-      <button className="icon-button" aria-label="Lần tìm" title="Lần tìm" aria-haspopup="dialog"
-        aria-expanded={drawer === "navigation"} onClick={() => setDrawer("navigation")}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"
-          strokeLinecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="M9 5v14" /></svg>
-      </button>
-      <button className="icon-button rail-account" aria-label="Tài khoản và cài đặt" title="Tài khoản và cài đặt"
-        aria-haspopup="dialog" onClick={() => setDrawer("navigation")}>
-        <span className="avatar" aria-hidden="true">{account[0].toUpperCase()}</span>
-      </button>
-    </aside>
-    <AquaDialog open={drawer === "navigation"} onClose={() => setDrawer(null)}
-      className="rail-shell" title="Lần tìm">
-      <aside className="rail">
-        <div className="brand"><Mark /><span>HomeMatch</span></div>
-        <button className="button primary new-thread" onClick={() => void newConversation()} disabled={creation || !hasList}>
-          <span aria-hidden="true">+</span> Lần tìm mới
+    <AquaDialog inline={desktop} open={leftOpen} onClose={() => setDrawer(null)}
+      panelId="search-panel" className="rail-shell" title="Cuộc trò chuyện">
+      <div className="sidebar-tools" role="group" aria-label="Lối tắt">
+        <button type="button" className="icon-button" aria-label="Mở cuộc trò chuyện hiện tại"
+          aria-pressed={view === "chat"} title="Cuộc trò chuyện hiện tại" onClick={() => openView("chat")}>
+          <WorkspaceGlyph name="chat" />
         </button>
+        <button type="button" className="icon-button" aria-label="Tìm trong lịch sử chat"
+          title="Tìm trong lịch sử chat" onClick={() => searchInput.current?.focus()}>
+          <WorkspaceGlyph name="search" />
+        </button>
+        <button type="button" className="icon-button sidebar-memory" aria-label="Cài đặt bộ nhớ"
+          aria-pressed={view === "privacy"} title="Cài đặt bộ nhớ" onClick={() => openView("privacy")}>
+          <WorkspaceGlyph name="memory" />
+        </button>
+      </div>
+      <div className="rail">
+        <button className="button primary new-thread" onClick={() => void newConversation()} disabled={creation || !hasList}>
+          <WorkspaceGlyph name="create" /> Chat mới
+        </button>
+        <label className="thread-search">
+          <WorkspaceGlyph name="search" />
+          <input ref={searchInput} type="search" maxLength={120} aria-label="Tìm cuộc trò chuyện" placeholder="Tìm cuộc trò chuyện"
+            value={threadFilter} onChange={event => setThreadFilter(event.target.value)} />
+        </label>
         <nav aria-label="Cuộc trò chuyện" className="thread-list">
-          <h2>Lần tìm của bạn</h2>
-          {conversations.isError && <p role="alert">Chưa tải được danh sách. <button className="text-button"
-            onClick={() => void conversations.refetch()}>Thử lại</button></p>}
+          {(filter ? matching.isError : conversations.isError) && <p role="alert">
+            Chưa tải được danh sách. <button className="text-button" onClick={() => {
+              void (filter ? matching : conversations).refetch();
+            }}>Thử lại</button>
+          </p>}
           {creationProblem && <p role="status">{creationProblem}</p>}
-          {groupConversations(available).map(group => <section className="search-group" key={group.id} data-search-id={group.id} aria-label={group.title}>
-            <div className="search-group-heading"><h3>{group.title}</h3><span>{titleDate(group.date)}</span></div>
-            {group.threads.map(item => <button key={item.id}
-              aria-current={item.id === threadId && !management ? "true" : undefined}
-              className={item.id === threadId && !management ? "selected" : ""}
-              onClick={() => selectThread(item.id)}>{item.title}</button>)}
-          </section>)}
+          {filter && matching.isPending && <p className="thread-empty" role="status">Đang tìm…</p>}
+          {filter && matching.isSuccess && visibleConversations.length === 0 &&
+            <p className="thread-empty" role="status">Không tìm thấy cuộc trò chuyện.</p>}
+          {!filter && visibleConversations.length > 0 && <h2>Lịch sử trò chuyện</h2>}
+          {visibleConversations.map(item => <button type="button" key={item.id} data-thread-id={item.id}
+            aria-current={item.id === threadId && !management ? "true" : undefined}
+            className={"thread-link" + (item.id === threadId && !management ? " selected" : "")}
+            onClick={() => selectThread(item.id)}>
+            <WorkspaceGlyph name="chat" />
+            <span className="thread-copy">
+              <strong title={item.preview || item.title}>{item.preview || item.title}</strong>
+              <small>{titleDate(item.created_at)}</small>
+            </span>
+          </button>)}
         </nav>
         <div className="rail-bottom">
           {search && <button className={"rail-link " + (view === "defaults" ? "selected" : "")}
             onClick={() => openView("defaults")}>Mặc định lâu dài</button>}
-          <button className={"rail-link " + (view === "privacy" ? "selected" : "")}
+          <button className={"rail-link mobile-memory " + (view === "privacy" ? "selected" : "")}
             onClick={() => openView("privacy")}>Cài đặt bộ nhớ</button>
           <div className="account"><span className="avatar" aria-hidden="true">{account[0].toUpperCase()}</span>
             <span>{account === "an" ? "An" : "Bình"}<small>{session.model_mode === "live" ? "Local" : "Bản thử nghiệm"}</small></span>
             <button className="text-button" onClick={onLogout}>Thoát</button>
           </div>
         </div>
-      </aside>
+      </div>
     </AquaDialog>
-    <main className="main-panel" hidden={!showMain}>
+    <main className="main-panel">
       <header className="main-heading">
         <div>
           <h1>{label}</h1>
-          {!management && entry && <p>{entry.search_title || "Lần tìm nhà"} · {entry.title}</p>}
+          {!management && (entry || thread.data) && <p>{entry?.preview || entry?.title || thread.data?.title}</p>}
         </div>
         <div className="header-actions">
-          {management ? <button className="button secondary" onClick={() => openView("chat")}>Về trò chuyện</button>
-            : search && <button className="button secondary continue" onClick={() => void newConversation(true)} disabled={creation}>
-              Trò chuyện mới cùng lần tìm
-            </button>}
+          {management && <button className="button secondary" onClick={() => openView("chat")}>Về trò chuyện</button>}
         </div>
       </header>
       <ConversationPane account={account} threadId={threadId} thread={thread.data} chat={chat} onReview={() => openView("review")}
@@ -300,8 +357,8 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
         onSave={(receipt, target) => reconcile(receipt, target)} />}
       {view === "privacy" && <MemorySettings account={account} />}
     </main>
-    {showProfile && <AquaDialog inline={showInlineProfile} open={showInlineProfile || drawer === "profile" || editing}
-      className={"profile-shell" + (desktop && editing ? " detail-in-main" : "")}
+    {showProfile && <AquaDialog inline={desktop} open={rightOpen}
+      panelId="profile-panel" className="profile-shell"
       title={view === "review" ? "Xem lại nhu cầu" : view === "defaults" ? "Mặc định lâu dài" : "Nhu cầu"}
       onClose={() => {
         if (editing) { setScope("EFFECTIVE"); setView("chat"); }

@@ -44,6 +44,13 @@
 .preference-heading .icon-button { flex-shrink: 0; }
 .preferences-sheet .preference-heading h2 { font-size: .95rem; }
 
+.profile-section-title {
+  padding: 9px 4px 6px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: .77rem;
+  font-weight: 600;
+}
 .profile-list { display: grid; }
 .profile-row {
   width: 100%;
@@ -88,8 +95,8 @@
   white-space: nowrap;
 }
 .preference-badges .hard {
-  color: var(--primary-dark);
-  background: var(--soft);
+  color: var(--important-ink, var(--primary-dark));
+  background: var(--important-bg, var(--soft));
 }
 .preference-edit-action { color: var(--primary-dark); font-weight: 600; font-size: .78rem; }
 .preference-empty {

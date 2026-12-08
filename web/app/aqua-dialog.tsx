@@ -10,6 +10,7 @@ type AquaDialogProps = {
   className?: string;
   safeFocus?: boolean;
   inline?: boolean;
+  panelId?: string;
 };
 
 export function AquaDialog({
@@ -20,6 +21,7 @@ export function AquaDialog({
   className,
   safeFocus = false,
   inline = false,
+  panelId,
 }: AquaDialogProps) {
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
@@ -30,8 +32,9 @@ export function AquaDialog({
 
     if (inline) {
       if (dialog.matches(":modal")) dialog.close();
-      // The desktop dock stays mounted without moving focus into it.
-      dialog.setAttribute("open", "");
+      // Inline panels do not move focus when they open.
+      if (open) dialog.setAttribute("open", "");
+      else dialog.removeAttribute("open");
       return;
     }
 
@@ -47,7 +50,7 @@ export function AquaDialog({
     if (safeFocus) dialog.querySelector<HTMLElement>("[data-safe-focus]")?.focus();
   }, [inline, open, safeFocus]);
 
-  return <dialog ref={ref} className={className ? `aqua-dialog ${className}` : "aqua-dialog"}
+  return <dialog ref={ref} id={panelId} role={inline ? "complementary" : undefined} className={className ? `aqua-dialog ${className}` : "aqua-dialog"}
     data-inline={inline ? "" : undefined} aria-labelledby={id} onCancel={event => {
       event.preventDefault();
       onClose();

@@ -12,7 +12,7 @@ test("chat commits a profile, form edits persist and a second account stays isol
   await login(page);
   const created = page.waitForResponse(response => response.url().endsWith("/api/v1/conversations")
     && response.request().method() === "POST");
-  await page.getByRole("button", { name: "Lần tìm mới" }).click();
+  await page.getByRole("button", { name: "Chat mới" }).click();
   const { id, search_id } = await (await created).json();
   await page.getByRole("textbox", { name: "Nhu cầu thuê nhà" }).fill("Ngân sách tối đa 4 triệu");
   await page.getByRole("button", { name: "Gửi", exact: true }).click();
@@ -60,7 +60,7 @@ test("memory settings show the deletion result on a narrow screen", async ({ pag
   await page.setViewportSize({ width: 390, height: 845 });
   await login(page, "binh");
   expect((await page.request.patch("/api/v1/privacy", { data: { memory_enabled: false } })).ok()).toBeTruthy();
-  await page.getByRole("button", { name: "Lần tìm", exact: true }).click();
+  await page.getByRole("button", { name: "Cuộc trò chuyện", exact: true }).click();
   await page.getByRole("button", { name: "Cài đặt bộ nhớ" }).click();
   await expect(page.getByRole("heading", { name: "Bộ nhớ dài hạn", exact: true })).toBeVisible();
   await page.getByLabel("Bật bộ nhớ dài hạn").click();
@@ -73,7 +73,7 @@ test("memory settings show the deletion result on a narrow screen", async ({ pag
 
 test("Stop before the first SSE event addresses the new request", async ({ page }) => {
   await login(page);
-  await page.getByRole("button", { name: "Lần tìm mới" }).click();
+  await page.getByRole("button", { name: "Chat mới" }).click();
   const input = page.getByRole("textbox", { name: "Nhu cầu thuê nhà" });
   await input.fill("Xin chào");
   await page.getByRole("button", { name: "Gửi", exact: true }).click();
@@ -112,7 +112,7 @@ test("restore replay reconciles the first receipt and preserves an intervening e
   await login(page);
   const creation = page.waitForResponse(response => response.url().endsWith("/api/v1/conversations")
     && response.request().method() === "POST");
-  await page.getByRole("button", { name: "Lần tìm mới" }).click();
+  await page.getByRole("button", { name: "Chat mới" }).click();
   const search = (await (await creation).json()).search_id;
   const query = "?search_id=" + search;
   const profilePath = "/api/v1/preferences" + query;
