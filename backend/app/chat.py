@@ -1,0 +1,618 @@
+import asyncio
+import json
+import logging
+import time
+from contextlib import AsyncExitStack, asynccontextmanager
+from copy import deepcopy
+
+from sqlalchemy import func, select
+
+from .db import Message, Privacy, Receipt, Run, RunEvent, Snapshot, Thread, lock_account, uid
+from .elicitation import (
+    Envelope,
+    advance,
+    control,
+    fresh_state,
+    missing,
+    recap,
+)
+from .fixture_agent import fixture_patch, fixture_reply
+from .mcp_tools import McpTools, ReadInput, UpdateInput
+from .preferences import fingerprint
+
+logger = logging.getLogger("homematch.chat")
+DEADLINE_SECONDS = 10
+FINAL_RESERVE = 0.5
+
+
+class ChatError(Exception):
+    def __init__(self, http_status, code, message):
+        super().__init__(message)
+        self.http_status, self.code = http_status, code
+
+
+class BudgetExceeded(Exception):
+    pass
+
+
+def initial_counters(mode):
+    return {
+        "model_mode": mode,
+        "model_decisions": 0,
+        "model_http_attempts": 0,
+        "model_transport_retries": 0,
+        "logical_tool_calls": 0,
+        "tool_http_attempts": 0,
+        "tool_transport_retries": 0,
+        "get_preferences": 0,
+        "update_preferences": 0,
+        "graph_steps": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "queue_delay_ms": 0,
+        "fallback": False,
+        "envelope_errors": 0,
+        "no_progress": 0,
+    }
+
+
+class Turn:
+    def __init__(self, runtime, run, message, thread, profile):
+        self.runtime = runtime
+        self.run_id, self.owner, self.deadline = run.id, run.owner_id, run.deadline
+        self.message, self.thread, self.profile = message, thread, profile
+        self.counters = dict(run.counters)
+        self.state = thread.state or fresh_state()
+        self.seen = set()
+        self.write_lock = asyncio.Lock()
+        self.receipts = []
+        self.last_error = None
+        self.relative_conflict = False
+        self.memory_consent_revision = run.memory_consent_revision
+        self.memory_attempted = False
+        self.memory_facts = []
+
+    def remaining(self):
+        remaining = self.deadline - time.time() - FINAL_RESERVE
+        if remaining <= 0:
+            raise BudgetExceeded("deadline")
+        return remaining
+
+    def decision(self):
+        self.remaining()
+        if self.counters["model_decisions"] >= 3:
+            raise BudgetExceeded("model decisions")
+        self.counters["model_decisions"] += 1
+        self.counters["graph_steps"] += 1
+
+    async def recall(self):
+        if self.memory_attempted:
+            return self.memory_facts
+        self.memory_attempted = True
+        try:
+            self.memory_facts = await asyncio.wait_for(
+                self.runtime.memory.retrieve(
+                    self.owner,
+                    self.thread.id,
+                    self.message.text,
+                    accepted_revision=self.memory_consent_revision,
+                ),
+                timeout=min(0.8, self.remaining()),
+            )
+        except Exception as exc:  # noqa: BLE001 - memory is optional.
+            logger.info("chat_memory_fallback error_class=%s", type(exc).__name__)
+        return self.memory_facts
+
+    async def tool(self, name, arguments):
+        async with self.write_lock:
+            self.remaining()
+            if name == "update_preferences" and self.relative_conflict:
+                raise BudgetExceeded("relative update requires a new user decision")
+            cls = {"get_preferences": ReadInput, "update_preferences": UpdateInput}[name]
+            arguments = cls.model_validate(arguments).model_dump(mode="json")
+            call_key = fingerprint([name, arguments])
+            if call_key in self.seen:
+                self.counters["no_progress"] += 1
+                raise BudgetExceeded("no progress")
+            self.seen.add(call_key)
+            limit = 1 if name == "get_preferences" else 2
+            if self.counters["logical_tool_calls"] >= 3 or self.counters[name] >= limit:
+                raise BudgetExceeded("tool calls")
+            self.counters["logical_tool_calls"] += 1
+            self.counters["graph_steps"] += 1
+            self.counters[name] += 1
+            self.runtime.progress(self, "tool.started", {"name": name})
+            op_id = uid()
+            for attempt in range(2):
+                self.counters["tool_http_attempts"] += 1
+                self.runtime.progress(self)
+                try:
+                    result = await self.runtime.mcp.call(
+                        self.run_id, op_id, name, arguments, self.remaining()
+                    )
+                    break
+                except (TimeoutError, OSError):
+                    with self.runtime.sessions() as db:
+                        committed = db.get(Receipt, (self.owner, op_id))
+                        if committed and committed.run_id == self.run_id:
+                            result = committed.result
+                            break
+                    if attempt or self.counters["tool_transport_retries"]:
+                        raise
+                    self.remaining()
+                    self.counters["tool_transport_retries"] += 1
+            self.runtime.progress(
+                self, "tool.finished", {"name": name, "status": result.get("status", "SUCCESS")}
+            )
+            if name == "get_preferences" and result.get("scope") == "EFFECTIVE":
+                self.profile = result
+            if name == "update_preferences":
+                if result.get("status") in ("SUCCESS", "NO_CHANGE"):
+                    self.last_error = None
+                    self.receipts.append(result)
+                    self.profile = result["snapshot"]
+                else:
+                    self.last_error = result.get("status", "UNKNOWN_OUTCOME")
+                    if result.get("snapshot"):
+                        self.profile = result["snapshot"]
+                    self.relative_conflict = self.last_error in {
+                        "VERSION_CONFLICT",
+                        "NEEDS_CLARIFICATION",
+                    } and any(
+                        op.get("relative_delta") is not None for op in arguments["operations"]
+                    )
+            return result
+
+
+class ChatRuntime:
+    def __init__(self, sessions, preferences, memory, settings):
+        self.sessions, self.preferences, self.memory, self.settings = (
+            sessions,
+            preferences,
+            memory,
+            settings,
+        )
+        self.mcp = McpTools(sessions, preferences, settings)
+        self.tasks = {}
+        self.capacity = asyncio.Semaphore(12)
+        self.model = None
+
+    def mount_mcp(self, app):
+        app.mount("/mcp", self.mcp.app)
+
+    @asynccontextmanager
+    async def lifespan(self):
+        async with AsyncExitStack() as stack:
+            await stack.enter_async_context(self.mcp.lifespan())
+            if self.settings.model_mode != "fixture":
+                from .chat_model import LiveAgent
+
+                self.model = await stack.enter_async_context(LiveAgent.open(self.settings))
+            reaper = asyncio.create_task(self.recover())
+            try:
+                yield
+            finally:
+                reaper.cancel()
+                pending = list(self.tasks.values())
+                for task in pending:
+                    task.cancel()
+                await asyncio.gather(reaper, *pending, return_exceptions=True)
+
+    @staticmethod
+    def event(db, run, kind, payload):
+        sequence = (
+            db.scalar(select(func.max(RunEvent.sequence)).where(RunEvent.run_id == run.id)) or 0
+        )
+        db.add(RunEvent(run_id=run.id, sequence=sequence + 1, kind=kind, payload=payload))
+
+    @staticmethod
+    def owned_thread(db, owner, thread_id):
+        thread = db.get(Thread, thread_id)
+        if not thread or thread.owner_id != owner:
+            raise ChatError(403, "FORBIDDEN", "Bạn không có quyền truy cập hội thoại.")
+        return thread
+
+    @staticmethod
+    def owned_run(db, owner, run_id):
+        run = db.get(Run, run_id)
+        if not run or run.owner_id != owner:
+            raise ChatError(403, "FORBIDDEN", "Bạn không có quyền truy cập lượt chat.")
+        return run
+
+    def receipts(self, db, run):
+        return list(
+            db.scalars(
+                select(Receipt.result).where(
+                    Receipt.run_id == run.id, Receipt.owner_id == run.owner_id
+                )
+            )
+        )
+
+    def report_receipts(self, db, run):
+        receipts = self.receipts(db, run)
+        published = {
+            p["receipt"]["operation_id"]
+            for p in db.scalars(
+                select(RunEvent.payload).where(
+                    RunEvent.run_id == run.id, RunEvent.kind == "profile.updated"
+                )
+            )
+        }
+        for receipt in receipts:
+            if receipt["operation_id"] not in published:
+                self.event(db, run, "profile.updated", {"receipt": receipt})
+        return receipts
+
+    def progress(self, turn, kind=None, payload=None):
+        with self.sessions.begin() as db:
+            lock_account(db, turn.owner)
+            run = self.owned_run(db, turn.owner, turn.run_id)
+            if run.cancelled or run.status != "RUNNING":
+                raise BudgetExceeded("cancelled")
+            run.counters = dict(turn.counters)
+            if kind:
+                self.event(db, run, kind, payload)
+                self.report_receipts(db, run)
+
+    async def start(
+        self, owner, thread_id, request_id, content, *, parent_deadline=None, parent_usage=None
+    ):
+        """Parent limits can only be supplied by trusted runtime callers, outside HTTP inputs."""
+        deadline = time.time() + DEADLINE_SECONDS
+        if parent_deadline is not None:
+            deadline = min(deadline, parent_deadline)
+        counters = initial_counters(self.settings.model_mode)
+        for key, consumed in (parent_usage or {}).items():
+            if (
+                key
+                not in {
+                    "model_decisions",
+                    "model_http_attempts",
+                    "model_transport_retries",
+                    "logical_tool_calls",
+                    "tool_http_attempts",
+                    "tool_transport_retries",
+                    "get_preferences",
+                    "update_preferences",
+                }
+                or type(consumed) is not int
+                or consumed < 0
+            ):
+                raise ValueError("invalid parent budget")
+            counters[key] = consumed
+        signature = fingerprint(content)
+        with self.sessions.begin() as db:
+            lock_account(db, owner)
+            thread = self.owned_thread(db, owner, thread_id)
+            previous = db.scalar(
+                select(Run).where(Run.thread_id == thread_id, Run.request_id == request_id)
+            )
+            if previous:
+                if previous.fingerprint != signature:
+                    raise ChatError(
+                        409, "REQUEST_MISMATCH", "Mã yêu cầu này đã dùng cho nội dung khác."
+                    )
+                return previous.id
+            active = db.scalar(
+                select(Run).where(Run.thread_id == thread_id, Run.status == "RUNNING")
+            )
+            if active:
+                if time.time() < active.deadline:
+                    raise ChatError(409, "RUN_ACTIVE", "Hội thoại đang xử lý một lượt khác.")
+                self.finish(db, active, "FAILED", error="DEADLINE")
+            if len(self.tasks) >= 48:
+                raise ChatError(429, "QUEUE_FULL", "Hệ thống đang xử lý quá nhiều lượt chat.")
+            consent = db.get(Privacy, owner)
+            run = Run(
+                id=uid(),
+                thread_id=thread.id,
+                request_id=request_id,
+                memory_consent_revision=consent.consent_revision
+                if consent and consent.memory_enabled
+                else None,
+                owner_id=owner,
+                fingerprint=signature,
+                status="RUNNING",
+                deadline=deadline,
+                counters=counters,
+            )
+            db.add(run)
+            db.flush()
+            db.add(Message(thread_id=thread.id, run_id=run.id, role="user", text=content))
+            self.event(db, run, "run.accepted", {"request_id": request_id})
+        self.tasks[run.id] = asyncio.create_task(self.execute(run.id))
+        self.tasks[run.id].add_done_callback(lambda _: self.tasks.pop(run.id, None))
+        return run.id
+
+    async def conversation(self, owner, thread_id):
+        with self.sessions() as db:
+            thread = self.owned_thread(db, owner, thread_id)
+            messages = db.scalars(
+                select(Message)
+                .where(Message.thread_id == thread.id)
+                .order_by(Message.created_at, Message.id)
+            )
+            return {
+                "id": thread.id,
+                "search_id": thread.search_id,
+                "title": thread.title,
+                "created_at": thread.created_at,
+                "state": thread.state,
+                "messages": [
+                    {"id": m.id, "role": m.role, "text": m.text, "created_at": m.created_at}
+                    for m in messages
+                ],
+                "active_run_id": db.scalar(
+                    select(Run.id).where(Run.thread_id == thread_id, Run.status == "RUNNING")
+                ),
+            }
+
+    def view(self, db, run):
+        result = dict(run.result)
+        if run.status == "RUNNING":
+            result["receipts"] = self.receipts(db, run)
+        return {
+            "id": run.id,
+            "run_id": run.id,
+            "request_id": run.request_id,
+            "status": run.status,
+            "result": result,
+            "counters": run.counters,
+        }
+
+    async def status(self, owner, run_id):
+        with self.sessions() as db:
+            return self.view(db, self.owned_run(db, owner, run_id))
+
+    async def by_request(self, owner, thread_id, request_id):
+        with self.sessions() as db:
+            self.owned_thread(db, owner, thread_id)
+            run = db.scalar(
+                select(Run).where(Run.thread_id == thread_id, Run.request_id == request_id)
+            )
+            if not run:
+                raise ChatError(404, "NOT_FOUND", "Chưa nhận yêu cầu này.")
+            return self.view(db, run)
+
+    async def cancel(self, owner, run_id):
+        with self.sessions.begin() as db:
+            lock_account(db, owner)
+            run = self.owned_run(db, owner, run_id)
+            if run.status == "RUNNING":
+                run.cancelled = True
+                self.finish(db, run, "CANCELLED")
+            result = self.view(db, run)
+        task = self.tasks.get(run_id)
+        if task and not task.done():
+            task.cancel()
+        return result
+
+    async def stream(self, run_id):
+        after = 0
+        while True:
+            with self.sessions() as db:
+                # Read status before events so completion cannot hide a concurrently appended final event.
+                status = db.scalar(select(Run.status).where(Run.id == run_id))
+                rows = list(
+                    db.scalars(
+                        select(RunEvent)
+                        .where(RunEvent.run_id == run_id, RunEvent.sequence > after)
+                        .order_by(RunEvent.sequence)
+                    )
+                )
+            for row in rows:
+                after = row.sequence
+                data = dict(
+                    row.payload,
+                    run_id=run_id,
+                    event_id=row.id,
+                    sequence=after,
+                    type=row.kind,
+                    timestamp=row.timestamp,
+                )
+                yield f"id: {row.id}\nevent: {row.kind}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+            if status != "RUNNING":
+                return
+            await asyncio.sleep(0.03)
+
+    async def recover(self):
+        while True:
+            with self.sessions() as db:
+                expired = db.execute(
+                    select(Run.owner_id, Run.id)
+                    .where(Run.status == "RUNNING", Run.deadline <= time.time())
+                    .limit(100)
+                ).all()
+            for owner, run_id in expired:
+                self.terminate(owner, run_id, "FAILED", error="DEADLINE")
+            await asyncio.sleep(0.5)
+
+    def terminate(self, owner, run_id, status, **kwargs):
+        with self.sessions.begin() as db:
+            lock_account(db, owner)
+            run = self.owned_run(db, owner, run_id)
+            if run.status == "RUNNING":
+                self.finish(db, run, status, **kwargs)
+
+    def finish(self, db, run, status, *, reply=None, counters=None, error=None):
+        thread = self.owned_thread(db, run.owner_id, run.thread_id)
+        source = db.scalar(select(Message).where(Message.run_id == run.id, Message.role == "user"))
+        receipts = self.report_receipts(db, run)
+        profile = self.preferences.snapshot(
+            self.preferences.rows(db, run.owner_id, thread.search_id)
+        )
+        snapshot = Snapshot(
+            id=uid(), owner_id=run.owner_id, search_id=thread.search_id, document=deepcopy(profile)
+        )
+        db.add(snapshot)
+        counters = dict(counters or run.counters)
+        state = thread.state or fresh_state()
+        answer = Message(id=uid(), thread_id=thread.id, run_id=run.id, role="assistant")
+        if status == "COMPLETED":
+            try:
+                if reply is None:
+                    raise ValueError("missing or invalid structured reply")
+                if reply.claims_profile_write:
+                    raise ValueError("only the runtime may report persistence")
+                state = advance(state, source.text, profile, reply, run.id, answer.id)
+                answer.text = (
+                    f"{recap(receipts)} {reply.reply_text}" if receipts else reply.reply_text
+                )
+            except ValueError:
+                counters.update(fallback=True, envelope_errors=counters["envelope_errors"] + 1)
+                directive = reply.user_directive if reply is not None else None
+                if directive and directive.kind in {"STOP_QUESTIONS", "SKIP_REMAINDER"}:
+                    try:
+                        state = control(state, source.text, directive)
+                    except ValueError:
+                        pass
+                reply = Envelope(reply_text=recap(receipts))
+                state = control(state, source.text)
+                if state["mode"] != "PAUSED":
+                    state.update(mode="PAUSED", stop_reason="ENVELOPE_INVALID")
+                state.update(
+                    last_applied_turn_id=run.id,
+                    consecutive_question_turns=0,
+                    pending_questions=[],
+                    core_resolved=not missing(profile, state),
+                )
+                answer.text = reply.reply_text
+            thread.state = state
+        else:
+            base = "Đã dừng lượt chat." if status == "CANCELLED" else "Lượt chat đã gián đoạn."
+            answer.text = base + (" " + recap(receipts) if receipts else "")
+        db.add(answer)
+        self.memory.enqueue_turn(
+            db,
+            run.owner_id,
+            thread.id,
+            source,
+            answer,
+            accepted_revision=run.memory_consent_revision,
+        )
+        run.status = status
+        run.counters = counters
+        unresolved = missing(profile, state)
+        if (
+            any(k in profile["profile"]["items"] for k in ("budget.max", "budget.target"))
+            and "budget.cost_scope" not in profile["profile"]["items"]
+        ):
+            unresolved.append("budget.cost_scope")
+        run.result = {
+            "status": status,
+            "text": answer.text,
+            "profile_snapshot_ref": snapshot.id,
+            "versions": profile["versions"],
+            "unresolved_fields": unresolved,
+            "handoff_requested": status == "COMPLETED" and reply.handoff_requested,
+            "committed_operation_ids": [r["operation_id"] for r in receipts],
+            "receipts": receipts,
+        }
+        if error:
+            run.result = dict(run.result, error=error)
+        if status == "COMPLETED":
+            self.event(db, run, "message.delta", {"text": answer.text})
+            self.event(
+                db,
+                run,
+                "message.completed",
+                {"message_id": answer.id, "text": answer.text, "result": run.result},
+            )
+        else:
+            self.event(
+                db,
+                run,
+                "run.cancelled" if status == "CANCELLED" else "run.failed",
+                {"result": run.result},
+            )
+
+    async def execute(self, run_id):
+        with self.sessions() as db:
+            run = db.get(Run, run_id)
+            thread = self.owned_thread(db, run.owner_id, run.thread_id)
+            source = db.scalar(
+                select(Message).where(Message.run_id == run_id, Message.role == "user")
+            )
+        turn = None
+        try:
+            async with (
+                asyncio.timeout(max(0, run.deadline - time.time() - FINAL_RESERVE)),
+                self.capacity,
+            ):
+                turn = Turn(self, run, source, thread, None)
+                turn.counters["queue_delay_ms"] = round((time.time() - run.created_at) * 1000, 2)
+                baseline = self.settings.benchmark_profile_tool
+
+                if baseline:
+                    result = await turn.tool("get_preferences", {"scope": "EFFECTIVE"})
+                    if result.get("scope") != "EFFECTIVE":
+                        raise ValueError("MCP profile unavailable")
+                    memory = await turn.recall()
+                else:
+                    turn.profile = await asyncio.to_thread(
+                        self.preferences.read, run.owner_id, thread.search_id
+                    )
+                    memory = []
+                if self.model is not None:
+                    reply = await self.model.invoke(turn, memory)
+                else:
+                    turn.decision()
+                    patch = fixture_patch(source.text, turn.profile, turn.state)
+                    if patch:
+                        await turn.tool("update_preferences", patch)
+                        turn.decision()
+                    reply = fixture_reply(source.text, turn.profile, turn.state)
+                if turn.last_error and reply is not None:
+                    reply = reply.model_copy(
+                        update={
+                            "reply_text": "Có mục chưa cập nhật được trong hồ sơ.",
+                            "questions": [],
+                            "question_fields": [],
+                            "claims_profile_write": False,
+                        }
+                    )
+            self.terminate(run.owner_id, run_id, "COMPLETED", reply=reply, counters=turn.counters)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - finalize every accepted run after adapter failures.
+            logger.warning("chat_run_interrupted error_class=%s", type(exc).__name__)
+            if turn:
+                turn.counters["fallback"] = True
+            self.terminate(
+                run.owner_id,
+                run_id,
+                "FAILED",
+                error=type(exc).__name__,
+                counters=turn.counters if turn else None,
+            )
+
+    def coordinator_handoff(self, owner, run_id, *, expected_versions):
+        """Resolve the server-owned run and immutable snapshot for an authorized Coordinator."""
+        with self.sessions() as db:
+            run = self.owned_run(db, owner, run_id)
+            thread = self.owned_thread(db, owner, run.thread_id)
+            info = run.result
+            if run.status != "COMPLETED" or not info.get("handoff_requested"):
+                raise ChatError(409, "NO_HANDOFF", "Lượt chat chưa yêu cầu bàn giao.")
+            snapshot = db.get(Snapshot, info["profile_snapshot_ref"])
+            if not snapshot or snapshot.owner_id != owner or snapshot.search_id != thread.search_id:
+                raise ChatError(403, "FORBIDDEN", "Không có quyền truy cập bản chụp.")
+            if snapshot.document["versions"] != expected_versions:
+                raise ChatError(409, "VERSION_CONFLICT", "Phiên bản bản chụp không khớp.")
+            return {
+                k: info[k]
+                for k in (
+                    "status",
+                    "profile_snapshot_ref",
+                    "versions",
+                    "unresolved_fields",
+                    "handoff_requested",
+                    "committed_operation_ids",
+                )
+            } | {
+                "run_id": run.id,
+                "agent_key": "preference",
+                "global_deadline": run.deadline,
+                "remaining_model_decisions": max(0, 3 - run.counters["model_decisions"]),
+                "remaining_tool_calls": max(0, 3 - run.counters["logical_tool_calls"]),
+            }

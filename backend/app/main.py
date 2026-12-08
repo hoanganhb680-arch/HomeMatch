@@ -1,0 +1,292 @@
+import logging
+from contextlib import asynccontextmanager
+from typing import Literal
+from uuid import UUID
+
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from sqlalchemy import select, text
+from sqlalchemy.exc import SQLAlchemyError
+
+from .auth import COOKIE_NAME, SESSION_SECONDS, authenticate, login, logout
+from .chat import ChatError, ChatRuntime
+from .db import Search, Thread, build_engine, lock_account, make_session_factory
+from .domain import Mutation, Versions, catalog
+from .memory import MemoryConflict, MemoryService
+from .preferences import PreferenceService, Result
+from .settings import Settings
+
+READ_SCOPE = Literal[
+    "effective", "current_search", "persistent", "EFFECTIVE", "CURRENT_SEARCH", "PERSISTENT"
+]
+STATUS_CODES = {
+    "SUCCESS": 200,
+    "NO_CHANGE": 200,
+    "INVALID_INPUT": 422,
+    "NEEDS_CLARIFICATION": 422,
+    "VERSION_CONFLICT": 409,
+    "FORBIDDEN": 403,
+    "SERVICE_UNAVAILABLE": 503,
+    "UNKNOWN_OUTCOME": 503,
+}
+logger = logging.getLogger("homematch.api")
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class LoginInput(Input):
+    account: str = Field(min_length=1, max_length=60)
+    password: str = Field(min_length=1, max_length=200, repr=False)
+
+
+class ConversationInput(Input):
+    title: str = Field(default="Cuộc trò chuyện mới", min_length=1, max_length=160)
+    search_id: UUID | None = None
+
+
+class MessageInput(Input):
+    request_id: UUID
+    content: str = Field(min_length=1, max_length=4_000)
+
+
+class RestoreInput(Input):
+    revision_id: UUID
+    operation_id: UUID
+    expected_versions: Versions
+
+
+class PrivacyInput(Input):
+    memory_enabled: StrictBool
+
+
+def thread_view(row: Thread) -> dict:
+    return {
+        "id": row.id,
+        "search_id": row.search_id,
+        "title": row.title,
+        "created_at": row.created_at,
+    }
+
+
+def result_response(result: Result):
+    return JSONResponse(result.model_dump(mode="json"), status_code=STATUS_CODES[result.status])
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()
+    engine = build_engine(settings.database_url)
+    sessions = make_session_factory(engine)
+    preferences = PreferenceService(sessions)
+    memory = MemoryService(sessions, engine, settings)
+    chat = ChatRuntime(sessions, preferences, memory, settings)
+
+    @asynccontextmanager
+    async def lifespan(_):
+        try:
+            async with chat.lifespan():
+                yield
+        finally:
+            engine.dispose()
+
+    app = FastAPI(title="HomeMatch F01", version="1.1", lifespan=lifespan)
+    app.state.sessions = sessions
+    app.state.chat = chat
+    app.state.memory = memory
+    chat.mount_mcp(app)
+
+    @app.middleware("http")
+    async def check_origin(request: Request, call_next):
+        origin = request.headers.get("origin")
+        if (
+            request.url.path.startswith("/v1/")
+            and request.method in ("POST", "PATCH", "DELETE")
+            and origin
+            and origin.rstrip("/") != settings.auth_origin.rstrip("/")
+        ):
+            return JSONResponse({"status": "FORBIDDEN"}, status_code=403)
+        return await call_next(request)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_input(_, error: RequestValidationError):
+        return JSONResponse(
+            {
+                "status": "INVALID_INPUT",
+                "errors": [
+                    {"loc": entry["loc"], "type": entry["type"]} for entry in error.errors()
+                ],
+            },
+            status_code=422,
+        )
+
+    @app.exception_handler(ChatError)
+    async def chat_error(_, error: ChatError):
+        return JSONResponse(
+            {"status": error.code, "detail": str(error)}, status_code=error.http_status
+        )
+
+    @app.exception_handler(MemoryConflict)
+    async def memory_error(_, error: MemoryConflict):
+        return JSONResponse({"status": "MEMORY_CONFLICT", "detail": str(error)}, status_code=409)
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database_error(request: Request, error):
+        logger.warning(
+            "database_error method=%s error_class=%s", request.method, type(error).__name__
+        )
+        status = (
+            "UNKNOWN_OUTCOME"
+            if request.method in ("PATCH", "POST", "DELETE")
+            else "SERVICE_UNAVAILABLE"
+        )
+        return JSONResponse({"status": status}, status_code=503)
+
+    def principal(request: Request) -> str:
+        owner_id = authenticate(sessions, request.cookies.get(COOKIE_NAME))
+        if not owner_id:
+            raise HTTPException(401, "Bạn cần đăng nhập.")
+        return owner_id
+
+    @app.get("/healthz")
+    def health():
+        with engine.connect() as db:
+            db.execute(text("SELECT 1"))
+        return {"status": "ok"}
+
+    @app.post("/v1/auth/login")
+    def auth_login(body: LoginInput, response: Response):
+        token = login(sessions, body.account, body.password)
+        if not token:
+            raise HTTPException(401, "Tài khoản hoặc mật khẩu không đúng.")
+        response.set_cookie(
+            COOKIE_NAME,
+            token,
+            max_age=SESSION_SECONDS,
+            httponly=True,
+            secure=settings.secure_cookie,
+            samesite="strict",
+        )
+        return {"account": body.account}
+
+    @app.post("/v1/auth/logout")
+    def auth_logout(request: Request, response: Response):
+        logout(sessions, request.cookies.get(COOKIE_NAME))
+        response.delete_cookie(
+            COOKIE_NAME, httponly=True, secure=settings.secure_cookie, samesite="strict"
+        )
+        return {"status": "SUCCESS"}
+
+    @app.get("/v1/auth/session")
+    def auth_session(owner: str = Depends(principal)):
+        return {"account": owner, "model_mode": settings.model_mode}
+
+    @app.get("/v1/preferences/catalog")
+    def field_catalog(owner: str = Depends(principal)):
+        return {"fields": catalog()}
+
+    @app.get("/v1/conversations")
+    def conversations(owner: str = Depends(principal)):
+        with sessions() as db:
+            rows = db.scalars(
+                select(Thread)
+                .where(Thread.owner_id == owner)
+                .order_by(Thread.created_at.desc())
+                .limit(100)
+            )
+            return {"conversations": [thread_view(row) for row in rows]}
+
+    @app.post("/v1/conversations", status_code=201)
+    def new_conversation(body: ConversationInput, owner: str = Depends(principal)):
+        with sessions.begin() as db:
+            lock_account(db, owner)
+            if body.search_id:
+                search = preferences.owned_search(db, owner, str(body.search_id))
+                if search is None:
+                    raise HTTPException(403, "Bạn không có quyền truy cập đợt tìm nhà.")
+            else:
+                search = Search(owner_id=owner, title=body.title)
+                db.add(search)
+                db.flush()
+            thread = Thread(owner_id=owner, search_id=search.id, title=body.title)
+            db.add(thread)
+            db.flush()
+            return thread_view(thread)
+
+    @app.get("/v1/conversations/{thread_id}")
+    async def conversation(thread_id: UUID, owner: str = Depends(principal)):
+        return await chat.conversation(owner, str(thread_id))
+
+    @app.post("/v1/conversations/{thread_id}/messages:stream")
+    async def message_stream(thread_id: UUID, body: MessageInput, owner: str = Depends(principal)):
+        run_id = await chat.start(owner, str(thread_id), str(body.request_id), body.content)
+        return StreamingResponse(
+            chat.stream(run_id),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+        )
+
+    @app.get("/v1/conversations/{thread_id}/runs/by-request/{request_id}")
+    async def run_by_request(thread_id: UUID, request_id: UUID, owner: str = Depends(principal)):
+        return await chat.by_request(owner, str(thread_id), str(request_id))
+
+    @app.get("/v1/runs/{run_id}")
+    async def run_status(run_id: UUID, owner: str = Depends(principal)):
+        return await chat.status(owner, str(run_id))
+
+    @app.post("/v1/runs/{run_id}:cancel")
+    async def run_cancel(run_id: UUID, owner: str = Depends(principal)):
+        return await chat.cancel(owner, str(run_id))
+
+    @app.get("/v1/preferences")
+    def profile(search_id: UUID, scope: READ_SCOPE = "effective", owner: str = Depends(principal)):
+        value = preferences.read(owner, str(search_id), scope.upper())
+        if value is None:
+            raise HTTPException(403, "Bạn không có quyền truy cập hồ sơ.")
+        return value
+
+    @app.patch("/v1/preferences", response_model=Result)
+    def patch_profile(search_id: UUID, body: Mutation, owner: str = Depends(principal)):
+        return result_response(preferences.update(owner, str(search_id), body))
+
+    @app.get("/v1/preferences/revisions")
+    def history(search_id: UUID, owner: str = Depends(principal)):
+        value = preferences.history(owner, str(search_id))
+        if value is None:
+            raise HTTPException(403, "Bạn không có quyền truy cập lịch sử.")
+        return {"revisions": value}
+
+    @app.post("/v1/preferences:restore", response_model=Result)
+    def restore(search_id: UUID, body: RestoreInput, owner: str = Depends(principal)):
+        return result_response(
+            preferences.restore(
+                owner,
+                str(search_id),
+                str(body.revision_id),
+                str(body.operation_id),
+                body.expected_versions.model_dump(),
+            )
+        )
+
+    @app.get("/v1/privacy")
+    def get_privacy(owner: str = Depends(principal)):
+        return memory.status(owner)
+
+    @app.patch("/v1/privacy")
+    def patch_privacy(body: PrivacyInput, owner: str = Depends(principal)):
+        return memory.set_enabled(owner, body.memory_enabled)
+
+    @app.delete("/v1/memory/long-term", status_code=202)
+    def delete_memory(owner: str = Depends(principal)):
+        return memory.delete(owner)
+
+    @app.get("/v1/memory/deletion-status")
+    def deletion_status(owner: str = Depends(principal)):
+        return memory.status(owner)["deletion"]
+
+    return app
+
+
+app = create_app()

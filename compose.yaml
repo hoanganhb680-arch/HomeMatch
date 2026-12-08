@@ -1,0 +1,78 @@
+name: homematch
+
+x-backend: &backend
+  build: ./backend
+  environment: &backend-env
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-homematch}:${POSTGRES_PASSWORD:-homematch-local-only}@db:5432/${POSTGRES_DB:-homematch}
+    DEMO_PASSWORD: ${DEMO_PASSWORD:-homematch-demo}
+    AUTH_ORIGIN: ${AUTH_ORIGIN:-http://localhost:${WEB_PORT:-3030}}
+    MCP_INTERNAL_KEY: ${MCP_INTERNAL_KEY:-homematch-compose-local-development}
+    MODEL_MODE: ${MODEL_MODE:-fixture}
+    F01_MODEL_PROVIDER: ${F01_MODEL_PROVIDER:-openai}
+    GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.1-flash-lite}
+    F01_BENCHMARK_PATH: ${F01_BENCHMARK_PATH:-optimized}
+    F01_PROMPT_VARIANT: ${F01_PROMPT_VARIANT:-examples}
+    OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini-2026-03-17}
+    OPENAI_STRATEGY: ${OPENAI_STRATEGY:-provider}
+    ZEP_API_KEY: ${ZEP_API_KEY:-}
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-homematch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-homematch-local-only}
+      POSTGRES_DB: ${POSTGRES_DB:-homematch}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "app.bootstrap"]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.memory"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+  web:
+    build: ./web
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3030}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  db-data:

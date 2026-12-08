@@ -1,0 +1,241 @@
+import time
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from sqlalchemy import (
+    JSON,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    create_engine,
+    event,
+    select,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+
+
+def uid() -> str:
+    return str(uuid4())
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+Json = JSON().with_variant(JSONB(), "postgresql")
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Account(Base):
+    __tablename__ = "accounts"
+
+    id: Mapped[str] = mapped_column(String(60), primary_key=True)
+    password_hash: Mapped[str] = mapped_column(String(256))
+
+
+class LoginSession(Base):
+    __tablename__ = "login_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), index=True)
+    expires_at: Mapped[float] = mapped_column(Float)
+
+
+class Search(Base):
+    __tablename__ = "search_contexts"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), index=True)
+    title: Mapped[str] = mapped_column(String(160), default="Đợt tìm nhà")
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+class Thread(Base):
+    __tablename__ = "conversation_threads"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), index=True)
+    search_id: Mapped[str] = mapped_column(ForeignKey("search_contexts.id"), index=True)
+    title: Mapped[str] = mapped_column(String(160), default="Cuộc trò chuyện")
+    state: Mapped[dict] = mapped_column(Json, default=dict)
+    zep_thread_id: Mapped[str | None] = mapped_column(String(64))
+    zep_epoch: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    __table_args__ = (UniqueConstraint("run_id", "role"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    thread_id: Mapped[str] = mapped_column(ForeignKey("conversation_threads.id"), index=True)
+    run_id: Mapped[str] = mapped_column(ForeignKey("agent_runs.id"))
+    role: Mapped[str] = mapped_column(String(12))
+    text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+class Profile(Base):
+    __tablename__ = "preference_profiles"
+    __table_args__ = (UniqueConstraint("owner_id", "scope", "scope_key"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), index=True)
+    scope: Mapped[str] = mapped_column(String(20))
+    scope_key: Mapped[str] = mapped_column(String(36))
+    search_id: Mapped[str | None] = mapped_column(ForeignKey("search_contexts.id"))
+    document: Mapped[dict] = mapped_column(Json)
+    version: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class Revision(Base):
+    __tablename__ = "preference_revisions"
+    __table_args__ = (UniqueConstraint("profile_id", "version"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    profile_id: Mapped[str] = mapped_column(ForeignKey("preference_profiles.id"), index=True)
+    version: Mapped[int] = mapped_column(Integer)
+    previous_version: Mapped[int] = mapped_column(Integer)
+    before: Mapped[dict] = mapped_column(Json)
+    after: Mapped[dict] = mapped_column(Json)
+    changes: Mapped[list] = mapped_column(Json)
+    operation_id: Mapped[str] = mapped_column(String(36))
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+class Run(Base):
+    __tablename__ = "agent_runs"
+    __table_args__ = (UniqueConstraint("thread_id", "request_id"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    thread_id: Mapped[str] = mapped_column(ForeignKey("conversation_threads.id"), index=True)
+    request_id: Mapped[str] = mapped_column(String(36))
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), index=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(20), default="RUNNING")
+    deadline: Mapped[float] = mapped_column(Float)
+    cancelled: Mapped[bool] = mapped_column(default=False)
+    memory_consent_revision: Mapped[int | None] = mapped_column(Integer)
+    result: Mapped[dict] = mapped_column(Json, default=dict)
+    counters: Mapped[dict] = mapped_column(Json, default=dict)
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+Index(
+    "one_running_run_per_thread",
+    Run.thread_id,
+    unique=True,
+    postgresql_where=Run.status == "RUNNING",
+    sqlite_where=Run.status == "RUNNING",
+)
+
+
+class RunEvent(Base):
+    __tablename__ = "run_events"
+    __table_args__ = (UniqueConstraint("run_id", "sequence"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    run_id: Mapped[str] = mapped_column(ForeignKey("agent_runs.id"), index=True)
+    sequence: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[dict] = mapped_column(Json)
+    timestamp: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+class Receipt(Base):
+    __tablename__ = "operation_receipts"
+
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), primary_key=True)
+    operation_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("agent_runs.id"), index=True)
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    result: Mapped[dict] = mapped_column(Json)
+
+
+class Snapshot(Base):
+    __tablename__ = "profile_snapshots"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), index=True)
+    search_id: Mapped[str] = mapped_column(ForeignKey("search_contexts.id"))
+    document: Mapped[dict] = mapped_column(Json)
+
+
+class Privacy(Base):
+    __tablename__ = "privacy_settings"
+
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), primary_key=True)
+    memory_enabled: Mapped[bool] = mapped_column(default=False)
+    memory_epoch: Mapped[int] = mapped_column(Integer, default=0)
+    consent_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    zep_user_id: Mapped[str | None] = mapped_column(String(64))
+    zep_user_epoch: Mapped[int | None] = mapped_column(Integer)
+    deletion: Mapped[dict] = mapped_column(Json, default=dict)
+
+
+class Outbox(Base):
+    __tablename__ = "outbox_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), index=True)
+    epoch: Mapped[int | None] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(32))
+    state: Mapped[str] = mapped_column(String(24), default="QUEUED", index=True)
+    payload: Mapped[dict] = mapped_column(Json)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    available_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+def build_engine(url: str):
+    engine = create_engine(url, pool_pre_ping=True)
+    if engine.dialect.name == "sqlite":
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+    return engine
+
+
+def make_session_factory(engine):
+    return sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def lock_account(db, owner_id: str) -> Account | None:
+    return db.scalar(select(Account).where(Account.id == owner_id).with_for_update())
+
+
+@contextmanager
+def memory_gate(engine, owner_id: str, *, wait: bool = True):
+    """Serialize consent changes with provider operations, outside SQL transactions."""
+    if engine.dialect.name != "postgresql":
+        yield True
+        return
+    from sqlalchemy import text
+
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        argument = {"owner": f"homematch-memory:{owner_id}"}
+        if wait:
+            connection.execute(
+                text("SELECT pg_advisory_lock(hashtextextended(:owner, 0))"), argument
+            )
+        elif not connection.scalar(
+            text("SELECT pg_try_advisory_lock(hashtextextended(:owner, 0))"), argument
+        ):
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            connection.execute(
+                text("SELECT pg_advisory_unlock(hashtextextended(:owner, 0))"), argument
+            )

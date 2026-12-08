@@ -1,0 +1,37 @@
+[project]
+name = "homematch-f01"
+version = "0.1.0"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "alembic>=1.16,<2",
+  "fastapi>=0.116,<1",
+  "graphiti-core[falkordb,google-genai]==0.31.2",
+  "httpx>=0.28,<1",
+  "langchain>=1.2,<2",
+  "langchain-google-genai>=4,<5",
+  "langchain-openai>=1.1,<2",
+  "langgraph-checkpoint-postgres>=3,<4",
+  "mcp>=2,<3",
+  "psycopg[binary,pool]>=3.2,<4",
+  "pydantic>=2.11,<3",
+  "sqlalchemy>=2.0,<3",
+  "uvicorn[standard]>=0.34,<1",
+  "zep-cloud>=3,<5",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "pytest-asyncio>=1,<2", "ruff>=0.12,<1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+  "postgres: uses a dedicated HomeMatch PostgreSQL test database",
+  "live: uses configured external model or memory credentials",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

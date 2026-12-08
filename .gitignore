@@ -1,0 +1,16 @@
+.env
+.env.local
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+*.sqlite*
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.playwright/
+playwright-report/
+test-results/
+.superpowers/

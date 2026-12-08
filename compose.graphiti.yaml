@@ -1,0 +1,34 @@
+services:
+  api:
+    environment:
+      GRAPHITI_HOST: falkordb
+      GRAPHITI_GEMINI_API_KEY: ${GRAPHITI_GEMINI_API_KEY:?set the Google API key for memory}
+      GRAPHITI_GEMINI_MODEL: ${GRAPHITI_GEMINI_MODEL:-gemini-3.1-flash-lite}
+      GRAPHITI_TELEMETRY_ENABLED: "false"
+    depends_on:
+      falkordb:
+        condition: service_healthy
+  worker:
+    environment:
+      GRAPHITI_HOST: falkordb
+      GRAPHITI_GEMINI_API_KEY: ${GRAPHITI_GEMINI_API_KEY:?set the Google API key for memory}
+      GRAPHITI_GEMINI_MODEL: ${GRAPHITI_GEMINI_MODEL:-gemini-3.1-flash-lite}
+      GRAPHITI_TELEMETRY_ENABLED: "false"
+    depends_on:
+      falkordb:
+        condition: service_healthy
+  falkordb:
+    image: falkordb/falkordb-server:6.2.1-redis@sha256:9e551264f7f7eb4caac335bc6cd570a5d722e4cc8a0f3d1a2eeab8db5e66228a
+    environment:
+      REDIS_ARGS: --appendonly yes --appendfsync everysec --maxmemory 256mb --maxmemory-policy noeviction
+    mem_limit: 512m
+    volumes:
+      - memory-graph:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 15
+
+volumes:
+  memory-graph:

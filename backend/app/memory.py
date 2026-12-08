@@ -1,0 +1,394 @@
+import asyncio
+import logging
+import time
+from itertools import islice
+
+from sqlalchemy import select
+
+from .db import (
+    Outbox,
+    Privacy,
+    Thread,
+    build_engine,
+    lock_account,
+    make_session_factory,
+    memory_gate,
+    uid,
+)
+from .settings import Settings
+
+logger = logging.getLogger("homematch.memory")
+ACTIVE_DELETION = {"WAITING", "SUBMITTING", "DELETING", "NEEDS_RECONCILIATION", "FAILED"}
+ACTIVE_INGESTION = {"QUEUED", "DISPATCHING", "ACCEPTED", "UNKNOWN"}
+
+
+class MemoryConflict(RuntimeError):
+    pass
+
+
+def public_deletion(deletion):
+    return {key: value for key, value in deletion.items() if key != "provider_task_id"}
+
+
+class ZepProvider:
+    name = "zep"
+
+    def __init__(self, api_key: str):
+        from zep_cloud.client import Zep
+
+        self.client = Zep(api_key=api_key, timeout=2, max_retries=0)
+
+    def create_user(self, key):
+        return self.client.user.create(idempotency_key=f"{key}:user").uuid_
+
+    def create_thread(self, user, key):
+        return self.client.thread.create(user_uuid=user, idempotency_key=f"{key}:thread").uuid_
+
+    def ingest(self, thread, messages, key):
+        from zep_cloud.types import AddMessage
+
+        result = self.client.thread.add_messages(
+            thread,
+            messages=[AddMessage(**message) for message in messages],
+            return_context=False,
+            ignore_roles=["assistant"],
+            idempotency_key=key,
+        )
+        return result.task.uuid_ if result.task else None
+
+    def delete(self, user, key):
+        result = self.client.user.delete(user, idempotency_key=key)
+        return result.task.uuid_ if result.task else None
+
+    def task(self, task_id):
+        return self.client.task.get(task_id).status
+
+    def search(self, user, query, timeout):
+        results = self.client.graph.search_edges(
+            user, query=query, page_size=5, request_options={"timeout_in_seconds": timeout}
+        )
+        return [edge.fact for edge in islice(results, 5) if edge.fact]
+
+
+class MemoryService:
+    def __init__(self, sessions, engine, settings, *, provider=None, poll_interval=2.0):
+        self.sessions = sessions
+        self.engine = engine
+        if provider is None and settings.graphiti_host:
+            # Load the local provider before the first timed retrieval.
+            from .graphiti_memory import GraphitiProvider
+
+            provider = GraphitiProvider(settings)
+        elif provider is None and settings.zep_key:
+            provider = ZepProvider(settings.zep_key)
+        self.provider = provider
+        self.poll_interval = poll_interval
+
+    def status(self, owner) -> dict:
+        with self.sessions() as db:
+            privacy = db.get(Privacy, owner)
+            return {
+                "memory_enabled": bool(privacy and privacy.memory_enabled),
+                "provider": getattr(self.provider, "name", "zep") if self.provider else "offline",
+                "memory_epoch": privacy.memory_epoch if privacy else 0,
+                "deletion": public_deletion(privacy.deletion)
+                if privacy and privacy.deletion
+                else {"status": "NOT_REQUESTED"},
+            }
+
+    def set_enabled(self, owner: str, enabled: bool) -> dict:
+        with memory_gate(self.engine, owner), self.sessions.begin() as db:
+            lock_account(db, owner)
+            privacy = db.get(Privacy, owner)
+            if enabled and privacy.deletion.get("status") in ACTIVE_DELETION:
+                raise MemoryConflict("Chờ đối soát hoặc hoàn tất xóa trước khi bật bộ nhớ.")
+            if privacy.memory_enabled != enabled:
+                privacy.consent_revision += 1
+                privacy.memory_enabled = enabled
+            if not enabled:
+                self.cancel_queued(db, owner)
+        return self.status(owner)
+
+    def cancel_queued(self, db, owner):
+        for event in db.scalars(
+            select(Outbox).where(
+                Outbox.kind == "ZEP_INGEST", Outbox.owner_id == owner, Outbox.state == "QUEUED"
+            )
+        ):
+            event.state = "CANCELLED"
+            event.payload = {}
+
+    def delete(self, owner: str) -> dict:
+        with memory_gate(self.engine, owner), self.sessions.begin() as db:
+            lock_account(db, owner)
+            privacy = db.get(Privacy, owner)
+            if privacy.deletion.get("status") in ACTIVE_DELETION - {"FAILED"}:
+                return public_deletion(privacy.deletion)
+            privacy.memory_enabled = False
+            privacy.memory_epoch += 1
+            privacy.consent_revision += 1
+            self.cancel_queued(db, owner)
+            exists = db.scalar(
+                select(Outbox.id)
+                .where(
+                    Outbox.owner_id == owner,
+                    Outbox.kind == "ZEP_INGEST",
+                    Outbox.state.in_(("DISPATCHING", "ACCEPTED", "UNKNOWN")),
+                )
+                .limit(1)
+            )
+            pending = bool(exists or privacy.zep_user_id)
+            privacy.deletion = {
+                "id": uid(),
+                "status": "WAITING" if pending else "COMPLETED",
+                "requested_at": time.time(),
+            }
+            return public_deletion(privacy.deletion)
+
+    def enqueue_turn(
+        self, db, owner, thread_id, user_message, assistant_message=None, *, accepted_revision
+    ):
+        privacy = db.get(Privacy, owner)
+        if (
+            not self.provider
+            or not privacy
+            or not privacy.memory_enabled
+            or privacy.consent_revision != accepted_revision
+            or privacy.deletion.get("status") in ACTIVE_DELETION
+        ):
+            return
+        messages = [{"content": user_message.text[:4000], "role": "user"}]
+        if assistant_message:
+            messages.append({"content": assistant_message.text[:4000], "role": "assistant"})
+        db.add(
+            Outbox(
+                owner_id=owner,
+                epoch=privacy.memory_epoch,
+                kind="ZEP_INGEST",
+                payload={"key": user_message.id, "thread_id": thread_id, "messages": messages},
+            )
+        )
+
+    async def retrieve(
+        self, owner_id, thread_id, message_text, *, accepted_revision=None
+    ) -> list[str]:
+        if not self.provider or accepted_revision is None:
+            return []
+        deadline = time.monotonic() + 0.8
+        try:
+            return await asyncio.wait_for(
+                asyncio.to_thread(
+                    self._retrieve, owner_id, thread_id, message_text, deadline, accepted_revision
+                ),
+                timeout=0.8,
+            )
+        except Exception as error:  # noqa: BLE001 - retrieval is optional at the vendor boundary.
+            logger.info("memory_retrieval_fallback error_class=%s", type(error).__name__)
+            return []
+
+    def _retrieve(self, owner, thread_id, message_text, deadline, accepted_revision):
+        with memory_gate(self.engine, owner, wait=False) as acquired:
+            if not acquired:
+                return []
+            with self.sessions() as db:
+                privacy = db.get(Privacy, owner)
+                thread = db.get(Thread, thread_id)
+                if (
+                    not thread
+                    or thread.owner_id != owner
+                    or not privacy
+                    or not privacy.memory_enabled
+                    or privacy.consent_revision != accepted_revision
+                    or not privacy.zep_user_id
+                    or privacy.zep_user_epoch != privacy.memory_epoch
+                    or privacy.deletion.get("status") in ACTIVE_DELETION
+                ):
+                    return []
+                user = privacy.zep_user_id
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return []
+            facts = self.provider.search(user, message_text[:1200], remaining)
+            # The chat adapter also applies its token budget before including these facts.
+            return [fact[:140] for fact in facts[:5]]
+
+    def step(self) -> bool:
+        if self.provider is None:
+            return False
+        with self.sessions() as db:
+            owners = list(db.scalars(select(Privacy.owner_id).order_by(Privacy.owner_id)))
+        moved = False
+        for owner in owners:
+            with memory_gate(self.engine, owner):
+                moved = self._step_owner(owner) or moved
+        return moved
+
+    def _step_owner(self, owner):
+        with self.sessions() as db:
+            privacy = db.get(Privacy, owner)
+            deletion = dict(privacy.deletion)
+            event = db.scalar(
+                select(Outbox)
+                .where(
+                    Outbox.owner_id == owner,
+                    Outbox.kind == "ZEP_INGEST",
+                    Outbox.state.in_(ACTIVE_INGESTION),
+                )
+                .order_by(Outbox.id)
+                .limit(1)
+            )
+        if event and event.state == "DISPATCHING":
+            self._event(event.id, "UNKNOWN")
+            event.state = "UNKNOWN"
+        if event and event.state == "UNKNOWN":
+            if deletion.get("status") == "WAITING":
+                self._deletion(owner, deletion, "NEEDS_RECONCILIATION")
+                return True
+            return False
+        if event and event.state == "ACCEPTED":
+            if event.available_at > time.time():
+                return False
+            return self._poll_ingestion(event)
+        if deletion.get("status") in ACTIVE_DELETION:
+            return self._advance_deletion(privacy, deletion)
+        if event and event.state == "QUEUED" and event.available_at <= time.time():
+            return self._dispatch(privacy, event)
+        return False
+
+    def _event(self, event_id, state, *, task_id=None):
+        with self.sessions.begin() as db:
+            event = db.get(Outbox, event_id)
+            payload = dict(event.payload)
+            if task_id:
+                payload["task_id"] = task_id
+            if state in ("PROCESSED", "FAILED", "CANCELLED", "ACCEPTED", "UNKNOWN"):
+                payload.pop("messages", None)
+            if state == "DISPATCHING":
+                event.attempts += 1
+            event.state = state
+            event.payload = payload
+            event.available_at = time.time() + self.poll_interval
+
+    def _dispatch(self, privacy, event):
+        if not privacy.memory_enabled or privacy.memory_epoch != event.epoch:
+            self._event(event.id, "CANCELLED")
+            return True
+        self._event(event.id, "DISPATCHING")
+        try:
+            thread_id, key = event.payload["thread_id"], event.payload["key"]
+            with self.sessions() as db:
+                thread = db.get(Thread, thread_id)
+                if not thread or thread.owner_id != privacy.owner_id:
+                    self._event(event.id, "CANCELLED")
+                    return True
+            user = privacy.zep_user_id
+            if not user or privacy.zep_user_epoch != event.epoch:
+                user = self.provider.create_user(key)
+                with self.sessions.begin() as db:
+                    row = db.get(Privacy, privacy.owner_id)
+                    row.zep_user_id, row.zep_user_epoch = user, event.epoch
+            remote_thread = thread.zep_thread_id
+            if not remote_thread or thread.zep_epoch != event.epoch:
+                remote_thread = self.provider.create_thread(user, key)
+                with self.sessions.begin() as db:
+                    row = db.get(Thread, thread_id)
+                    row.zep_thread_id, row.zep_epoch = remote_thread, event.epoch
+            task = self.provider.ingest(remote_thread, event.payload["messages"], key)
+            self._event(event.id, "ACCEPTED" if task else "UNKNOWN", task_id=task)
+        except Exception as error:  # noqa: BLE001 - unknown dispatch outcome must be reconciled.
+            logger.warning(
+                "memory_ingestion_error event_id=%s error_class=%s", event.id, type(error).__name__
+            )
+            code = getattr(error, "status_code", None)
+            definite_rejection = isinstance(code, int) and 400 <= code < 500 and code != 408
+            self._event(event.id, "FAILED" if definite_rejection else "UNKNOWN")
+        return True
+
+    def _poll_ingestion(self, event):
+        try:
+            status = self.provider.task(event.payload["task_id"])
+        except Exception:  # noqa: BLE001 - retry the read of the existing provider task.
+            status = None
+        next_state = {"succeeded": "PROCESSED", "partial": "PROCESSED", "failed": "FAILED"}.get(
+            status, "ACCEPTED"
+        )
+        self._event(event.id, next_state)
+        return next_state != "ACCEPTED"
+
+    def _deletion(self, owner, deletion, status, **updates):
+        with self.sessions.begin() as db:
+            privacy = db.get(Privacy, owner)
+            privacy.deletion = {**deletion, **updates, "status": status}
+            if status == "COMPLETED":
+                privacy.zep_user_id = None
+                privacy.zep_user_epoch = None
+                for thread in db.scalars(select(Thread).where(Thread.owner_id == owner)):
+                    thread.zep_thread_id = None
+                    thread.zep_epoch = None
+
+    def _advance_deletion(self, privacy, deletion):
+        owner, status = privacy.owner_id, deletion["status"]
+        if status == "SUBMITTING":
+            self._deletion(owner, deletion, "NEEDS_RECONCILIATION")
+        elif status == "WAITING":
+            if not privacy.zep_user_id:
+                self._deletion(owner, deletion, "COMPLETED", completed_at=time.time())
+                return True
+            self._deletion(owner, deletion, "SUBMITTING")
+            try:
+                task_id = self.provider.delete(privacy.zep_user_id, deletion["id"])
+            except Exception as error:  # noqa: BLE001 - submission failures must not report completion.
+                logger.warning("memory_deletion_error error_class=%s", type(error).__name__)
+                code = getattr(error, "status_code", None)
+                state = (
+                    "FAILED"
+                    if isinstance(code, int) and 400 <= code < 500 and code != 408
+                    else "NEEDS_RECONCILIATION"
+                )
+                self._deletion(owner, deletion, state)
+            else:
+                self._deletion(
+                    owner,
+                    deletion,
+                    "DELETING" if task_id else "NEEDS_RECONCILIATION",
+                    provider_task_id=task_id,
+                )
+        elif status == "DELETING":
+            try:
+                progress = self.provider.task(deletion["provider_task_id"])
+            except Exception:  # noqa: BLE001 - keep the existing task pending for another poll.
+                return False
+            if progress == "succeeded":
+                self._deletion(
+                    owner,
+                    {k: v for k, v in deletion.items() if k != "provider_task_id"},
+                    "COMPLETED",
+                    completed_at=time.time(),
+                )
+            elif progress in ("failed", "partial"):
+                self._deletion(owner, deletion, "FAILED")
+            else:
+                return False
+        else:
+            return False
+        return True
+
+
+def main():
+    logging.basicConfig(level=logging.INFO)
+    settings = Settings()
+    engine = build_engine(settings.database_url)
+    memory = MemoryService(make_session_factory(engine), engine, settings)
+    try:
+        while True:
+            try:
+                memory.step()
+            except Exception as error:  # noqa: BLE001 - keep the worker alive for later attempts.
+                logger.warning("memory_worker_error error_class=%s", type(error).__name__)
+            time.sleep(2)
+    finally:
+        engine.dispose()
+
+
+if __name__ == "__main__":
+    main()
