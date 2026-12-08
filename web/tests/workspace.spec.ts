@@ -12,18 +12,19 @@ test("chat commits a profile, form edits persist and a second account stays isol
   await login(page);
   const created = page.waitForResponse(response => response.url().endsWith("/api/v1/conversations")
     && response.request().method() === "POST");
-  await page.getByRole("button", { name: "Đợt tìm mới" }).click();
+  await page.getByRole("button", { name: "Lần tìm mới" }).click();
   const { id, search_id } = await (await created).json();
   await page.getByRole("textbox", { name: "Nhu cầu thuê nhà" }).fill("Ngân sách tối đa 4 triệu");
   await page.getByRole("button", { name: "Gửi", exact: true }).click();
   await expect(page.getByText("4.000.000 đ/tháng", { exact: true })).toBeVisible();
+  await expect(page.getByText("Đã lưu thay đổi vào hồ sơ", { exact: true })).toBeVisible();
   const effective = await page.request.get("/api/v1/preferences?scope=effective&search_id=" + search_id);
   expect(effective.ok()).toBeTruthy();
   await expect(page.locator(".profile-row").filter({ hasText: "4.000.000 đ/tháng" }))
     .not.toContainText("Bắt buộc");
   await expect(page.getByRole("status").filter({ hasText: "Đã cập nhật hồ sơ" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Sửa hồ sơ", exact: true }).click();
+  await page.getByRole("button", { name: /Ngân sách tối đa.*Sửa/ }).click();
   const dialog = page.getByRole("dialog", { name: "Sửa hồ sơ" });
   await dialog.getByLabel("Giá trị", { exact: true }).fill("4500000");
   await expect(dialog.getByLabel("Mức cần thiết")).toHaveValue("");
@@ -33,6 +34,7 @@ test("chat commits a profile, form edits persist and a second account stays isol
   await page.reload();
   await expect(page.getByText("4.500.000 đ/tháng", { exact: true })).toBeVisible();
 
+  await expect(page.getByRole("button", { name: "Xem nhu cầu", exact: true })).toBeVisible();
   const isolated = await browser.newContext();
   const second = await isolated.newPage();
   try {
@@ -47,7 +49,10 @@ test("chat commits a profile, form edits persist and a second account stays isol
 
   await page.getByRole("button", { name: "Xem lịch sử thay đổi" }).click();
   await expect(page.getByRole("heading", { name: "Lịch sử thay đổi" })).toBeVisible();
-  await page.getByRole("button", { name: "Khôi phục" }).first().click();
+  await page.getByRole("button", { name: "Khôi phục", exact: true }).first().click();
+  await page.getByRole("button", { name: "Xác nhận khôi phục", exact: true }).click();
+  await expect(page.getByText("Đã khôi phục nhu cầu.", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Về trò chuyện" }).click();
   await expect(page.getByText("4.000.000 đ/tháng", { exact: true })).toBeVisible();
 });
 
@@ -55,6 +60,7 @@ test("memory settings show the deletion result on a narrow screen", async ({ pag
   await page.setViewportSize({ width: 390, height: 845 });
   await login(page, "binh");
   expect((await page.request.patch("/api/v1/privacy", { data: { memory_enabled: false } })).ok()).toBeTruthy();
+  await page.getByRole("button", { name: "Lần tìm", exact: true }).click();
   await page.getByRole("button", { name: "Cài đặt bộ nhớ" }).click();
   await expect(page.getByRole("heading", { name: "Bộ nhớ dài hạn", exact: true })).toBeVisible();
   await page.getByLabel("Bật bộ nhớ dài hạn").click();
@@ -67,12 +73,13 @@ test("memory settings show the deletion result on a narrow screen", async ({ pag
 
 test("Stop before the first SSE event addresses the new request", async ({ page }) => {
   await login(page);
-  await page.getByRole("button", { name: "Đợt tìm mới" }).click();
+  await page.getByRole("button", { name: "Lần tìm mới" }).click();
   const input = page.getByRole("textbox", { name: "Nhu cầu thuê nhà" });
   await input.fill("Xin chào");
   await page.getByRole("button", { name: "Gửi", exact: true }).click();
   await expect(page.getByRole("button", { name: "Gửi", exact: true })).toBeVisible();
 
+  await expect(page.getByText("Lượt này chưa thay đổi hồ sơ", { exact: true })).toBeVisible();
   let release!: () => void;
   let observed!: (id: string) => void;
   const unblock = new Promise<void>(resolve => { release = resolve; });
@@ -83,7 +90,7 @@ test("Stop before the first SSE event addresses the new request", async ({ page 
     const event = wire.split("\n").find(line => line.startsWith("data:"));
     observed(JSON.parse(event?.slice(5) ?? "{}").run_id);
     await unblock;
-    await route.fulfill({ response, body: wire });
+    await route.fulfill({ response, body: wire }).catch(() => undefined);
   }, { times: 1 });
 
   try {
@@ -95,6 +102,7 @@ test("Stop before the first SSE event addresses the new request", async ({ page 
     await page.getByRole("button", { name: "Dừng", exact: true }).click();
     expect((await cancelling).url()).toContain("/runs/" + expected + ":cancel");
     await expect(page.getByText("Lượt chat đã hoàn tất.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Gửi", exact: true })).toBeVisible();
   } finally {
     release();
   }
@@ -104,7 +112,7 @@ test("restore replay reconciles the first receipt and preserves an intervening e
   await login(page);
   const creation = page.waitForResponse(response => response.url().endsWith("/api/v1/conversations")
     && response.request().method() === "POST");
-  await page.getByRole("button", { name: "Đợt tìm mới" }).click();
+  await page.getByRole("button", { name: "Lần tìm mới" }).click();
   const search = (await (await creation).json()).search_id;
   const query = "?search_id=" + search;
   const profilePath = "/api/v1/preferences" + query;
@@ -130,13 +138,16 @@ test("restore replay reconciles the first receipt and preserves an intervening e
     await route.abort();
   }, { times: 1 });
   await page.getByRole("button", { name: "Xem lịch sử thay đổi" }).click();
-  await page.getByRole("button", { name: "Khôi phục" }).first().click();
+  await page.getByRole("button", { name: "Khôi phục", exact: true }).first().click();
+  await page.getByRole("button", { name: "Xác nhận khôi phục", exact: true }).click();
   const originalBody = await lost;
   await expect(page.getByText("Chưa xác nhận được lượt khôi phục.", { exact: true })).toBeVisible();
   await edit(6_000_000);
   const replay = page.waitForRequest(request => request.url().includes("preferences:restore"));
   await page.getByRole("button", { name: "Xác nhận lại khôi phục" }).click();
   expect((await replay).postDataJSON()).toEqual(originalBody);
+  await expect(page.getByRole("dialog", { name: "Xem trước khôi phục" })).toBeHidden();
+  await page.getByRole("button", { name: "Về trò chuyện" }).click();
   await expect(page.getByText("6.000.000 đ/tháng", { exact: true })).toBeVisible();
   const snapshot = await (await page.request.get(profilePath)).json();
   expect(snapshot.versions.current_search).toBe(4);

@@ -1,0 +1,266 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function login(page: Page) {
+  await page.goto("/");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Tìm nhà của bạn" })).toBeVisible();
+}
+
+async function create(page: Page, name = "Lần tìm mới") {
+  const posted = page.waitForResponse(response => response.url().endsWith("/api/v1/conversations") &&
+    response.request().method() === "POST");
+  await page.getByRole("button", { name, exact: true }).click();
+  const response = await posted;
+  expect(response.ok()).toBeTruthy();
+  const data = await response.json();
+  await expect(page.getByText(data.search_title + " · " + data.title, { exact: true })).toBeVisible();
+  return data as { id: string; search_id: string; title: string; search_title: string };
+}
+
+async function openSearches(page: Page) {
+  await page.getByRole("button", { name: "Lần tìm", exact: true }).click();
+}
+
+async function editBudget(page: Page, search: string, value: number, scope = "CURRENT_SEARCH") {
+  const path = "/api/v1/preferences?search_id=" + search;
+  const { versions } = await (await page.request.get(path)).json();
+  const response = await page.request.patch(path, { data: {
+    operation_id: crypto.randomUUID(), scope, expected_versions: versions,
+    operations: [{ op: "SET", field: "budget.max", value }],
+  } });
+  expect(response.ok()).toBeTruthy();
+}
+
+test("first search, grouped conversations and keyboard drafts", async ({ page }) => {
+  await page.route("**/api/v1/conversations", async route => {
+    if (route.request().method() === "GET") await route.fulfill({ json: { conversations: [] } });
+    else await route.continue();
+  }, { times: 1 });
+  await login(page);
+  await expect(page.getByRole("textbox", { name: "Nhu cầu thuê nhà" })).toBeEditable();
+  await expect(page.getByRole("button", { name: "Mặc định lâu dài" })).toBeHidden();
+
+  const first = await create(page);
+  const box = page.getByRole("textbox", { name: "Nhu cầu thuê nhà" });
+  await expect(box).toBeFocused();
+  await box.fill("Tôi muốn ở gần trường");
+  await box.press("Shift+Enter");
+  await expect(box).toHaveValue("Tôi muốn ở gần trường\n");
+  await box.dispatchEvent("compositionstart");
+  await box.press("Enter");
+  await box.dispatchEvent("compositionend");
+  await expect(box).toHaveValue("Tôi muốn ở gần trường\n\n");
+  await expect(page.getByRole("log").locator("article")).toHaveCount(0);
+
+  const second = await create(page, "Trò chuyện mới cùng lần tìm");
+  expect(second.search_id).toBe(first.search_id);
+  await openSearches(page);
+  const group = page.locator("[data-search-id=" + JSON.stringify(second.search_id) + "]");
+  // The first screen starts from an empty fixture list, even when other tests have used this account.
+  await expect(group.filter({ has: page.getByRole("button", { name: second.title, exact: true }) })).toHaveCount(1);
+  const matchingGroup = group.filter({ has: page.getByRole("button", { name: second.title, exact: true }) });
+  await matchingGroup.getByRole("button", { name: first.title, exact: true }).click();
+  await expect(box).toHaveValue("Tôi muốn ở gần trường\n\n");
+  await box.fill("Xin chào");
+  await box.press("Enter");
+  await expect(page.getByRole("log").getByText("Xin chào", { exact: true })).toBeVisible();
+
+  const otherSearch = await create(page);
+  expect(otherSearch.search_id).not.toBe(first.search_id);
+  await expect(box).toHaveValue("");
+});
+
+test("lost SSE before its first event recovers the receipt for the right search", async ({ page }) => {
+  await login(page);
+  const first = await create(page);
+  const other = await create(page);
+  let resolveStream!: () => void;
+  let streamAccepted!: () => void;
+  const release = new Promise<void>(resolve => { resolveStream = resolve; });
+  const accepted = new Promise<void>(resolve => { streamAccepted = resolve; });
+  let sent = 0;
+  await page.route("**/api/v1/conversations/" + other.id + "/messages:stream", async route => {
+    const response = await route.fetch();
+    expect(response.ok()).toBeTruthy();
+    sent++;
+    streamAccepted();
+    await release;
+    await route.abort();
+  });
+  await page.getByRole("textbox", { name: "Nhu cầu thuê nhà" }).fill("Ngân sách tối đa 4 triệu");
+  await page.getByRole("button", { name: "Gửi", exact: true }).click();
+  try {
+    await accepted;
+    await openSearches(page);
+    await page.locator("[data-search-id=" + JSON.stringify(first.search_id) + "]")
+      .getByRole("button", { name: first.title, exact: true }).click();
+    const recovered = page.waitForResponse(response => response.url().includes(other.id + "/runs/by-request/"));
+    resolveStream();
+    expect((await recovered).ok()).toBeTruthy();
+    await expect(page.getByText("Đã cập nhật hồ sơ.", { exact: true })).toBeHidden();
+    await expect(page.getByText("4.000.000 đ/tháng", { exact: true })).toBeHidden();
+    await openSearches(page);
+    await page.locator("[data-search-id=" + JSON.stringify(other.search_id) + "]")
+      .getByRole("button", { name: other.title, exact: true }).click();
+    await expect(page.getByText("Đã cập nhật hồ sơ.", { exact: true })).toBeVisible();
+    await expect(page.getByText("4.000.000 đ/tháng", { exact: true })).toBeVisible();
+    await expect(page.getByRole("log").getByText("Ngân sách tối đa 4 triệu", { exact: true })).toHaveCount(1);
+    const { versions } = await (await page.request.get("/api/v1/preferences?search_id=" + other.search_id)).json();
+    expect(versions.current_search).toBe(1);
+    expect(sent).toBe(1);
+  } finally {
+    resolveStream();
+  }
+});
+
+test("stale restore requires a new preview and explicit confirmation", async ({ page }) => {
+  await login(page);
+  const { search_id } = await create(page);
+  await editBudget(page, search_id, 4_000_000);
+  await editBudget(page, search_id, 4_500_000);
+  await page.getByRole("button", { name: "Xem lịch sử thay đổi" }).click();
+  await page.getByRole("button", { name: "Khôi phục", exact: true }).first().click();
+  const modal = page.getByRole("dialog", { name: "Xem trước khôi phục" });
+  await expect(modal.getByRole("button", { name: "Đóng", exact: true }).last()).toBeFocused();
+  const confirm = modal.getByRole("button", { name: "Xác nhận khôi phục", exact: true });
+  await expect(confirm).toBeEnabled();
+  await editBudget(page, search_id, 5_000_000);
+  await confirm.click();
+  await expect(modal.getByRole("alert")).toContainText("Hồ sơ vừa thay đổi");
+  await expect(confirm).toBeEnabled();
+  await expect(modal.getByText("5.000.000 đ/tháng", { exact: true }).first()).toBeVisible();
+  expect((await (await page.request.get("/api/v1/preferences?search_id=" + search_id)).json()).versions.current_search).toBe(3);
+  await confirm.click();
+  await expect(page.getByText("Đã khôi phục nhu cầu.", { exact: true })).toBeVisible();
+  expect((await (await page.request.get("/api/v1/preferences?search_id=" + search_id)).json()).versions.current_search).toBe(4);
+});
+
+test("mobile sheet keeps editing inside one dialog and restores focus", async ({ page }) => {
+  await login(page);
+  const { search_id } = await create(page);
+  await editBudget(page, search_id, 4_000_000);
+  await page.reload();
+  for (const size of [{ width: 1440, height: 960 }, { width: 1280, height: 800 }, { width: 768, height: 1024 },
+    { width: 390, height: 844 }, { width: 360, height: 800 }, { width: 320, height: 800 }]) {
+    await page.setViewportSize(size);
+    const heading = page.getByRole("heading", { name: "Tìm nhà của bạn" });
+    await expect(heading).toBeVisible();
+    const width = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, view: innerWidth }));
+    expect(width.page).toBeLessThanOrEqual(width.view);
+    const trigger = page.getByRole("button", { name: "Nhu cầu", exact: true });
+    if (size.width < 1200) {
+      await trigger.click();
+      const sheet = page.getByRole("dialog", { name: "Nhu cầu", exact: true });
+      await expect(sheet.getByText("4.000.000 đ/tháng", { exact: true })).toBeVisible();
+      const row = sheet.getByRole("button", { name: /Ngân sách tối đa.*Sửa/ });
+      const inset = await row.evaluate(element =>
+        element.getBoundingClientRect().left - element.closest("dialog")!.getBoundingClientRect().left);
+      expect(inset).toBeGreaterThanOrEqual(12);
+      await sheet.getByRole("button", { name: /Ngân sách tối đa.*Sửa/ }).click();
+      await expect(sheet.getByLabel("Giá trị", { exact: true })).toBeVisible();
+      await expect(page.locator("dialog:modal")).toHaveCount(1);
+      await sheet.getByRole("button", { name: /Quay lại hồ sơ/ }).click();
+      await page.keyboard.press("Escape");
+      await expect(sheet).toBeHidden();
+      await expect(trigger).toBeFocused();
+    } else {
+      await expect(page.getByText("4.000.000 đ/tháng", { exact: true })).toBeVisible();
+    }
+  }
+  const box = page.getByRole("textbox", { name: "Nhu cầu thuê nhà" });
+  await box.fill("Xin chào");
+  await box.press("Enter");
+  await expect(box).toHaveValue("Xin chào\n");
+  await expect(page.getByRole("log").locator("article")).toHaveCount(0);
+});
+
+
+test("a stale dashboard cannot create a search under the cookie of another account", async ({ page }) => {
+  await login(page);
+  await expect(page.getByRole("button", { name: "Lần tìm mới", exact: true })).toBeEnabled();
+  const response = await page.request.post("/api/v1/auth/login", { data: {
+    account: "binh", password: process.env.DEMO_PASSWORD ?? "homematch-demo",
+  } });
+  expect(response.ok()).toBeTruthy();
+  const path = "/api/v1/conversations";
+  const previous = (await (await page.request.get(path)).json()).conversations.length;
+  const mismatch = page.waitForResponse(reply => reply.url().endsWith(path) && reply.request().method() === "POST");
+  await page.getByRole("button", { name: "Lần tìm mới", exact: true }).click();
+  expect((await mismatch).status()).toBe(409);
+  const actual = await (await page.request.get(path)).json();
+  expect(actual.conversations.length).toBe(previous);
+  await expect(page.locator(".compact-rail .avatar")).toHaveText("B");
+
+  await page.request.post("/api/v1/auth/logout");
+  await page.getByRole("button", { name: "Lần tìm mới", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
+});
+
+
+test("returning to a thread preserves the reading position and offers the new message", async ({ page }) => {
+  await login(page);
+  const original = await create(page);
+  await page.route("**/api/v1/conversations/" + original.id, async route => {
+    const reply = await route.fetch();
+    const thread = await reply.json();
+    const older = Array.from({ length: 18 }, (_, index) => ({
+      id: "older-" + index, role: index % 2 ? "assistant" : "user",
+      text: "Nội dung đã đọc " + index, created_at: index,
+    }));
+    await route.fulfill({ response: reply, json: { ...thread, messages: [...older, ...thread.messages] } });
+  });
+  await page.reload();
+  const feed = page.getByRole("region", { name: "Tin nhắn" });
+  await expect(feed.getByText("Nội dung đã đọc 17", { exact: true })).toBeVisible();
+  await expect.poll(() => feed.evaluate(div => div.scrollTop)).toBeGreaterThan(0);
+  await feed.evaluate(div => { div.scrollTop = 0; });
+  await expect.poll(() => page.evaluate(({ id }) => JSON.parse(
+    sessionStorage.getItem("homematch-chat-scroll:an/" + id) ?? "null",
+  )?.following, original)).toBe(false);
+
+  await create(page, "Trò chuyện mới cùng lần tìm");
+  const response = await page.request.post("/api/v1/conversations/" + original.id + "/messages:stream", {
+    data: { request_id: crypto.randomUUID(), content: "Xin chào" },
+  });
+  expect(response.ok()).toBeTruthy();
+  await openSearches(page);
+  await page.getByRole("button", { name: original.title, exact: true })
+    .and(page.locator("[data-search-id=" + JSON.stringify(original.search_id) + "] button")).click();
+  await expect(page.getByRole("button", { name: "Tin nhắn mới", exact: true })).toBeVisible();
+  expect(await feed.evaluate(div => div.scrollTop)).toBeLessThan(64);
+  await page.getByRole("button", { name: "Tin nhắn mới", exact: true }).click();
+  await expect.poll(() => feed.evaluate(div => div.scrollHeight - div.clientHeight - div.scrollTop)).toBeLessThan(64);
+});
+
+test("the first free-form message creates its own conversation", async ({ page }) => {
+  await page.route("**/api/v1/conversations", route => route.request().method() === "GET"
+    ? route.fulfill({ json: { conversations: [] } }) : route.continue(), { times: 1 });
+  await login(page);
+  const box = page.getByRole("textbox", { name: "Nhu cầu thuê nhà" });
+  const content = "Mình làm ca đêm, muốn xem một căn nhỏ quanh cầu Thị Nghè.";
+  await expect(box).toBeEditable();
+  await box.fill(content);
+  const stream = page.waitForRequest(request => request.url().endsWith("/messages:stream"));
+  await page.getByRole("button", { name: "Gửi", exact: true }).click();
+  expect((await stream).postDataJSON().content).toBe(content);
+  await expect(page.getByRole("log").getByText(content, { exact: true })).toBeVisible();
+});
+
+test("an unconfirmed request in another chat does not disable sending", async ({ page }) => {
+  await login(page);
+  const first = await create(page);
+  const streamPath = "**/api/v1/conversations/" + first.id + "/messages:stream";
+  await page.route(streamPath, route => route.abort());
+  const composer = page.getByRole("textbox", { name: "Nhu cầu thuê nhà" });
+  await composer.fill("Chào HomeMatch");
+  await page.getByRole("button", { name: "Gửi", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Kết nối lại" })).toBeVisible();
+  const second = await create(page, "Trò chuyện mới cùng lần tìm");
+  await composer.fill("Mình muốn căn có chỗ học gần Phú Nhuận.");
+  await expect(page.getByRole("button", { name: "Gửi", exact: true })).toBeEnabled();
+  await composer.press("Enter");
+  await expect(page.getByRole("log").getByText("Mình muốn căn có chỗ học gần Phú Nhuận.", { exact: true })).toBeVisible();
+  const transcript = await page.request.get("/api/v1/conversations/" + second.id);
+  expect((await transcript.json()).messages.filter((message: { role: string }) => message.role === "user")).toHaveLength(1);
+});

@@ -11,7 +11,7 @@ async function proxy(request: NextRequest, route: Route) {
   const path = segments.map(segment => encodeURIComponent(segment).replaceAll("%3A", ":")).join("/");
   const url = new URL("/v1/" + path + request.nextUrl.search, backend);
   const headers = new Headers();
-  for (const name of ["cookie", "content-type", "origin", "accept"]) {
+  for (const name of ["cookie", "content-type", "origin", "accept", "x-homematch-account"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }

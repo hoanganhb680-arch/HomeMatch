@@ -1,240 +1,403 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { AquaDialog } from "./aqua-dialog";
 import { ApiError, api, type Field, type Item, type Operation, type Profile, type Receipt,
-         type Scope, type Strength, type Versions, type ViewScope } from "./contracts";
+  type Scope, type Strength, type ViewScope } from "./contracts";
+import { editGroups, ValueControls } from "./preference-controls";
+import { createDraft, formatValue, prepareEdit, summaryFields, type Draft, type PendingEdit } from "./preference-model";
+import "./preferences.css";
 
-const groups: Record<string, string> = {
-  property_type: "Loại nhà", budget: "Ngân sách", location: "Vị trí", occupant_count: "Số người ở",
-  move_in_date: "Thời điểm chuyển", commute: "Di chuyển", floor_area: "Diện tích", furnishing_level: "Nội thất",
-  amenities: "Tiện nghi", living_rules: "Điều kiện sinh hoạt", lease_duration: "Thời hạn thuê", priorities: "Ưu tiên",
+export { formatValue } from "./preference-model";
+
+const scopes: Record<Scope, string> = { CURRENT_SEARCH: "Đợt này", PERSISTENT: "Mặc định" };
+const operations: Record<Operation, string> = {
+  SET: "Đặt giá trị", CLEAR: "Để chưa xác định", MARK_INDIFFERENT: "Không quan tâm",
+  RESET_TO_DEFAULT: "Dùng lại mặc định",
 };
-const options: Record<string, string> = {
-  ROOM: "Phòng trọ", STUDIO: "Studio", APARTMENT: "Căn hộ", HOUSE: "Nhà nguyên căn", SHARED_ROOM: "Ở ghép",
-  RENT_ONLY: "Tiền thuê", TOTAL_COST: "Tổng chi phí", WALK: "Đi bộ", BICYCLE: "Xe đạp", MOTORBIKE: "Xe máy",
-  CAR: "Ô tô", PUBLIC_TRANSIT: "Phương tiện công cộng", NONE: "Không nội thất", BASIC: "Cơ bản", FULL: "Đầy đủ",
-  FLEXIBLE: "Linh hoạt", CAT: "Mèo", DOG: "Chó", BIRD: "Chim", OTHER: "Khác",
+const affectedScope: Record<Operation, string> = {
+  SET: "", CLEAR: "Tiêu chí sẽ hiển thị là “Chưa xác định”.",
+  MARK_INDIFFERENT: "Tiêu chí sẽ hiển thị là “Không quan tâm”.",
+  RESET_TO_DEFAULT: "Đợt này sẽ dùng giá trị trong hồ sơ mặc định nếu có.",
 };
 
-export function formatValue(item: Item | undefined, field?: Field, fields: Field[] = []): string {
-  if (!item || item.state === "UNKNOWN") return "Chưa xác định";
-  if (item.state === "INDIFFERENT") return "Không quan tâm";
-  const value = item.value;
-  if (typeof value === "boolean") return value ? "Có" : "Không";
-  if (typeof value === "number") {
-    const unit = field?.group === "budget" ? "đ/tháng" : field?.group === "floor_area" ? "m²"
-      : field?.group === "commute" ? "phút" : field?.group === "occupant_count" ? "người" : "";
-    return [new Intl.NumberFormat("vi-VN").format(value), unit].filter(Boolean).join(" ");
-  }
-  if (Array.isArray(value)) return value.map(part => options[part] ?? part).join(", ");
-  if (value && typeof value === "object") {
-    const data = value as Record<string, unknown>;
-    if ("start" in data) return data.end && data.end !== data.start
-      ? `${data.start} đến ${data.end}` : String(data.start);
-    if ("min_months" in data) return `${data.min_months}–${data.max_months} tháng`;
-    const names = (key: string) => fields.find(candidate => candidate.key === key)?.label ?? key;
-    const order = (data.order as string[] | undefined)?.map(names).join(" › ");
-    const weights = Object.entries((data.weights ?? {}) as Record<string, number>)
-      .map(([key, weight]) => `${names(key)} ${weight}`).join(", ");
-    return [order, weights].filter(Boolean).join(" · ");
-  }
-  return options[String(value)] ?? String(value ?? "");
+const runtimeStorage = new Map<string, string | null>();
+const saving = new Set<string>();
+const listeners = new Set<() => void>();
+
+function watchEdits(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
 }
 
-type Form = { key: string; operation: Operation; strength: Strength | ""; scope: Scope; value: string;
-              end: string; weights: string; custom: boolean; versions: Versions };
+function notifyEdits() {
+  listeners.forEach(listener => listener());
+}
 
-export default function ProfilePanel({ profile, fields, scope, onScope, search, onSave, onHistory }: {
+function readRaw(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  if (runtimeStorage.has(key)) return runtimeStorage.get(key) ?? null;
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function readStored<T>(key: string): T | null {
+  try {
+    return JSON.parse(readRaw(key) ?? "null") as T | null;
+  } catch {
+    return null;
+  }
+}
+
+function store(key: string, value: unknown) {
+  const raw = value === null ? null : JSON.stringify(value);
+  try {
+    if (raw === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, raw);
+    runtimeStorage.delete(key);
+  } catch {
+    runtimeStorage.set(key, raw);
+  }
+}
+
+function draftKey(prefix: string, field: string, scope: Scope) {
+  return [prefix, scope, field].join(":");
+}
+
+function recentKey(prefix: string, field: string) {
+  return [prefix, "recent", field].join(":");
+}
+
+function saveDraft(prefix: string, draft: Draft) {
+  store(draftKey(prefix, draft.field, draft.scope), draft);
+  store(recentKey(prefix, draft.field), draft.scope);
+}
+
+function discardDraft(prefix: string, field: string, scope: Scope) {
+  store(draftKey(prefix, field, scope), null);
+  if (readStored<Scope>(recentKey(prefix, field)) === scope) store(recentKey(prefix, field), null);
+}
+
+type ProfilePanelProps = {
   profile?: Profile; fields: Field[]; scope: ViewScope; onScope: (scope: ViewScope) => void;
-  search?: string; onSave: (receipt: Receipt, scope: Scope) => void; onHistory: () => void;
-}) {
-  const [form, setForm] = useState<Form | null>(null);
-  const [problem, setProblem] = useState("");
-  const [conflict, setConflict] = useState<Profile | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [pending, setPending] = useState<{ identity: string; id: string } | null>(null);
-  const items = profile?.profile.items ?? {};
-  const keyFields = ["budget.max", "budget.target", "location.area", "location.anchor", "property_type"];
-  const fixed = ["budget.max", "location.area", "property_type"];
-  const visible = fields.filter(field => expanded || items[field.key] || fixed.includes(field.key))
-    .sort((a, b) => (keyFields.includes(a.key) ? keyFields.indexOf(a.key) : 99)
-                  - (keyFields.includes(b.key) ? keyFields.indexOf(b.key) : 99));
+  search?: string; account: string; mode?: "summary" | "review" | "defaults"; inSheet?: boolean;
+  onSave: (receipt: Receipt, scope: Scope, searchId: string) => void; onHistory: () => void; onReview?: () => void;
+};
 
-  function start(key?: string) {
-    if (!profile) return;
+export default function ProfilePanel({
+  profile, fields, scope, onScope, search, account, mode = "summary", inSheet = false, onSave, onHistory, onReview,
+}: ProfilePanelProps) {
+  const prefix = "homematch-preference:" + JSON.stringify([account, search]);
+  const pendingKey = prefix + ":pending";
+  const pendingRaw = useSyncExternalStore(watchEdits, () => readRaw(pendingKey), () => null);
+  const pending = pendingRaw ? readStored<PendingEdit>(pendingKey) : null;
+  const busy = useSyncExternalStore(watchEdits, () => saving.has(prefix), () => false);
+  const [editor, setEditor] = useState<{ prefix: string; draft: Draft | null } | null>(null);
+  const [problem, setProblem] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const lastControl = useRef<HTMLButtonElement>(null);
+  const sheetBack = useRef<HTMLButtonElement>(null);
+  const editorHeading = useRef<HTMLHeadingElement>(null);
+  const historyControl = useRef<HTMLButtonElement>(null);
+  const activeEditor = editor?.prefix === prefix ? editor : null;
+  const open = activeEditor !== null;
+  const draft = activeEditor?.draft;
+  const field = fields.find(entry => entry.key === draft?.field);
+  const defaults = mode === "defaults";
+  const summary = mode === "summary";
+  const items = profile?.profile.items ?? {};
+  const activeFields = summaryFields(fields, items);
+  const availableGroups = editGroups(fields);
+  const notes = profile?.profile.unresolved_notes.filter(note => note.status !== "RESOLVED") ?? [];
+  const filterOptions: [ViewScope, string][] = [["EFFECTIVE", "Đang dùng"],
+    ["CURRENT_SEARCH", scopes.CURRENT_SEARCH], ["PERSISTENT", scopes.PERSISTENT]];
+  const ready = Boolean(profile && search && fields.length);
+
+  useEffect(() => {
+    if (inSheet && open) sheetBack.current?.focus();
+  }, [inSheet, open]);
+
+  useEffect(() => {
+    if (field) editorHeading.current?.focus();
+  }, [field?.key]);
+
+  function close() {
+    setEditor(null);
     setProblem("");
-    setConflict(null);
-    const initial = key ?? "budget.max";
-    const value = items[initial]?.value;
-    const data = value && typeof value === "object" && !Array.isArray(value)
-      ? value as Record<string, unknown> : null;
-    setForm({
-      key: initial, operation: "SET", strength: items[initial]?.strength ?? "",
-      scope: scope === "PERSISTENT" ? "PERSISTENT" : "CURRENT_SEARCH",
-      value: data ? String(data.start ?? data.min_months ?? (data.order as string[] | undefined)?.join(", ") ?? "")
-        : Array.isArray(value) ? value.join(", ") : value != null ? String(value) : "",
-      end: data ? String(data.end ?? data.max_months ?? "") : "",
-      weights: data?.weights ? Object.entries(data.weights).map(([k, v]) => k + "=" + v).join(", ") : "",
-      custom: Array.isArray(value),
-      versions: profile.versions,
+    if (inSheet) requestAnimationFrame(() => {
+      const control = lastControl.current?.isConnected ? lastControl.current : historyControl.current;
+      control?.focus();
     });
   }
 
-  function valueFor(field: Field, draft: Form): unknown {
-    const raw = draft.value.trim();
-    const list = raw.split(",").map(entry => entry.trim()).filter(Boolean);
-    if (field.kind === "integer" || field.kind === "decimal") return Number(raw);
-    if (field.kind === "boolean" || (field.kind === "pets" && !draft.custom)) return raw === "true";
-    if (field.kind === "enum_list" || field.kind === "pets") return list;
-    if (field.kind === "date_window") return { start: raw, end: draft.end || null,
-      precision: draft.end && draft.end !== raw ? "RANGE" : "DAY", timezone: "Asia/Ho_Chi_Minh" };
-    if (field.kind === "month_range") return { min_months: Number(raw), max_months: Number(draft.end || raw) };
-    if (field.kind === "priorities") {
-      const weights: Record<string, number> = {};
-      for (const pair of draft.weights.split(",").map(entry => entry.trim()).filter(Boolean)) {
-        const [key, weight, extra] = pair.split("=").map(entry => entry.trim());
-        if (!key || !weight || extra !== undefined || !Number.isFinite(Number(weight))) {
-          throw new Error("Nhập trọng số theo dạng trường=số.");
-        }
-        weights[key] = Number(weight);
-      }
-      return { ...(list.length ? { order: list } : {}), ...(Object.keys(weights).length ? { weights } : {}) };
-    }
-    return raw;
+  function start(entry?: Field, trigger?: HTMLButtonElement) {
+    if (!profile || !search) return;
+    lastControl.current = trigger ?? lastControl.current;
+    const key = pending?.field ?? entry?.key;
+    const target = key ? pending?.scope ?? (defaults ? "PERSISTENT"
+      : readStored<Scope>(recentKey(prefix, key)) ?? "CURRENT_SEARCH") : "CURRENT_SEARCH";
+    setProblem("");
+    setConfirmation("");
+    setEditor({ prefix, draft: key ? readStored<Draft>(draftKey(prefix, key, target)) ?? createDraft(key, target, profile) : null });
   }
 
-  const field = fields.find(entry => entry.key === form?.key);
-  const change = (fields: Partial<Form>) => setForm(previous => previous ? { ...previous, ...fields } : null);
+  function change(patch: Partial<Draft>) {
+    if (!draft || pending || busy) return;
+    const next = { ...draft, ...patch };
+    saveDraft(prefix, next);
+    setEditor({ prefix, draft: next });
+  }
 
-  async function save(event: React.FormEvent) {
+  function changeScope(target: Scope) {
+    if (!draft || pending || busy || !profile) return;
+    const saved = readStored<Draft>(draftKey(prefix, draft.field, target));
+    const next: Draft = saved ?? { ...draft, scope: target, conflict: undefined, versions: profile.versions,
+      operation: draft.operation === "RESET_TO_DEFAULT" ? "SET" : draft.operation };
+    setProblem("");
+    saveDraft(prefix, next);
+    setEditor({ prefix, draft: next });
+  }
+
+  function updateConflict(current: Draft, conflict: Draft["conflict"]) {
+    const next = { ...current, conflict };
+    saveDraft(prefix, next);
+    setEditor(previous => previous?.prefix === prefix && previous.draft?.field === next.field
+      && previous.draft?.scope === next.scope ? { prefix, draft: next } : previous);
+  }
+
+  async function checkScope(current: Draft, searchId: string) {
+    updateConflict(current, { target: null });
+    try {
+      const query = new URLSearchParams({ search_id: searchId, scope: current.scope });
+      const target = await api<Profile>("/preferences?" + query, { expectedAccount: account, signal: AbortSignal.timeout(12_000) });
+      if (target.scope !== current.scope) throw new Error("WRONG_SCOPE");
+      updateConflict(current, { target: { versions: target.versions, item: target.profile.items[current.field] } });
+    } catch {
+      setProblem("Chưa đọc được hồ sơ ở phạm vi này. Kiểm tra lại trước khi lưu.");
+    }
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form || !field || !search || !profile || busy) return;
-    setBusy(true);
+    if (!draft || !field || !search || saving.has(prefix)) return;
+    const searchId = search;
+    const replay = readStored<PendingEdit>(pendingKey);
+
+    saving.add(prefix);
+    notifyEdits();
     setProblem("");
     try {
-      const operation = { op: form.operation, field: form.key,
-        ...(form.operation === "SET" ? { value: valueFor(field, form), strength: form.strength || null } : {}) };
-      const payload = { scope: form.scope, expected_versions: conflict?.versions ?? form.versions, operations: [operation] };
-      const identity = [search, JSON.stringify(payload)].join("/");
-      const id = pending?.identity === identity ? pending.id : crypto.randomUUID();
-      setPending({ identity, id });
-      const receipt = await api<Receipt>("/preferences?search_id=" + search, {
-        method: "PATCH", body: JSON.stringify({ operation_id: id, ...payload }),
-      });
-      setForm(null);
-      setConflict(null);
-      setPending(null);
-      onSave(receipt, form.scope);
-    } catch (error) {
-      if (error instanceof ApiError && error.payload.status === "VERSION_CONFLICT" && error.payload.snapshot) {
-        setConflict(error.payload.snapshot);
-        setProblem("Hồ sơ vừa thay đổi. Kiểm tra giá trị mới trước khi lưu lại.");
-      } else {
-        setProblem(error instanceof ApiError && error.httpStatus === 422
-          ? "Giá trị chưa hợp lệ. Kiểm tra dữ liệu hoặc chọn cách cập nhật khác."
-          : error instanceof Error ? error.message : "Chưa xác nhận được thay đổi.");
+      if (draft.conflict && !draft.conflict.target && !replay) {
+        await checkScope(draft, searchId);
+        return;
+      }
+
+      let request: PendingEdit;
+      try {
+        request = replay ?? prepareEdit(field, draft);
+      } catch (error) {
+        setProblem(error instanceof Error ? error.message : "Kiểm tra giá trị trước khi lưu.");
+        return;
+      }
+      if (request.field !== draft.field || request.scope !== draft.scope) return;
+      if (!replay) {
+        saveDraft(prefix, draft);
+        store(pendingKey, request);
+        notifyEdits();
+      }
+
+      try {
+        const query = new URLSearchParams({ search_id: searchId });
+        const receipt = await api<Receipt>("/preferences?" + query, {
+          method: "PATCH", expectedAccount: account, body: request.body, signal: AbortSignal.timeout(12_000),
+        });
+        if (receipt.operation_id !== request.id || !["SUCCESS", "NO_CHANGE"].includes(receipt.status) || !receipt.versions) {
+          throw new Error("UNRECOGNIZED_RECEIPT");
+        }
+        store(pendingKey, null);
+        discardDraft(prefix, request.field, request.scope);
+        close();
+        setConfirmation(request.scope === "PERSISTENT"
+          ? receipt.status === "SUCCESS" ? "Đã lưu vào hồ sơ mặc định." : "Hồ sơ mặc định đã ở trạng thái bạn chọn."
+          : receipt.status === "SUCCESS" ? "Đã lưu vào đợt tìm này." : "Đợt tìm này đã ở trạng thái bạn chọn.");
+        onSave(receipt, request.scope, searchId);
+      } catch (error) {
+        if (error instanceof ApiError && error.payload.status === "VERSION_CONFLICT") {
+          store(pendingKey, null);
+          notifyEdits();
+          await checkScope(draft, searchId);
+        } else if (error instanceof ApiError && (error.httpStatus === 422 || (!replay && [401, 403].includes(error.httpStatus)))) {
+          store(pendingKey, null);
+          setProblem(error.httpStatus === 422 ? "Giá trị chưa hợp lệ. Kiểm tra dữ liệu hoặc chọn cách cập nhật khác."
+            : "Bạn chưa có quyền thay đổi hồ sơ này.");
+        }
       }
     } finally {
-      setBusy(false);
+      saving.delete(prefix);
+      notifyEdits();
     }
   }
 
-  return <aside className="profile-panel">
-    <div className="panel-heading">
-      <div><h2>Hồ sơ nhu cầu</h2><p>Lưu theo đợt tìm hoặc dùng lâu dài.</p></div>
-      <button className="icon-button" aria-label="Xem lịch sử thay đổi" title="Lịch sử thay đổi"
-        onClick={onHistory} disabled={!search}>↶</button>
+  function discard() {
+    if (!draft || pending || busy) return;
+    discardDraft(prefix, draft.field, draft.scope);
+    close();
+  }
+
+  const chooser = <div className="preference-chooser">
+    {availableGroups.map(group => {
+      const unset = group.fields.filter(entry => !items[entry.key] || items[entry.key].state === "UNKNOWN");
+      return unset.length > 0 && <section key={group.name}>
+        <h3>{group.name}</h3>
+        {unset.map(entry => <button type="button" className="preference-choose" key={entry.key}
+          onClick={() => start(entry)}>{entry.label}<span aria-hidden="true">›</span></button>)}
+      </section>;
+    })}
+  </div>;
+
+  const editorContent = field && draft ? <form className="preference-form" onSubmit={save}>
+    <div className="preference-field-heading">
+      <h3 ref={editorHeading} tabIndex={-1}>{field.label}</h3>
+      <p>{field.description}</p>
     </div>
-    <div className="scope-tabs" role="group" aria-label="Phạm vi hồ sơ">
-      {([["EFFECTIVE", "Đang dùng"], ["CURRENT_SEARCH", "Đợt này"], ["PERSISTENT", "Mặc định"]] as const)
-        .map(([key, label]) => <button key={key} aria-pressed={scope === key} onClick={() => onScope(key)}>{label}</button>)}
-    </div>
-    {profile && <p className="profile-version">Đợt này v{profile.versions.current_search} · Mặc định v{profile.versions.persistent}</p>}
-    <div className="profile-list">
-      {visible.map(entry => {
-        const item = items[entry.key];
-        return <button className="profile-row" key={entry.key} onClick={() => start(entry.key)} disabled={!profile}>
-          <span><small>{entry.label}</small><strong className={item?.state === "KNOWN" ? "" : "subdued"}>
-            {formatValue(item, entry, fields)}</strong></span>
-          <span className="row-status">
-            {scope === "EFFECTIVE" && item?.scope === "PERSISTENT" && <small>Mặc định</small>}
-            {item?.strength && <small className={item.strength === "HARD" ? "hard" : ""}>
-              {item.strength === "HARD" ? "Bắt buộc" : "Linh hoạt"}</small>}
-            <span aria-hidden="true">›</span>
-          </span>
-        </button>;
-      })}
-    </div>
-    {profile?.profile.unresolved_notes.length ? <section className="notes">
-      <h3>Cần làm rõ</h3>
-      <ul>{profile.profile.unresolved_notes.filter(note => note.status !== "RESOLVED")
-        .map((note, index) => <li key={index}>{note.text}</li>)}</ul>
-    </section> : null}
-    <div className="panel-actions">
-      <button className="text-button" onClick={() => setExpanded(!expanded)} disabled={!profile}>
-        {expanded ? "Thu gọn" : "Xem tất cả tiêu chí"}
-      </button>
-      <button className="button secondary" onClick={() => start()} disabled={!profile}>Sửa hồ sơ</button>
-    </div>
-    {form && field && <dialog open className="dialog" aria-label="Sửa hồ sơ">
-      <form onSubmit={save}>
-        <div className="panel-heading"><h2>Sửa hồ sơ</h2>
-          <button type="button" className="icon-button" aria-label="Đóng" onClick={() => setForm(null)}>×</button></div>
-        <label>Tiêu chí
-          <select value={form.key} onChange={event => change({ key: event.target.value, value: "", end: "",
-            weights: "", custom: false, strength: "" })}>
-            {Object.entries(groups).map(([key, label]) => <optgroup key={key} label={label}>
-              {fields.filter(entry => entry.group === key).map(entry => <option key={entry.key} value={entry.key}>{entry.label}</option>)}
-            </optgroup>)}
+    <fieldset className="preference-editable" disabled={busy || Boolean(pending)}>
+      <div className="preference-form-grid">
+        <label>Phạm vi
+          <select value={draft.scope} disabled={defaults} onChange={event => changeScope(event.target.value as Scope)}>
+            {Object.keys(scopes).map(key => <option key={key} value={key}>
+              {key === "PERSISTENT" ? "Mặc định lâu dài" : "Đợt tìm này"}
+              {key !== draft.scope && readStored<Draft>(draftKey(prefix, field.key, key as Scope)) ? " · Có bản nháp" : ""}
+            </option>)}
           </select>
         </label>
-        <div className="form-grid">
-          <label>Phạm vi<select value={form.scope} onChange={event => change({
-            scope: event.target.value as Scope, operation: "SET",
-          })}><option value="CURRENT_SEARCH">Đợt tìm này</option><option value="PERSISTENT">Mặc định lâu dài</option>
-          </select></label>
-          <label>Thao tác<select value={form.operation} onChange={event => change({ operation: event.target.value as Operation })}>
-            <option value="SET">Đặt giá trị</option><option value="CLEAR">Để chưa xác định</option>
-            <option value="MARK_INDIFFERENT">Không quan tâm</option>
-            {form.scope === "CURRENT_SEARCH" && <option value="RESET_TO_DEFAULT">Dùng lại mặc định</option>}
-          </select></label>
+        <label>Thao tác
+          <select value={draft.operation} onChange={event => change({ operation: event.target.value as Operation })}>
+            {Object.entries(operations).filter(([key]) => draft.scope === "CURRENT_SEARCH" || key !== "RESET_TO_DEFAULT")
+              .map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </label>
+      </div>
+      {draft.operation === "SET" ? <>
+        <ValueControls field={field} draft={draft} fields={fields} change={change} />
+        <label>Mức cần thiết
+          <select value={draft.strength} onChange={event => change({ strength: event.target.value as Strength | "" })}>
+            <option value="">Chưa xác định</option><option value="SOFT">Linh hoạt</option><option value="HARD">Bắt buộc</option>
+          </select>
+        </label>
+      </> : <p className="preference-help">{affectedScope[draft.operation]}</p>}
+      {draft.scope === "PERSISTENT" && <p className="preference-help">Áp dụng cho các đợt tìm có dùng mặc định.</p>}
+      {draft.scope === "CURRENT_SEARCH" && items[field.key]?.scope === "PERSISTENT"
+        && <p className="preference-help">Tiêu chí đang xem lấy từ mặc định. Lượt sửa áp dụng cho đợt tìm này.</p>}
+    </fieldset>
+    {draft.conflict?.target && !pending && <div className="alert" role="alert">
+      <p>Hồ sơ vừa thay đổi. Kiểm tra giá trị mới trước khi lưu lại.</p>
+      <p>{scopes[draft.scope]} · {formatValue(draft.conflict.target.item, field, fields)}</p>
+    </div>}
+    {problem && <p role="alert" className="alert">{problem}</p>}
+    {pending && !busy && <p role="alert" className="alert">Chưa xác nhận được lượt lưu. Xác nhận lại để nhận kết quả.</p>}
+    <div className="preference-form-actions">
+      <button type="button" className="text-button" disabled={busy || Boolean(pending)} onClick={discard}>Bỏ bản nháp</button>
+      <button className="button primary" disabled={busy}>
+        {busy ? "Đang kiểm tra…" : pending ? "Xác nhận lại lượt lưu" : draft.conflict?.target ? "Lưu theo bản mới"
+          : draft.conflict ? "Kiểm tra lại hồ sơ" : "Lưu thay đổi"}
+      </button>
+    </div>
+  </form> : chooser;
+
+  function row(entry: Field) {
+    const item: Item | undefined = items[entry.key];
+    const hasDraft = search && (readRaw(draftKey(prefix, entry.key, "CURRENT_SEARCH"))
+      || readRaw(draftKey(prefix, entry.key, "PERSISTENT")));
+    return <button className="profile-row" key={entry.key} onClick={event => start(entry, event.currentTarget)} disabled={!ready || !!pending}>
+      <span className="preference-row-copy">
+        <small>{entry.label}</small>
+        <strong className={!item || item.state === "UNKNOWN" ? "subdued" : undefined}>
+          {formatValue(item, entry, fields)}
+        </strong>
+      </span>
+      <span className="row-status">
+        <span className="preference-badges">
+          {item && (scope === "EFFECTIVE" || summary) && <small>{scopes[item.scope]}</small>}
+          {item?.strength && <small className={item.strength === "HARD" ? "hard" : ""}>
+            {item.strength === "HARD" ? "Bắt buộc" : "Linh hoạt"}
+          </small>}
+          {hasDraft && <small>Bản nháp</small>}
+        </span>
+        <span className="preference-edit-action">Sửa</span>
+      </span>
+    </button>;
+  }
+
+  const title = defaults ? "Mặc định lâu dài" : "Hồ sơ nhu cầu";
+  const editorTitle = draft ? "Sửa hồ sơ" : "Thêm tiêu chí";
+
+  return <aside className={`preferences profile-panel preferences-${mode}${inSheet ? " preferences-sheet" : ""}`}>
+    <div hidden={inSheet && open}>
+      <header className="preference-heading">
+        <div>{!inSheet && <h2>{title}</h2>}
+          {summary && ready && <p>{Object.values(items).filter(item => item.state !== "UNKNOWN").length} tiêu chí đang dùng</p>}{defaults && <p>Dùng lại tiêu chí cho các đợt tìm sau.</p>}</div>
+        <button ref={historyControl} className="icon-button" type="button" aria-label="Xem lịch sử thay đổi" title="Lịch sử thay đổi"
+          onClick={onHistory} disabled={!search}>
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6"
+            strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 1 2.7 6.4M3 6v6h6m3-5v5l3 2" />
+          </svg>
+        </button>
+      </header>
+      {confirmation && <p className="preference-confirmation" role="status">{confirmation}</p>}
+      {!summary && !defaults && <div className="scope-tabs" role="group" aria-label="Phạm vi hồ sơ">
+        {filterOptions.map(([key, label]) => <button type="button" key={key} aria-pressed={scope === key}
+          onClick={() => onScope(key)}>{label}</button>)}
+      </div>}
+      {pending && !open && <div><p className="subdued">Có một lượt lưu đang chờ xác nhận ở phạm vi {scopes[pending.scope]}.</p><button type="button" className="preference-resume button secondary" disabled={!ready}
+        onClick={event => start(undefined, event.currentTarget)}>
+        {busy ? "Xem lượt lưu đang xử lý" : "Xác nhận lại lượt lưu"}
+      </button></div>}
+      {summary ? <>
+        <div className="profile-list">
+          {activeFields.map(row)}
+          {activeFields.length === 0 && <p className="preference-empty">{!search
+            ? "Tạo một đợt tìm để lưu nhu cầu của bạn."
+            : profile ? "Bạn có thể thêm tiêu chí tại đây hoặc mô tả nhu cầu trong chat." : "Đang tải hồ sơ nhu cầu…"}</p>}
         </div>
-        {form.operation === "SET" && <>
-          {field.kind === "pets" && <label className="check"><input type="checkbox" checked={form.custom}
-            onChange={event => change({ custom: event.target.checked, value: "" })} />Chọn loại thú cưng</label>}
-          {field.kind === "boolean" || (field.kind === "pets" && !form.custom)
-            ? <label>Giá trị<select required value={form.value} onChange={event => change({ value: event.target.value })}>
-                <option value="">Chọn giá trị</option><option value="true">Có</option><option value="false">Không</option></select></label>
-            : field.kind === "enum"
-              ? <label>Giá trị<select required value={form.value} onChange={event => change({ value: event.target.value })}>
-                  <option value="">Chọn giá trị</option>{field.options?.map(value =>
-                    <option key={value} value={value}>{options[value] ?? value}</option>)}</select></label>
-              : (field.kind === "enum_list" || (field.kind === "pets" && form.custom)) && field.options?.length
-                ? <label>Giá trị<select multiple required value={form.value.split(",").map(entry => entry.trim()).filter(Boolean)}
-                    onChange={event => change({ value: Array.from(event.target.selectedOptions).map(option => option.value).join(", ") })}>
-                    {field.options.map(value => <option key={value} value={value}>{options[value] ?? value}</option>)}</select></label>
-                : <label>{field.kind === "priorities" ? "Thứ tự ưu tiên (mã trường)" : field.kind === "date_window" ? "Từ ngày" : "Giá trị"}
-                    <input value={form.value} required={field.kind !== "priorities"}
-                      type={field.kind === "date_window" ? "date" : ["integer", "decimal", "month_range"].includes(field.kind) ? "number" : "text"}
-                      step={field.kind === "decimal" ? "any" : undefined} min={field.minimum ?? undefined} max={field.maximum ?? undefined}
-                      onChange={event => change({ value: event.target.value })}
-                      placeholder={field.kind === "priorities" ? "location.anchor, floor_area.min" : undefined} /></label>}
-          {["date_window", "month_range"].includes(field.kind) && <label>
-            {field.kind === "date_window" ? "Đến ngày" : "Đến tháng (tùy chọn)"}
-            <input type={field.kind === "date_window" ? "date" : "number"} value={form.end}
-              onChange={event => change({ end: event.target.value })} /></label>}
-          {field.kind === "priorities" && <label>Trọng số từng tiêu chí
-            <input value={form.weights} onChange={event => change({ weights: event.target.value })}
-              placeholder="location.anchor=60, floor_area.min=40" /></label>}
-          <label>Mức cần thiết<select value={form.strength} onChange={event => change({ strength: event.target.value as Strength | "" })}>
-            <option value="">Chưa xác định</option><option value="SOFT">Linh hoạt</option>
-            <option value="HARD">Bắt buộc</option></select></label>
-        </>}
-        {problem && <p role="alert" className="alert">{problem}
-          {conflict && <span> Giá trị đang dùng: {formatValue(conflict.profile.items[field.key], field, fields)}.</span>}</p>}
-        <button className="button primary" disabled={busy}>{busy ? "Đang lưu…" : conflict ? "Lưu theo bản mới" : "Lưu thay đổi"}</button>
-      </form>
-    </dialog>}
+        <div className="preference-panel-actions">
+          <button type="button" className="button secondary" onClick={event => start(undefined, event.currentTarget)}
+            disabled={!ready || !!pending || !fields.some(entry => !items[entry.key] || items[entry.key].state === "UNKNOWN")}>
+            Thêm tiêu chí
+          </button>
+          {onReview && <button type="button" className="text-button" onClick={onReview} disabled={!search}>Xem lại nhu cầu</button>}
+        </div>
+      </> : <>
+        {profile && <p className="profile-version">{defaults ? `Mặc định v${profile.versions.persistent}`
+          : `Đợt này v${profile.versions.current_search} · Mặc định v${profile.versions.persistent}`}</p>}
+        <div className="preference-panel-actions preference-review-actions">
+          <button type="button" className="button secondary" disabled={!ready || !!pending || !fields.some(entry =>
+            !items[entry.key] || items[entry.key].state === "UNKNOWN")} onClick={event => start(undefined, event.currentTarget)}>
+            <span aria-hidden="true">＋ </span>Thêm tiêu chí
+          </button>
+        </div>
+        {ready ? <div className="preference-groups">{availableGroups.map((group, index) => {
+          const count = group.fields.filter(entry => items[entry.key]?.state && items[entry.key].state !== "UNKNOWN").length;
+          return <details key={group.name} open={index === 0 || count > 0}>
+            <summary>{group.name}<small>{count}/{group.fields.length} đã có</small></summary>
+            <div className="profile-list">{group.fields.map(row)}</div>
+          </details>;
+        })}</div> : <p className="preference-empty">{search ? "Đang tải hồ sơ nhu cầu…" : "Tạo một đợt tìm để chỉnh hồ sơ."}</p>}
+      </>}
+      {!!notes.length && <section className="preference-notes">
+        <h3>Cần làm rõ</h3>
+        <ul>{notes.map((note, index) => <li key={index}>{note.text}</li>)}</ul>
+      </section>}
+    </div>
+    {inSheet ? open && <section className="preference-sheet-editor" aria-label={editorTitle}>
+      <button ref={sheetBack} type="button" className="text-button preference-back" onClick={close}>← Quay lại hồ sơ</button>
+      <h2>{editorTitle}</h2>
+      {editorContent}
+    </section> : <AquaDialog open={open} title={editorTitle} onClose={close} className="preference-dialog">
+      {open && editorContent}
+    </AquaDialog>}
   </aside>;
 }

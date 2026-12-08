@@ -1,6 +1,7 @@
 import hashlib
 import json
 import time
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Literal
 
@@ -22,6 +23,8 @@ from .db import (
 from .domain import (
     Mutation,
     RelativeBaseMismatch,
+    Scope,
+    Versions,
     apply_mutation,
     contains_quote,
     merge_profiles,
@@ -47,6 +50,13 @@ class Result(BaseModel):
     committed_changes: list[dict] = Field(default_factory=list)
     snapshot: dict | None = None
     detail: str | None = None
+
+
+class RestorePreview(BaseModel):
+    scope: Scope
+    versions: Versions
+    changes: list[dict]
+    effective_changes: list[dict]
 
 
 @dataclass(frozen=True)
@@ -348,6 +358,39 @@ class PreferenceService:
                 for row in revisions
             ]
 
+    def restore_target(
+        self, db, profiles: dict[str, Profile], revision_id: str
+    ) -> tuple[Profile, Revision] | None:
+        by_id = {profile.id: profile for profile in profiles.values()}
+        revision = db.scalar(
+            select(Revision).where(Revision.id == revision_id, Revision.profile_id.in_(by_id))
+        )
+        return (by_id[revision.profile_id], revision) if revision is not None else None
+
+    def restore_preview(
+        self, owner: str, search_id: str, revision_id: str
+    ) -> RestorePreview | None:
+        with self.sessions() as db:
+            if self.owned_search(db, owner, search_id) is None:
+                return None
+            profiles = self.rows(db, owner, search_id)
+            target = self.restore_target(db, profiles, revision_id)
+            if target is None:
+                return None
+            profile, revision = target
+            current = self.snapshot(profiles)
+            projected = {name: row.document for name, row in profiles.items()}
+            projected[profile.scope] = revision.before
+            effective = merge_profiles(
+                projected.get("PERSISTENT", blank()), projected.get("CURRENT_SEARCH", blank())
+            )
+            return RestorePreview(
+                scope=profile.scope,
+                versions=current["versions"],
+                changes=deepcopy(scope_diff(profile.document, revision.before, profile.scope)),
+                effective_changes=scope_diff(current["profile"], effective, profile.scope),
+            )
+
     def restore(
         self, owner: str, search_id: str, revision_id: str, operation_id: str, expected: dict
     ) -> Result:
@@ -364,13 +407,10 @@ class PreferenceService:
             early, profiles, snapshot = self.prepare(db, context, operation_id, payload, expected)
             if early is not None:
                 return early
-            revision = db.get(Revision, revision_id)
-            profile = next(
-                (row for row in profiles.values() if revision and row.id == revision.profile_id),
-                None,
-            )
-            if profile is None:
+            target = self.restore_target(db, profiles, revision_id)
+            if target is None:
                 return Result(status="FORBIDDEN", operation_id=operation_id)
+            profile, revision = target
             return self.commit(
                 db,
                 context,

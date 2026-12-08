@@ -15,7 +15,7 @@ from .chat import ChatError, ChatRuntime
 from .db import Search, Thread, build_engine, lock_account, make_session_factory
 from .domain import Mutation, Versions, catalog
 from .memory import MemoryConflict, MemoryService
-from .preferences import PreferenceService, Result
+from .preferences import PreferenceService, RestorePreview, Result
 from .settings import Settings
 
 READ_SCOPE = Literal[
@@ -46,6 +46,7 @@ class LoginInput(Input):
 class ConversationInput(Input):
     title: str = Field(default="Cuộc trò chuyện mới", min_length=1, max_length=160)
     search_id: UUID | None = None
+    search_title: str | None = Field(default=None, min_length=1, max_length=160)
 
 
 class MessageInput(Input):
@@ -63,12 +64,14 @@ class PrivacyInput(Input):
     memory_enabled: StrictBool
 
 
-def thread_view(row: Thread) -> dict:
+def thread_view(row: Thread, search: Search) -> dict:
     return {
         "id": row.id,
         "search_id": row.search_id,
         "title": row.title,
         "created_at": row.created_at,
+        "search_title": search.title,
+        "search_created_at": search.created_at,
     }
 
 
@@ -148,6 +151,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         owner_id = authenticate(sessions, request.cookies.get(COOKIE_NAME))
         if not owner_id:
             raise HTTPException(401, "Bạn cần đăng nhập.")
+        expected = request.headers.get("x-homematch-account")
+        if expected is not None and expected != owner_id:
+            raise ChatError(409, "AUTH_SESSION_CHANGED", "Phiên đăng nhập đã đổi.")
         return owner_id
 
     @app.get("/healthz")
@@ -173,6 +179,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/v1/auth/logout")
     def auth_logout(request: Request, response: Response):
+        if "x-homematch-account" in request.headers:
+            principal(request)
         logout(sessions, request.cookies.get(COOKIE_NAME))
         response.delete_cookie(
             COOKIE_NAME, httponly=True, secure=settings.secure_cookie, samesite="strict"
@@ -190,13 +198,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/v1/conversations")
     def conversations(owner: str = Depends(principal)):
         with sessions() as db:
-            rows = db.scalars(
-                select(Thread)
-                .where(Thread.owner_id == owner)
+            rows = db.execute(
+                select(Thread, Search)
+                .join(Search, Search.id == Thread.search_id)
+                .where(Thread.owner_id == owner, Search.owner_id == owner)
                 .order_by(Thread.created_at.desc())
                 .limit(100)
             )
-            return {"conversations": [thread_view(row) for row in rows]}
+            return {"conversations": [thread_view(thread, search) for thread, search in rows]}
 
     @app.post("/v1/conversations", status_code=201)
     def new_conversation(body: ConversationInput, owner: str = Depends(principal)):
@@ -207,13 +216,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if search is None:
                     raise HTTPException(403, "Bạn không có quyền truy cập đợt tìm nhà.")
             else:
-                search = Search(owner_id=owner, title=body.title)
+                search = Search(owner_id=owner, title=body.search_title or body.title)
                 db.add(search)
                 db.flush()
             thread = Thread(owner_id=owner, search_id=search.id, title=body.title)
             db.add(thread)
             db.flush()
-            return thread_view(thread)
+            return thread_view(thread, search)
 
     @app.get("/v1/conversations/{thread_id}")
     async def conversation(thread_id: UUID, owner: str = Depends(principal)):
@@ -257,6 +266,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if value is None:
             raise HTTPException(403, "Bạn không có quyền truy cập lịch sử.")
         return {"revisions": value}
+
+    @app.get(
+        "/v1/preferences/revisions/{revision_id}/restore-preview", response_model=RestorePreview
+    )
+    def restore_preview(revision_id: UUID, search_id: UUID, owner: str = Depends(principal)):
+        value = preferences.restore_preview(owner, str(search_id), str(revision_id))
+        if value is None:
+            raise HTTPException(403, "Bạn không có quyền khôi phục thay đổi này.")
+        return value
 
     @app.post("/v1/preferences:restore", response_model=Result)
     def restore(search_id: UUID, body: RestoreInput, owner: str = Depends(principal)):

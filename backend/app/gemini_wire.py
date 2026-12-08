@@ -17,6 +17,12 @@ Các trường ngày dùng {start, end?, precision, flexible?, original_text?, t
 với ngày ISO và precision DAY, RANGE, MONTH hoặc PART_OF_MONTH. Khoảng thuê dùng
 {min_months,max_months}. Ưu tiên dùng {order?,weights?} với mã trường trong danh mục.
 
+Khi tin hiện tại nêu rõ tiêu chí thuê thực tế của chính người dùng và giá trị mới,
+hãy gọi update_preferences cho những mục rõ nghĩa trước khi kết thúc, kể cả khi còn
+thiếu các tiêu chí khác. Ví dụ minh họa: người thuê nêu khu vực và trần tiền thuê
+trong một tin → gửi một batch gồm location.area và budget.max theo scope người dùng
+đã chọn, mặc định CURRENT_SEARCH. Nếu họ chỉ hỏi về khu vực hoặc giá trong ví dụ,
+trả lời câu hỏi đó. Để runtime báo kết quả lưu từ receipt.
 Kết thúc bằng công cụ phản hồi GeminiReply. Với chỉ thị của chính người dùng, đặt directive
 là STOP_QUESTIONS, RESUME_QUESTIONS, SKIP_REMAINDER hoặc HANDOFF và evidence_segment
 là ID của đoạn nguyên văn tương ứng trong current_message_segments. Bỏ cả hai nếu không có

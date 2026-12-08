@@ -115,6 +115,15 @@ def eligible(profile, state):
     }
 
 
+def resolved_pending_fields(profile, state):
+    items = profile["profile"]["items"]
+    return {
+        question["field"]
+        for question in state["pending_questions"]
+        if items.get(question.get("field"), {}).get("state") in {"KNOWN", "INDIFFERENT"}
+    }
+
+
 def control(state, content, directive=None):
     state = deepcopy(state)
     if directive and not contains_quote(content, directive.evidence_text):

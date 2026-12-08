@@ -26,7 +26,7 @@ from sqlalchemy.engine import make_url
 from .chat import BudgetExceeded
 from .db import Message
 from .domain import FIELD_POLICIES
-from .elicitation import Envelope, control, eligible
+from .elicitation import Envelope, control, eligible, resolved_pending_fields
 from .gemini_wire import GEMINI_INSTRUCTIONS, GeminiReply, GeminiWrite, message_segments
 from .mcp_tools import ReadInput, UpdateInput
 
@@ -62,6 +62,9 @@ Không suy ra sẵn sàng tìm nhà từ mức độ đầy đủ của hồ sơ
 Nếu người dùng thực sự cần thông tin đã trao đổi trước đây và bối cảnh hiện có chưa đủ,
 có thể gọi get_preferences với recall_context=true để yêu cầu memory đã được cấp quyền.
 Dùng ý định cả lượt để quyết định; nhắc tới quá khứ đơn thuần không phải yêu cầu truy xuất.
+Nếu người dùng chỉ hỏi để xem lại hồ sơ, hãy trả lời từ hồ sơ và để questions rỗng.
+Nếu họ vừa bổ sung tiêu chí vừa hỏi, hãy xử lý cả hai phần. Chỉ hỏi thêm khi cần làm rõ
+tin hiện tại. Một câu hỏi đang chờ không phải lý do để lặp lại nó trong câu trả lời.
 Mỗi lượt ưu tiên một câu hỏi, tối đa hai ý; chỉ hỏi field có trong allowlist và có liên quan.
 Ghi mọi câu hỏi trong questions và question_fields, kết thúc mỗi câu hỏi bằng đúng một dấu ?.
 Chỉ xác nhận 'có' với một tham chiếu rõ ràng trong pending_questions. Không biến tín hiệu sinh hoạt
@@ -205,6 +208,12 @@ class LiveAgent:
             turn = active_turn.get()
             turn.decision()
             state = control(turn.state, turn.message.text)
+            resolved = resolved_pending_fields(turn.profile, state)
+            state["pending_questions"] = [
+                question
+                for question in state["pending_questions"]
+                if question["field"] not in resolved
+            ]
             resumed = dict(state, mode="ACTIVE", consecutive_question_turns=0)
             context = {
                 "effective_profile": profile_data(turn.profile),
@@ -357,9 +366,7 @@ class LiveAgent:
             if reply is None:
                 raise ValueError("missing structured response")
             if self.gemini:
-                return GeminiReply.model_validate(reply).envelope(
-                    message_segments(turn.message.text)
-                )
+                return GeminiReply.model_validate(reply)
             return Envelope.model_validate(reply)
         except (StructuredOutputError, ValidationError, ValueError):
             # The shared finalizer reconciles any receipts and pauses without a question.

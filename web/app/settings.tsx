@@ -1,0 +1,212 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRef, useState } from "react";
+import { AquaDialog } from "./aqua-dialog";
+import { ApiError, api, type Change, type Field, type Privacy, type Receipt, type RestorePreview, type Revision, type Versions } from "./contracts";
+import { formatValue } from "./profile";
+
+const deletionLabels: Record<string, string> = {
+  NOT_REQUESTED: "Chưa có yêu cầu xóa", WAITING: "Đang chờ các lượt gửi hoàn tất",
+  SUBMITTING: "Đang gửi yêu cầu xóa", DELETING: "Đang xử lý yêu cầu xóa",
+  COMPLETED: "Đã xóa bộ nhớ dài hạn", FAILED: "Xóa chưa thành công",
+  NEEDS_RECONCILIATION: "Đang chờ đối soát kết quả xóa với dịch vụ bộ nhớ.",
+};
+
+export function MemorySettings({ account }: { account: string }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const changing = useRef(false);
+  const privacy = useQuery({
+    queryKey: ["privacy", account], queryFn: () => api<Privacy>("/privacy", { expectedAccount: account }),
+    refetchInterval: query => ["WAITING", "SUBMITTING", "DELETING"].includes(query.state.data?.deletion.status ?? "") ? 1500 : false,
+  });
+  const settings = privacy.data;
+
+  async function change(enabled?: boolean) {
+    if (changing.current) return;
+    changing.current = true;
+    setBusy(true);
+    setProblem("");
+    try {
+      if (enabled === undefined) await api("/memory/long-term", { method: "DELETE", expectedAccount: account });
+      else await api("/privacy", { method: "PATCH", expectedAccount: account, body: JSON.stringify({ memory_enabled: enabled }) });
+      setConfirmDelete(false);
+    } catch {
+      setProblem("Chưa xác nhận được thay đổi. HomeMatch đang kiểm tra lại cài đặt.");
+    } finally {
+      await privacy.refetch();
+      changing.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <section className="settings-view" aria-label="Bộ nhớ">
+    <section className="settings-card">
+      <h2>Bộ nhớ dài hạn</h2>
+      <p>Khi bật, HomeMatch có thể dùng bối cảnh từ các cuộc trò chuyện trước để hỗ trợ lần tìm hiện tại.</p>
+      {privacy.isPending && <p role="status">Đang tải cài đặt…</p>}
+      {privacy.isError && <p role="alert">Chưa tải được cài đặt bộ nhớ. <button className="text-button"
+        onClick={() => void privacy.refetch()}>Thử lại</button></p>}
+      {problem && <p className="alert" role="alert">{problem}</p>}
+      {settings && <>
+        <p className="subdued">{{
+          graphiti: "Bộ nhớ lưu trên máy này qua Graphiti. Nội dung cần xử lý được gửi tới Gemini khi bạn bật bộ nhớ.",
+          zep: "Bộ nhớ lưu tại dịch vụ Zep khi bạn bật bộ nhớ.",
+          offline: "Ứng dụng đang ở chế độ offline. Dữ liệu hội thoại không được gửi tới dịch vụ bộ nhớ.",
+        }[settings.provider]}</p>
+        <label className="check">
+          <input type="checkbox" checked={settings.memory_enabled}
+            disabled={busy || !["NOT_REQUESTED", "COMPLETED"].includes(settings.deletion.status)}
+            onChange={event => void change(event.target.checked)} />
+          Bật bộ nhớ dài hạn
+        </label>
+      </>}
+    </section>
+    {settings && <section className="settings-card">
+      <h2>{settings.provider === "graphiti" ? "Xóa bộ nhớ trên máy này" : "Xóa dữ liệu bộ nhớ"}</h2>
+      <p>Xóa bộ nhớ cũng tắt tính năng này. Hồ sơ nhu cầu và lịch sử trò chuyện vẫn được giữ trong HomeMatch.</p>
+      <p role="status">{deletionLabels[settings.deletion.status] ?? "Chưa xác định được trạng thái xóa."}</p>
+      <button className="button danger"
+        disabled={busy || !["NOT_REQUESTED", "COMPLETED", "FAILED"].includes(settings.deletion.status)}
+        onClick={() => { setProblem(""); setConfirmDelete(true); }}>Xóa bộ nhớ dài hạn</button>
+      <AquaDialog open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Xóa bộ nhớ dài hạn?" safeFocus>
+        <p>Bộ nhớ {settings.provider === "graphiti" ? "trên máy này" : settings.provider === "zep" ? "tại Zep" : "dài hạn"} sẽ bị xóa.
+          Hồ sơ nhu cầu và lịch sử trò chuyện vẫn còn.</p>
+        {problem && <p className="alert" role="alert">{problem}</p>}
+        <div className="panel-actions">
+          <button className="button secondary" data-safe-focus onClick={() => setConfirmDelete(false)}>Hủy</button>
+          <button className="button danger" disabled={busy} onClick={() => void change()}>
+            {busy ? "Đang gửi…" : "Xác nhận xóa"}
+          </button>
+        </div>
+      </AquaDialog>
+    </section>}
+  </section>;
+}
+
+type RestoreDraft = { revision_id: string; operation_id: string; expected_versions: Versions };
+
+function changeValue(value: Change["new"], field: Field | undefined, fields: Field[]) {
+  if (Array.isArray(value)) return value.map(note => note.text).join(" · ") || "Không có ghi chú";
+  if (!value) return "Chưa đặt";
+  return field ? formatValue(value, field, fields) : "Đã thay đổi";
+}
+
+export function HistoryPanel({ account, search, fields, onSave }: {
+  account: string; search: string; fields: Field[]; onSave: (receipt: Receipt, search: string) => void;
+}) {
+  const [revision, setRevision] = useState<Revision | null>(null);
+  const draftKey = "homematch-restore:" + account + "/" + search;
+  const [draft, setDraft] = useState<RestoreDraft | null>(() => {
+    try { return JSON.parse(sessionStorage.getItem(draftKey) ?? "null"); }
+    catch { return null; }
+  });
+  function saveDraft(value: RestoreDraft | null) {
+    if (value) sessionStorage.setItem(draftKey, JSON.stringify(value));
+    else sessionStorage.removeItem(draftKey);
+    setDraft(value);
+  }
+  const [restoring, setRestoring] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [notice, setNotice] = useState("");
+  const saving = useRef(false);
+  const suffix = "?search_id=" + search;
+  const history = useQuery({
+    queryKey: ["history", account, search], queryFn: () => api<{ revisions: Revision[] }>("/preferences/revisions" + suffix, { expectedAccount: account }),
+  });
+  const preview = useQuery({
+    queryKey: ["restore-preview", account, search, revision?.id],
+    queryFn: () => api<RestorePreview>("/preferences/revisions/" + revision!.id + "/restore-preview" + suffix, { expectedAccount: account }),
+    staleTime: 0, enabled: !!revision && !draft,
+  });
+
+  async function restore() {
+    if (!revision || saving.current || (!draft && (!preview.data || preview.isFetching || preview.isError))) return;
+    const pending = draft ?? {
+      revision_id: revision.id, operation_id: crypto.randomUUID(), expected_versions: preview.data!.versions,
+    };
+    saving.current = true;
+    setRestoring(true);
+    setProblem("");
+    setNotice("");
+    saveDraft(pending);
+    try {
+      const receipt = await api<Receipt>("/preferences:restore" + suffix, {
+        method: "POST", expectedAccount: account, body: JSON.stringify(pending), signal: AbortSignal.timeout(12_000),
+      });
+      if (receipt.operation_id !== pending.operation_id || !["SUCCESS", "NO_CHANGE"].includes(receipt.status)) {
+        throw new Error("UNRECOGNIZED_RECEIPT");
+      }
+      saveDraft(null);
+      setRevision(null);
+      onSave(receipt, search);
+      setNotice(receipt.status === "NO_CHANGE" ? "Hồ sơ đã ở phiên bản này." : "Đã khôi phục nhu cầu.");
+    } catch (error) {
+      if (error instanceof ApiError && error.httpStatus < 500) {
+        saveDraft(null);
+        setProblem(error.httpStatus === 409
+          ? "Hồ sơ vừa thay đổi. Xem lại bản xem trước mới rồi xác nhận."
+          : "Chưa thể khôi phục lần thay đổi này.");
+        await preview.refetch();
+      } else {
+        setProblem("Chưa xác nhận được lượt khôi phục.");
+      }
+    } finally {
+      saving.current = false;
+      setRestoring(false);
+    }
+  }
+
+  function changeList(changes: Change[], difference: boolean) {
+    return <ul>{changes.map(change => {
+      const field = fields.find(candidate => candidate.key === change.field);
+      return <li key={change.field}>
+        <strong>{field?.label ?? "Ghi chú cần làm rõ"}</strong>
+        {difference && <><span>{changeValue(change.old, field, fields)}</span> <span aria-hidden="true">→</span>{" "}</>}
+        <span>{changeValue(change.new, field, fields)}</span>
+      </li>;
+    })}</ul>;
+  }
+
+  return <section className="settings-view history" aria-label="Lịch sử">
+    <p className="subdued">Khôi phục đưa toàn bộ phạm vi về trạng thái trước lần thay đổi đã chọn và tạo một bản ghi mới.</p>
+    {notice && <p className="notice" role="status">{notice}</p>}
+    {draft && !revision && <p role="status">Bạn có một lượt khôi phục đang chờ xác nhận.</p>}
+    {history.isPending && <p role="status">Đang tải lịch sử…</p>}
+    {history.isError && <p role="alert">Chưa tải được lịch sử. <button className="text-button" onClick={() => void history.refetch()}>Thử lại</button></p>}
+    {history.data?.revisions.length === 0 && <p>Hồ sơ chưa có thay đổi.</p>}
+    {history.data?.revisions.map(entry => <article className="revision" key={entry.id}>
+      <div>
+        <h2>{entry.scope === "PERSISTENT" ? "Mặc định lâu dài" : "Lần tìm này"} · v{entry.version}</h2>
+        <time className="subdued" dateTime={new Date(entry.timestamp * 1000).toISOString()}>
+          {new Date(entry.timestamp * 1000).toLocaleString("vi-VN")}
+        </time>
+        {changeList(entry.changes, false)}
+      </div>
+      <button className="button secondary" disabled={!!draft && draft.revision_id !== entry.id}
+        onClick={() => { setProblem(""); setRevision(entry); }}>{draft?.revision_id === entry.id
+          ? "Kiểm tra lượt khôi phục" : "Khôi phục"}</button>
+    </article>)}
+    <AquaDialog open={!!revision} onClose={() => setRevision(null)} title="Xem trước khôi phục" safeFocus>
+      {problem && <p className="alert" role="alert">{problem}</p>}
+      {draft ? <p>Gửi lại yêu cầu đã lưu để đối chiếu kết quả.</p> : <>
+        {preview.isFetching && <p role="status">Đang tải thay đổi dự kiến…</p>}
+        {!preview.isFetching && preview.isError && <p role="alert">Chưa tải được bản xem trước. <button className="text-button"
+          onClick={() => void preview.refetch()}>Thử lại</button></p>}
+        {!preview.isFetching && !preview.isError && preview.data && <>
+          <h3>{preview.data.scope === "PERSISTENT" ? "Mặc định lâu dài" : "Lần tìm này"}</h3>
+          {preview.data.changes.length ? changeList(preview.data.changes, true) : <p>Phạm vi này đã ở trạng thái được chọn.</p>}
+          <h3>Nhu cầu hiệu lực trong lần tìm đang mở</h3>
+          {preview.data.effective_changes.length ? changeList(preview.data.effective_changes, true)
+            : <p>Nhu cầu hiệu lực giữ nguyên.</p>}
+        </>}
+      </>}
+      <div className="panel-actions">
+        <button className="button secondary" data-safe-focus onClick={() => setRevision(null)}>Đóng</button>
+        <button className="button primary" disabled={restoring || (!draft && (!preview.data || preview.isFetching || preview.isError))}
+          onClick={() => void restore()}>{restoring ? "Đang kiểm tra…"
+            : draft ? "Xác nhận lại khôi phục" : "Xác nhận khôi phục"}</button>
+      </div>
+    </AquaDialog>
+  </section>;
+}

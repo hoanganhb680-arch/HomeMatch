@@ -1,0 +1,148 @@
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import type { Thread } from "./contracts";
+import type { useChat } from "./use-chat";
+
+type ScrollPosition = { top: number; following: boolean; lastMessage: string };
+
+export function ConversationPane({ account, threadId, thread, chat, hidden, loading, focusThread, creation, canCreate, problem,
+  threadError, onRetryThread, onFirstMessage, onReview }: {
+  account: string; threadId: string; thread?: Thread; chat: ReturnType<typeof useChat>; hidden: boolean;
+  loading: boolean; focusThread: string; creation: boolean; canCreate: boolean; problem: string; threadError: boolean;
+  onReview: () => void; onRetryThread: () => void; onFirstMessage: (content: string) => Promise<boolean>;
+}) {
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [newMessages, setNewMessages] = useState(false);
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const feed = useRef<HTMLElement>(null);
+  const composing = useRef(false);
+  const savedScroll = useRef<Record<string, ScrollPosition>>({});
+  const position = useRef({ thread: "", following: true, lastMessage: "" });
+  const messages = thread?.messages ?? [];
+  const lastMessage = messages.at(-1);
+  const draft = drafts[threadId] ?? "";
+  const ready = !creation && (threadId ? !!thread && !threadError : canCreate);
+  const visibleNotice = chat.notice || problem;
+
+  useLayoutEffect(() => {
+    if (ready && threadId && threadId === focusThread && matchMedia("(pointer: fine)").matches) {
+      composer.current?.focus();
+    }
+  }, [focusThread, ready, threadId]);
+
+  function remember(area: HTMLElement) {
+    const snapshot = { top: area.scrollTop, following: position.current.following,
+      lastMessage: position.current.lastMessage };
+    savedScroll.current[threadId] = snapshot;
+    sessionStorage.setItem("homematch-chat-scroll:" + account + "/" + threadId, JSON.stringify(snapshot));
+  }
+
+  useLayoutEffect(() => {
+    const area = feed.current;
+    if (!area || hidden || loading || !threadId) return;
+    if (position.current.thread !== threadId) {
+      let remembered = savedScroll.current[threadId];
+      if (!remembered) {
+        try {
+          const stored = JSON.parse(sessionStorage.getItem("homematch-chat-scroll:" + account + "/" + threadId) ?? "null");
+          if (stored && typeof stored.following === "boolean") remembered = stored;
+        } catch { /* A missing or older saved position starts at the newest message. */ }
+      }
+      const following = remembered?.following ?? true;
+      area.scrollTop = following ? area.scrollHeight : remembered.top;
+      position.current = { thread: threadId, following, lastMessage: lastMessage?.id ?? "" };
+      setNewMessages(!following && remembered.lastMessage !== position.current.lastMessage);
+    } else if (position.current.following) {
+      area.scrollTop = area.scrollHeight;
+      setNewMessages(false);
+    } else if (position.current.lastMessage !== (lastMessage?.id ?? "")) {
+      setNewMessages(true);
+    }
+    position.current.lastMessage = lastMessage?.id ?? "";
+    remember(area);
+  }, [account, threadId, hidden, loading, lastMessage?.id, chat.waiting, chat.text, visibleNotice]);
+
+  function recordScroll() {
+    const area = feed.current;
+    if (!area || hidden || position.current.thread !== threadId) return;
+    const distance = area.scrollHeight - area.scrollTop - area.clientHeight;
+    position.current.following = distance < 64;
+    remember(area);
+    if (position.current.following) setNewMessages(false);
+  }
+
+  function autofollow() {
+    position.current.following = true;
+    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
+    setNewMessages(false);
+  }
+
+  function write(value: string) {
+    setDrafts(current => ({ ...current, [threadId]: value }));
+  }
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    const content = draft.trim();
+    if (!ready || !content) return;
+    const sent = threadId ? chat.submit(content) : await onFirstMessage(content);
+    if (sent) {
+      write("");
+      autofollow();
+    }
+  }
+
+
+  function onComposerKey(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || composing.current
+      || event.nativeEvent.keyCode === 229 || !window.matchMedia("(min-width: 768px) and (pointer: fine)").matches) return;
+    event.preventDefault();
+    event.currentTarget.form?.requestSubmit();
+  }
+
+  return <>
+    {!hidden && visibleNotice && <p className="notice" role="status">{visibleNotice}</p>}
+    <section className="chat-feed" aria-label="Tin nhắn" ref={feed} onScroll={recordScroll} hidden={hidden} tabIndex={0}>
+      {!hidden && <div className="chat-reading">
+        {loading && <p className="subdued" role="status">Đang tải cuộc trò chuyện…</p>}
+        {threadError && <p role="alert">Chưa tải được cuộc trò chuyện. <button className="text-button" onClick={onRetryThread}>Thử lại</button></p>}
+        {!loading && !threadError && !messages.length && !chat.waiting && <div className="chat-empty">
+          <span className="mark" aria-hidden="true"><i /><b /></span>
+          <h2>Bạn đang tìm nơi ở thế nào?</h2>
+        </div>}
+        <div role="log" aria-label="Cuộc trò chuyện" aria-live="polite" aria-relevant="additions">
+          {messages.map(message => <article key={message.id} className={"message " + message.role}>
+            <span className="message-by">{message.role === "user" ? "Bạn" : "HomeMatch"}</span><p>{message.text}</p>
+            {message.role === "assistant" && typeof message.profile_written === "boolean" &&
+              <div className="message-outcome">
+                <span>{message.profile_written ? "Đã lưu thay đổi vào hồ sơ" : "Lượt này chưa thay đổi hồ sơ"}</span>
+                {message.profile_written && <button type="button" className="text-button" onClick={onReview}>Xem nhu cầu</button>}
+              </div>}
+          </article>)}
+        </div>
+        {chat.currentDraft && lastMessage?.text !== chat.currentDraft.content && <article className="message user">
+          <span className="message-by">Bạn</span><p>{chat.currentDraft.content}</p>
+        </article>}
+        {chat.waiting && <article className="message assistant">
+          <span className="message-by">HomeMatch</span><p>{chat.text || "Đang xử lý…"}</p>
+        </article>}
+      </div>}
+    </section>
+    {!hidden && newMessages && <div className="new-messages">
+      <button className="button secondary" onClick={autofollow}>Tin nhắn mới</button>
+    </div>}
+    <form className="composer" onSubmit={send} hidden={hidden}>
+      {chat.canReconnect && <div className="retry">
+        <span>Tin nhắn đang chờ xác nhận.</span>
+        <button type="button" className="button secondary" onClick={chat.reconnect}>Kết nối lại</button>
+      </div>}
+      <div className="composer-line">
+        <textarea ref={composer} aria-label="Nhu cầu thuê nhà" placeholder="Nhập nhu cầu thuê nhà…"
+          maxLength={4000} rows={2} value={draft} onChange={event => write(event.target.value)} disabled={!ready}
+          onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
+          onKeyDown={onComposerKey} />
+        {chat.waiting ? <button className="button secondary" type="button" onClick={() => void chat.stop()}>Dừng</button>
+          : <button className="button primary" disabled={!ready || (!!threadId && !chat.canSend) || !draft.trim()}>{creation ? "Đang mở…" : "Gửi"}</button>}
+      </div>
+    </form>
+  </>;
+}

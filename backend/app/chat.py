@@ -7,7 +7,18 @@ from copy import deepcopy
 
 from sqlalchemy import func, select
 
-from .db import Message, Privacy, Receipt, Run, RunEvent, Snapshot, Thread, lock_account, uid
+from .db import (
+    Message,
+    Privacy,
+    Receipt,
+    Run,
+    RunEvent,
+    Search,
+    Snapshot,
+    Thread,
+    lock_account,
+    uid,
+)
 from .elicitation import (
     Envelope,
     advance,
@@ -15,8 +26,10 @@ from .elicitation import (
     fresh_state,
     missing,
     recap,
+    resolved_pending_fields,
 )
 from .fixture_agent import fixture_patch, fixture_reply
+from .gemini_wire import GeminiReply, message_segments
 from .mcp_tools import McpTools, ReadInput, UpdateInput
 from .preferences import fingerprint
 
@@ -326,10 +339,28 @@ class ChatRuntime:
 
     async def conversation(self, owner, thread_id):
         with self.sessions() as db:
-            thread = self.owned_thread(db, owner, thread_id)
-            messages = db.scalars(
-                select(Message)
-                .where(Message.thread_id == thread.id)
+            row = db.execute(
+                select(Thread, Search)
+                .join(Search, Search.id == Thread.search_id)
+                .where(Thread.id == thread_id, Thread.owner_id == owner, Search.owner_id == owner)
+            ).one_or_none()
+            if row is None:
+                raise ChatError(403, "FORBIDDEN", "Bạn không có quyền truy cập hội thoại.")
+            thread, search = row
+            messages = db.execute(
+                select(
+                    Message,
+                    select(Receipt.operation_id)
+                    .where(
+                        Receipt.owner_id == owner,
+                        Receipt.run_id == Message.run_id,
+                        Receipt.result["status"].as_string() == "SUCCESS",
+                    )
+                    .exists()
+                    .label("profile_written"),
+                )
+                .join(Run, Run.id == Message.run_id)
+                .where(Message.thread_id == thread.id, Run.owner_id == owner)
                 .order_by(Message.created_at, Message.id)
             )
             return {
@@ -337,10 +368,18 @@ class ChatRuntime:
                 "search_id": thread.search_id,
                 "title": thread.title,
                 "created_at": thread.created_at,
+                "search_title": search.title,
+                "search_created_at": search.created_at,
                 "state": thread.state,
                 "messages": [
-                    {"id": m.id, "role": m.role, "text": m.text, "created_at": m.created_at}
-                    for m in messages
+                    {
+                        "id": m.id,
+                        "role": m.role,
+                        "text": m.text,
+                        "created_at": m.created_at,
+                        **({"profile_written": written} if m.role == "assistant" else {}),
+                    }
+                    for m, written in messages
                 ],
                 "active_run_id": db.scalar(
                     select(Run.id).where(Run.thread_id == thread_id, Run.status == "RUNNING")
@@ -450,6 +489,18 @@ class ChatRuntime:
         answer = Message(id=uid(), thread_id=thread.id, run_id=run.id, role="assistant")
         if status == "COMPLETED":
             try:
+                if isinstance(reply, GeminiReply):
+                    provider_reply, reply = reply, None
+                    segments = message_segments(source.text)
+                    reply = provider_reply.envelope(segments)
+                    resolved = resolved_pending_fields(profile, state)
+                    if resolved.intersection(reply.question_fields):
+                        # The transcript still contains the old question. Keep the answer
+                        # and discard questions resolved in the profile at finalization.
+                        questions = [q for q in provider_reply.questions if q.field not in resolved]
+                        reply = provider_reply.model_copy(update={"questions": questions}).envelope(
+                            segments
+                        )
                 if reply is None:
                     raise ValueError("missing or invalid structured reply")
                 if reply.claims_profile_write:
@@ -567,7 +618,7 @@ class ChatRuntime:
                         update={
                             "reply_text": "Có mục chưa cập nhật được trong hồ sơ.",
                             "questions": [],
-                            "question_fields": [],
+                            **({} if isinstance(reply, GeminiReply) else {"question_fields": []}),
                             "claims_profile_write": False,
                         }
                     )

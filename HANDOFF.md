@@ -8,12 +8,12 @@
 | Bộ hướng dẫn | v1.0, dành cho giai đoạn trước build |
 | Feature | F01 — Preference Elicitation & Management |
 | Baseline sản phẩm | [docs/f01-plan.md](docs/f01-plan.md), phiên bản 1.1 |
-| Trạng thái implementation | Bản local fixture chạy qua Docker Compose, còn gate live |
-| Repo đích / branch / commit | hoanganhb680-arch/HomeMatch, nhánh `feat/f01-local`. Xem commit bằng `git log -1` |
+| Trạng thái implementation | Aqua Calm chạy live tại 13032. Đã kiểm tra chat, sửa tiêu chí và tra lại ngân sách bằng Gemini. Còn gate thiết bị thật và ca câu hỏi chờ riêng ở §3 |
+| Repo đích / branch | hoanganhb680-arch/HomeMatch, bản Aqua Calm từ nhánh `codex/f01-aqua-calm` |
 | Stack/auth/database | FastAPI, PostgreSQL 17, cookie session local, MCP SDK Python 2.3, LangGraph, Next.js 16 |
 | Build / unit / integration | Build Compose và frontend, test backend với PostgreSQL thật và Playwright đã chạy |
 | Benchmark / eval | Đã đo fixture và chạy bộ eval F01. Gemini và Graphiti local đã chạy smoke live. Chưa nghiệm thu OpenAI hoặc Zep Cloud |
-| Task kế tiếp | F01-B08 — chạy holdout Gemini theo lô nhỏ và kiểm tra các ca ngữ nghĩa còn thiếu |
+| Task kế tiếp | Chạy lại một ca Gemini sau bản sửa câu hỏi chờ |
 
 **Đã có**. Ứng dụng chạy ở http://localhost:3030, với tài khoản fixture An và Bình. Migration 0002, API và web đã healthy. Port 3030 được chọn vì 3000 đang dùng bởi một dịch vụ khác. Scope triển khai local dùng dữ liệu tổng hợp.
 
@@ -49,6 +49,25 @@ Backend với PostgreSQL kiểm thử đạt 96 test không live. Ruff kiểm tr
 
 Suite backend với PostgreSQL đạt 96 test. Ca FalkorDB không dùng Gemini chạy riêng với `HOMEMATCH_TEST_FALKORDB=1` và đạt. Ruff kiểm tra và format đạt.
 
+### Chat và hồ sơ sau nghiên cứu UI — 08/12/2026
+
+[Báo cáo nghiên cứu và kiểm thử](reports/f01-ui-research.md) ghi 12 nguồn, lỗi trước sửa và đối chiếu live. Bản Aqua Calm gồm giao diện, lịch sử hội thoại, hướng dẫn cho model và kiểm thử đi kèm. Preview giữ database demo riêng tại http://localhost:13032. Chạy React/Next production build, 14 Playwright trên fixture độc lập, 105 backend offline trên PostgreSQL và các lượt trình duyệt Gemini. §3 giữ ca độc lập còn thiếu.
+
+### Aqua Calm — 08/12/2026
+
+- Bản xem thử tại [localhost:13032](http://localhost:13032). Dùng An hoặc Bình với mật khẩu local trong README. Preview chạy bằng image `homematch-aqua-web` và `homematch-aqua-api`, container có hậu tố `-preview`, database tổng hợp `homematch_aqua_demo`. Dịch vụ hiện có ở cổng 3030 vẫn trả HTTP 200. Nếu cần giải phóng RAM của preview, dùng `docker stop homematch-aqua-web-preview homematch-aqua-api-preview`.
+- Giao diện gồm điều hướng theo lần tìm, lịch sử chat và bản nháp riêng theo thread, editor theo trường, tóm tắt nhu cầu, mặc định lâu dài, lịch sử với bản xem trước khôi phục và quản lý bộ nhớ. Bản sao giao diện trước và sau có 14 cặp ảnh, thêm ảnh editor mobile. Tài khoản, nội dung và trạng thái memory trong ảnh dùng fixture.
+- `npm run typecheck` và `npm run build` trong web đều đạt. `HOMEMATCH_TEST_URL=http://localhost:13032` với `npm run test:e2e` chạy 12 ca Playwright, đạt 12. Chromium đã kiểm tra reflow tại 1440, 1280, 768, 390, 360 và 320 CSS px. Chưa kiểm tra bàn phím ảo trên Safari iOS hoặc Chrome Android bằng thiết bị thật.
+- `python -m pytest -p no:cacheprovider -q -m 'not live' /src/tests` chạy trong image backend với PostgreSQL `homematch_test` và FalkorDB local. 105 ca đạt, một ca live loại khỏi lệnh, một cảnh báo deprecation từ Graphiti. Ruff và `git diff --check` đạt.
+- Một request Gemini 3.1 Flash-Lite trên DB riêng đã nhận đúng version và khu vực mới, với 0 tool và 0 retry. Payload trả về có câu trả lời đúng và một câu hỏi cho field đã được form xử lý, khiến finalizer cũ dùng fallback. Sau khi sửa, phát lại chính payload này qua mock transport đã đạt cả hai ca lưu form trước và trong lúc model đang xử lý. Chưa gọi Gemini lại sau bản sửa để giữ giới hạn một request. Memory Graphiti/Zep live chưa chạy lại trong lần redesign này.
+
+### Aqua Calm — nhập chat và điều hướng thu gọn
+
+- Có thể nhập và gửi từ lần mở đầu tiên. Tin nhắn đầu tạo lần tìm và chat rồi gửi nội dung đã nhập. Các lượt đang gửi, chờ kiểm tra hoặc gửi lại được quản lý theo từng thread. Khung chat dùng ô nhập tự do. Thanh trái desktop rộng 64 CSS px và danh sách lần tìm mở trong drawer.
+- TypeScript, Docker build web, `git diff --check` và 14/14 Playwright với fixture tại cổng 13033 đều đạt. Hai ca hồi quy thất bại trước khi sửa và đạt sau khi sửa. Container kiểm thử tạm đã dừng.
+- Cổng 13032 hiện dùng Gemini 3.1 Flash-Lite trên database preview đã có. Kiểm thử nhập một câu hỏi tự do từ UI trả lời ở trạng thái `COMPLETED` với một request, 0 tool và 0 fallback. Memory preview vẫn offline. Cổng 3030 trả HTTP 200.
+- Ảnh mới `HomeMatch-Chat-Compact.png` và `HomeMatch-Chat-Compact-Mobile.png` được chụp từ bản preview live với dữ liệu tổng hợp.
+
 ### 1.1. Cách đặt bộ tài liệu vào repository
 
 | File trong gói | Đích |
@@ -72,13 +91,13 @@ Ba file Markdown không tự cài hook, MCP server hoặc runtime harness. AGENT
 | Khởi động với Graphiti local | Root | docker compose -f compose.yaml -f compose.graphiti.yaml up -d --build --wait | Cần khóa Gemini dành riêng cho memory trong .env |
 | Migration | Root | docker compose exec -T api alembic current; docker compose exec -T api alembic check | 0002, schema đồng bộ |
 | Backend unit, contract, PostgreSQL | backend | python -m pytest -q với TEST_DATABASE_URL theo README | PASS |
-| Frontend typecheck và E2E | web | npm run typecheck; npm run test:e2e | PASS, 4 ca Playwright |
+| Frontend typecheck và E2E | web | npm run typecheck; npm run test:e2e | PASS, 14 ca Playwright trên bản Aqua Calm |
 | Agent eval tiếng Việt | Root | python tools/f01_evaluate.py --split all | Chạy fixture; xem báo cáo để biết ca sai và gate live |
 | Benchmark fixture | Root | python tools/f01_benchmark.py --path optimized hoặc baseline | 120 lượt mỗi cấu hình |
 
-## 3. Task ưu tiên — F01-B08 holdout Gemini
+## 3. Task ưu tiên — Smoke Gemini sau bản sửa câu hỏi chờ
 
-Chạy holdout Gemini theo lô nhỏ trong quota với dữ liệu tổng hợp, bắt đầu từ các ca lưu dài hạn, câu phủ định/trích dẫn và tiêu chí chưa có schema. Đối chiếu receipt, trạng thái, số call và lỗi với gate.
+Trên cơ sở dữ liệu thử riêng, mở một thread đã hỏi khu vực, lưu khu vực bằng form rồi gửi một câu hỏi về khu vực đang dùng. Dùng một request Gemini và kiểm tra SSE trả khu vực đã lưu, không tạo câu hỏi chờ mới cho khu vực và không ghi thêm nhu cầu.
 
 ## 4. Thứ tự triển khai và gate
 

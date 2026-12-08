@@ -15,10 +15,18 @@ Kết quả nghiệp vụ gồm `status`, `operation_id`, `versions`, `committed
 | Phiên local | `POST /v1/auth/login`, `POST /v1/auth/logout`, `GET /v1/auth/session` |
 | Hội thoại | `GET/POST /v1/conversations`, `GET /v1/conversations/{id}` |
 | Run | `POST /v1/conversations/{id}/messages:stream`, `GET /v1/conversations/{id}/runs/by-request/{request_id}`, `GET /v1/runs/{id}`, `POST /v1/runs/{id}:cancel` |
-| Hồ sơ | `GET/PATCH /v1/preferences`, `GET /v1/preferences/catalog`, `GET /v1/preferences/revisions`, `POST /v1/preferences:restore` |
+| Hồ sơ | `GET/PATCH /v1/preferences`, `GET /v1/preferences/catalog`, `GET /v1/preferences/revisions`, `GET /v1/preferences/revisions/{revision_id}/restore-preview`, `POST /v1/preferences:restore` |
 | Memory | `GET/PATCH /v1/privacy`, `DELETE /v1/memory/long-term`, `GET /v1/memory/deletion-status` |
 
-Tạo thread có thể nhận `search_id` đang thuộc tài khoản. Khi bỏ trống, API tạo đợt tìm mới. POST chat nhận `request_id` UUID cùng `content`. Cùng request ID và nội dung trả lại luồng event của run cũ. Thay nội dung dưới cùng ID trả 409. Trước khi gửi lại sau gián đoạn, UI tra run theo request ID.
+Cookie xác thực phiên. Web gửi thêm `X-HomeMatch-Account` theo dashboard đang mở. Nếu phiên hiện tại thuộc tài khoản khác, API trả `409 AUTH_SESSION_CHANGED` trước khi xử lý yêu cầu. Client khác có thể bỏ header này. Web lấy lại phiên khi gặp lỗi này hoặc `401`.
+
+Khi đọc chi tiết hội thoại, mỗi tin của assistant có thêm `profile_written`. Giá trị bằng `true` khi cùng run và cùng tài khoản có receipt `SUCCESS` đã commit. Lượt chỉ đọc và lượt chỉ có `NO_CHANGE` trả `false`. Tin của người dùng bỏ trường này. UI đọc lại trạng thái từ lịch sử sau reload.
+
+Tạo thread có thể nhận `search_id` đang thuộc tài khoản. Khi bỏ trống, API tạo đợt tìm mới với tên `search_title` nếu có, mặc định dùng `title`. Phản hồi tạo, danh sách và chi tiết đều trả `search_title` và `search_created_at` cùng các trường thread hiện có.
+
+`GET /v1/preferences/revisions/{revision_id}/restore-preview?search_id=…` trả `scope`, hai `versions`, `changes` trong phạm vi khôi phục và `effective_changes` trong lần tìm đã cấp quyền. Cả hai bộ diff có `old` và `new`, kể cả ghi chú. Bản xem trước chỉ đọc. POST restore dùng hai version từ bản xem trước; khi phiên bản đổi, người dùng xem lại trước khi xác nhận.
+
+POST chat nhận `request_id` UUID cùng `content`. Cùng request ID và nội dung trả lại luồng event của run cũ. Thay nội dung dưới cùng ID trả 409. Trước khi gửi lại sau gián đoạn, UI tra run theo request ID.
 
 ## MCP và SSE
 

@@ -13,14 +13,19 @@ export type Profile = {
   scope: ViewScope; versions: Versions;
   profile: { items: Record<string, Item>; unresolved_notes: { text: string; status: string }[] };
 };
-export type Change = { scope: Scope; field: string; old: Item | null; new: Item | null };
+export type Note = { text: string; status: string };
+export type Change = { scope: Scope; field: string; old: Item | Note[] | null; new: Item | Note[] | null };
+export type RestorePreview = { scope: Scope; versions: Versions; changes: Change[]; effective_changes: Change[] };
 export type Receipt = {
   status: string; operation_id: string; versions: Versions | null; committed_changes: Change[];
   snapshot: Profile | null; detail?: string;
 };
 export type Revision = { id: string; scope: Scope; version: number; changes: Change[]; timestamp: number };
-export type Conversation = { id: string; search_id: string; title: string; created_at: number };
-export type Message = { id: string; role: "user" | "assistant"; text: string; created_at: number };
+export type Conversation = {
+  id: string; search_id: string; title: string; created_at: number;
+  search_title: string; search_created_at: number;
+};
+export type Message = { id: string; role: "user" | "assistant"; text: string; created_at: number; profile_written?: boolean };
 export type Thread = Conversation & { messages: Message[]; active_run_id: string | null };
 export type Run = {
   id: string; run_id: string; request_id: string; status: string;
@@ -29,7 +34,10 @@ export type Run = {
 export type Privacy = {
   memory_enabled: boolean; provider: "zep" | "graphiti" | "offline"; deletion: { status: string };
 };
-export type ChatEvent = { type: string; run_id: string; text?: string; receipt?: Receipt; result?: Run["result"] };
+export type ChatEvent = {
+  type: string; run_id: string; event_id: string; sequence: number; timestamp: number;
+  text?: string; receipt?: Receipt; result?: Run["result"];
+};
 
 export class ApiError extends Error {
   constructor(public httpStatus: number, public payload: { status?: string; detail?: string; snapshot?: Profile }) {
@@ -37,18 +45,30 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+export const sessionChangedEvent = "homematch-session-changed";
+
+async function apiFailure(response: Response, notify = true): Promise<ApiError> {
+  const payload = await response.json().catch(() => ({}));
+  if (notify && (payload.status === "AUTH_SESSION_CHANGED" || response.status === 401)) {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(sessionChangedEvent));
+  }
+  return new ApiError(response.status, payload);
+}
+
+export async function api<T>(path: string, init?: RequestInit & { expectedAccount?: string }): Promise<T> {
+  const { expectedAccount, ...options } = init ?? {};
+  const headers = new Headers(options.headers);
+  headers.set("Content-Type", "application/json");
+  if (expectedAccount) headers.set("X-HomeMatch-Account", expectedAccount);
   const response = await fetch("/api/v1" + path, {
-    ...init, cache: "no-store",
-    headers: { "Content-Type": "application/json", ...init?.headers },
+    ...options, cache: "no-store", headers,
   });
-  const data = await response.json();
-  if (!response.ok) throw new ApiError(response.status, data);
-  return data;
+  if (!response.ok) throw await apiFailure(response, !!expectedAccount);
+  return response.json();
 }
 
 export async function consumeEvents(response: Response, onEvent: (event: ChatEvent) => void) {
-  if (!response.ok) throw new ApiError(response.status, await response.json());
+  if (!response.ok) throw await apiFailure(response);
   if (!response.body) throw new Error("Luồng phản hồi đã đóng.");
   const decoder = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let pending = "";

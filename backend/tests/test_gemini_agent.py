@@ -1,5 +1,6 @@
 import json
 from dataclasses import replace
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -7,6 +8,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from test_chat import turn
 
 from app.chat_model import LiveAgent
+from app.domain import Mutation
 from app.gemini_wire import GeminiReply, message_segments
 from app.settings import Settings
 
@@ -196,3 +198,101 @@ def test_gemini_keeps_the_structured_question_for_server_validation():
     envelope = reply.envelope(["Bây giờ mình muốn bắt đầu tìm nhà."])
     assert envelope.reply_text == "Mình hiểu rồi. Bạn muốn thuê ở khu nào?"
     assert envelope.question_fields == ["location.area"]
+
+
+@pytest.mark.parametrize("during_call", [False, True])
+async def test_native_gemini_drops_a_question_resolved_by_the_form(runtime, during_call):
+    await turn(runtime, "Xin chào")
+    previous = (await runtime.conversation("alice", "thread"))["state"]
+    assert previous["pending_questions"][0]["field"] == "location.area"
+
+    def save_form():
+        saved = runtime.preferences.update(
+            "alice",
+            "search",
+            Mutation.model_validate(
+                {
+                    "scope": "CURRENT_SEARCH",
+                    "operation_id": str(uuid4()),
+                    "expected_versions": {"persistent": 0, "current_search": 0},
+                    "operations": [
+                        {"op": "SET", "field": "location.area", "value": "Phường Hoa Giấy"},
+                        {"op": "SET", "field": "budget.max", "value": 6_200_000},
+                    ],
+                }
+            ),
+        )
+        assert saved.status == "SUCCESS"
+
+    if not during_call:
+        save_form()
+    expected = "Khu vực bạn đang chọn trong hồ sơ là Phường Hoa Giấy."
+    contexts = []
+
+    async def respond(request):
+        prefix = "Dữ liệu tham khảo của hệ thống: "
+        for content in json.loads(request.content)["contents"]:
+            for part in content["parts"]:
+                text = part.get("text", "")
+                if text.startswith(prefix):
+                    contexts.append(json.loads(text.removeprefix(prefix)))
+        if during_call:
+            save_form()
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {
+                        "content": {
+                            "role": "model",
+                            "parts": [
+                                {
+                                    "functionCall": {
+                                        "name": "GeminiReply",
+                                        "args": {
+                                            "reply_text": expected,
+                                            "questions": [
+                                                {
+                                                    "kind": "CLARIFY",
+                                                    "field": "location.area",
+                                                    "text": expected
+                                                    + " Bạn có muốn tiếp tục tìm nhà ở khu vực này không?",
+                                                }
+                                            ],
+                                        },
+                                    }
+                                }
+                            ],
+                        },
+                        "finishReason": "STOP",
+                    }
+                ]
+            },
+        )
+
+    async with httpx.MockTransport(respond) as transport:
+        runtime.model = LiveAgent(
+            replace(Settings(), model_provider="gemini"),
+            InMemorySaver(),
+            api_key="test-only",
+            gemini_transport=transport,
+        )
+        run, events = await turn(
+            runtime,
+            "Bạn xem giúp khu vực mình đang chọn trong hồ sơ hiện tại. Nói lại tên khu vực giúp mình nhé.",
+        )
+
+    assert run["result"]["text"] == expected
+    assert run["status"] == "COMPLETED" and not run["counters"]["fallback"]
+    assert run["counters"]["model_http_attempts"] == 1
+    assert run["result"]["receipts"] == []
+    assert run["result"]["versions"]["current_search"] == 1
+    assert all("?" not in event.get("text", "") for event in events)
+    assert len(contexts) == 1
+    context = contexts[0]
+    assert ("location.area" in context["eligible_fields"]) == during_call
+    assert bool(context["state"]["pending_questions"]) == during_call
+    if not during_call:
+        assert context["effective_profile"]["items"]["location.area"]["value"] == "Phường Hoa Giấy"
+    state = (await runtime.conversation("alice", "thread"))["state"]
+    assert state["pending_questions"] == [] and state["mode"] == "ACTIVE"
