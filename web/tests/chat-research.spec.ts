@@ -81,3 +81,48 @@ test("reopened chat shows gaps per listing and keeps uncertain rent outside its 
   await expect(report.locator("details")).toContainText("Mới có giá trên thẻ tin");
   await expect(report.locator("details")).toContainText("Thú cưng · Chó (bắt buộc) — chưa xác minh");
 });
+
+
+for (const following of [true, false]) test(`search result respects chat scroll (following=${following})`, async ({page}) => {
+  await page.goto("/");
+  await page.getByLabel("Mật khẩu", {exact: true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
+  await page.getByRole("button", {name: "Đăng nhập", exact: true}).click();
+  const created = page.waitForResponse(r => r.url().endsWith("/api/v1/conversations") && r.request().method() === "POST");
+  await page.getByRole("button", {name: "Chat mới", exact: true}).click();
+  const {id} = await (await created).json();
+  let finished = false;
+  await page.route("**/api/v1/conversations/" + id, async route => {
+    const response = await route.fetch();
+    const thread = await response.json();
+    const leads = Array.from({length: 5}, (_, index) => ({
+      url: "https://example.org/room/" + index, source: "Nguồn thử", title: "Phòng " + index,
+      detail_price_quote: "3 triệu/tháng",
+      criteria_gaps: [{field: "floor_area.min", label: "Diện tích tối thiểu", value: 22, strength: "HARD", status: "UNKNOWN"}],
+    }));
+    thread.messages = Array.from({length: 24}, (_, index) => ({
+      id: "message-" + index, role: "assistant", text: "Nội dung cuộc trò chuyện " + index, created_at: index,
+    }));
+    thread.messages.at(-1).research = finished ? {status: "COMPLETED", area: "Long Biên", leads} : {status: "READING"};
+    await route.fulfill({json: thread});
+  });
+  await page.reload();
+  const feed = page.getByRole("region", {name: "Tin nhắn"});
+  await expect(feed.getByText(/Đang tìm và đọc tin thuê/)).toBeVisible();
+  const distanceFromEnd = () => feed.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop);
+  await expect.poll(distanceFromEnd).toBeLessThan(64);
+  if (!following) {
+    await feed.evaluate(element => { element.scrollTop = 0; });
+    await expect.poll(() => page.evaluate(threadId => JSON.parse(
+      sessionStorage.getItem("homematch-chat-scroll:an/" + threadId) ?? "null",
+    )?.following, id)).toBe(false);
+  }
+  finished = true;
+  await expect(feed.getByRole("link", {name: "Phòng 4", exact: true})).toBeAttached();
+  const update = page.getByRole("button", {name: "Kết quả tìm đã cập nhật"});
+  if (!following) {
+    expect(await feed.evaluate(element => element.scrollTop)).toBeLessThan(64);
+    await update.click();
+  }
+  await expect.poll(distanceFromEnd).toBeLessThan(64);
+  await expect(update).toHaveCount(0);
+});

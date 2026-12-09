@@ -149,9 +149,9 @@ test("mobile sheet keeps editing inside one dialog and restores focus", async ({
       const sheet = page.getByRole("dialog", { name: "Nhu cầu", exact: true });
       await expect(sheet.getByText("4.000.000 đ/tháng", { exact: true })).toBeVisible();
       const row = sheet.getByRole("button", { name: /Ngân sách tối đa.*Sửa/ });
-      const inset = await row.evaluate(element =>
-        element.getBoundingClientRect().left - element.closest("dialog")!.getBoundingClientRect().left);
-      expect(inset).toBeGreaterThanOrEqual(12);
+      await expect.poll(() => row.evaluate(element => Math.round(
+        element.getBoundingClientRect().left - element.closest("dialog")!.getBoundingClientRect().left,
+      ))).toBeGreaterThanOrEqual(12);
       await sheet.getByRole("button", { name: /Ngân sách tối đa.*Sửa/ }).click();
       await expect(sheet.getByLabel("Giá trị", { exact: true })).toBeVisible();
       await expect(page.locator("dialog:modal")).toHaveCount(1);
@@ -305,3 +305,27 @@ test("desktop can search and collapse either panel while keeping the chat draft"
   await expect(searchPanel).toBeVisible();
   await expect(profile).toBeVisible();
 });
+
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`mobile drawer restores keyboard focus with ${reducedMotion} motion`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion });
+    await login(page);
+    const trigger = page.getByRole("button", {name: "Cuộc trò chuyện", exact: true});
+    await trigger.focus();
+    await page.keyboard.press("Enter");
+    const drawer = page.getByRole("dialog", {name: "Cuộc trò chuyện", exact: true});
+    await expect(drawer).toBeVisible();
+    expect(await drawer.evaluate(element => element.matches(":modal"))).toBe(true);
+    const duration = await drawer.evaluate(element =>
+      Math.max(...getComputedStyle(element).transitionDuration.split(",").map(parseFloat)),
+    );
+    if (reducedMotion === "reduce") expect(duration).toBeLessThan(.01);
+    else expect(duration).toBeGreaterThanOrEqual(.18);
+    await page.keyboard.press("Escape");
+    await expect(trigger).toBeFocused();
+    await expect(drawer).toBeHidden();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+}

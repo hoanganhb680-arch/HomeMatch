@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { candidateLabels, rentLabel, type Candidate, type PreviewRun } from "./research-preview-data";
+import { candidateLabels, previewStepCount, rentLabel, type Candidate, type PreviewRun } from "./research-preview-data";
 
 const ResearchMap = dynamic(() => import("./research-map"), {
   ssr: false,
@@ -72,7 +72,11 @@ export function ResearchReport({ run, selectedId, onStop, onOpenMap, onShowOnMap
         </div>
       </div>
     </div>
-    {run.status !== "running" && <>
+    {run.status === "running" && <div className="research-progress">
+      <progress aria-label="Tiến độ mô phỏng tìm phòng" value={run.cursor} max={previewStepCount} />
+      <span aria-hidden="true">{run.cursor}/{previewStepCount}</span>
+    </div>}
+    {run.status !== "running" && <div className="result-reveal">
       {matches.length > 0 && <section className="research-results">
         <div className="research-results-heading"><h3>{run.status === "done" ? "Nhà phù hợp" : "Đã đối chiếu khớp"}</h3><span>{matches.length}</span></div>
         {cards(matches)}
@@ -84,7 +88,7 @@ export function ResearchReport({ run, selectedId, onStop, onOpenMap, onShowOnMap
       {!matches.length && !uncertain.length && <p className="research-empty">
         {run.status === "stopped" ? "Chưa có tin đã đối chiếu tại thời điểm dừng." : "Chưa thấy tin phù hợp trong phạm vi đã thử."}
       </p>}
-    </>}
+    </div>}
   </section>;
 }
 
@@ -101,6 +105,7 @@ export function ResearchMapPanel({ run, selectedId, focusRequest, onSelect, onSh
       <span>{mapCandidates.length} điểm</span>
     </header>
     <ResearchMap candidates={run.candidates} selectedId={selectedId} focusRequest={focusRequest} onSelect={onSelect} />
+    <p className="research-map-note">Bản đồ cục bộ khu vực trung tâm Hà Nội.</p>
     <ul className="research-map-legend" aria-label="Chú giải bản đồ">
       <li data-status="checking">{count("checking")} đang xét</li>
       <li data-status="match">{count("match")} khớp</li>
@@ -120,7 +125,8 @@ export function ResearchMapPanel({ run, selectedId, focusRequest, onSelect, onSh
     <details className="research-activity" open={run.status === "running" ? true : undefined}>
       <summary>Tiến độ tìm kiếm <span>{run.activity.length} mốc</span></summary>
       <ol>
-        {run.activity.map((step, index) => <li key={index}>
+        {run.activity.map((step, index) => <li key={index}
+          aria-current={index === run.activity.length - 1 && run.status === "running" ? "step" : undefined}>
           <strong>{step.label}</strong>
           <span>{step.place}</span>
         </li>)}

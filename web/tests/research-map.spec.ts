@@ -1,7 +1,14 @@
 import { expect, test } from "@playwright/test";
 
 test("shows progressive map pins and links the assessed shortlist to chat", async ({ page }) => {
-  await page.route("https://tile.openstreetmap.org/**", route => route.abort());
+  const externalRequests: string[] = [];
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== new URL(page.url()).origin && !["localhost", "127.0.0.1"].includes(url.hostname)) {
+      externalRequests.push(url.hostname);
+      await route.abort();
+    } else await route.continue();
+  });
   await page.goto("/");
   await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
@@ -29,9 +36,19 @@ test("shows progressive map pins and links the assessed shortlist to chat", asyn
   await expect(map.getByText("Dữ liệu mô phỏng", { exact: true })).toBeVisible();
   await expect(map.getByRole("button", { name: "Ghim Phòng khép kín Yên Hòa", exact: true })).toBeVisible();
   await expect(report.getByRole("heading", { name: "Nhà phù hợp", exact: true })).toHaveCount(0);
-  await expect(map.getByText("Nền bản đồ chưa tải được.", { exact: true })).toBeVisible();
+  const progress = report.getByRole("progressbar", { name: "Tiến độ mô phỏng tìm phòng" });
+  await expect(progress).toBeVisible();
+  expect(await progress.evaluate((element: HTMLProgressElement) => element.value < element.max)).toBe(true);
+  const basemap = map.getByRole("group", { name: "Bản đồ Hà Nội" });
+  await expect(basemap.locator("path.hanoi-road-primary")).not.toHaveCount(0);
+  await expect(basemap.locator("path.hanoi-water").first()).toBeVisible();
+  await expect(basemap.getByRole("link", { name: "OpenStreetMap" })).toBeVisible();
+  expect(externalRequests).toEqual([]);
+  await basemap.getByRole("button", { name: "Phóng to" }).click();
+  await map.getByRole("button", { name: "Toàn cảnh", exact: true }).click();
   await expect(report.getByRole("heading", { name: "Nhà phù hợp", exact: true })).toBeVisible({ timeout: 12000 });
   await expect(report.getByRole("heading", { name: "Cần xác minh", exact: true })).toBeVisible();
+  await expect(progress).toHaveCount(0);
   await expect(report.getByRole("article", { name: "Phòng gần công viên Nghĩa Đô" })
     .getByText("3.800.000 ₫/người/tháng", { exact: true })).toBeVisible();
   await expect(report.getByText("Nhà riêng Ngã Tư Sở", { exact: true })).toHaveCount(0);
@@ -56,7 +73,6 @@ test("shows progressive map pins and links the assessed shortlist to chat", asyn
 });
 
 test("stops the preview without claiming a finished shortlist or writing a message", async ({ page }) => {
-  await page.route("https://tile.openstreetmap.org/**", route => route.abort());
   await page.goto("/");
   await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();

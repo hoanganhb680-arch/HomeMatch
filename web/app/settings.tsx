@@ -4,6 +4,8 @@ import { AquaDialog } from "./aqua-dialog";
 import { ApiError, api, type Change, type Field, type Privacy, type Receipt, type RestorePreview, type Revision, type Versions } from "./contracts";
 import { formatValue } from "./profile";
 
+const deletingStates = ["WAITING", "SUBMITTING", "DELETING"];
+
 const deletionLabels: Record<string, string> = {
   NOT_REQUESTED: "Chưa có yêu cầu xóa", WAITING: "Đang chờ các lượt gửi hoàn tất",
   SUBMITTING: "Đang gửi yêu cầu xóa", DELETING: "Đang xử lý yêu cầu xóa",
@@ -18,7 +20,7 @@ export function MemorySettings({ account }: { account: string }) {
   const changing = useRef(false);
   const privacy = useQuery({
     queryKey: ["privacy", account], queryFn: () => api<Privacy>("/privacy", { expectedAccount: account }),
-    refetchInterval: query => ["WAITING", "SUBMITTING", "DELETING"].includes(query.state.data?.deletion.status ?? "") ? 1500 : false,
+    refetchInterval: query => deletingStates.includes(query.state.data?.deletion.status ?? "") ? 1500 : false,
   });
   const settings = privacy.data;
 
@@ -55,17 +57,18 @@ export function MemorySettings({ account }: { account: string }) {
           offline: "Ứng dụng đang ở chế độ offline. Dữ liệu hội thoại không được gửi tới dịch vụ bộ nhớ.",
         }[settings.provider]}</p>
         <label className="check">
-          <input type="checkbox" checked={settings.memory_enabled}
+          <input type="checkbox" role="switch" className="memory-switch" checked={settings.memory_enabled}
             disabled={busy || !["NOT_REQUESTED", "COMPLETED"].includes(settings.deletion.status)}
             onChange={event => void change(event.target.checked)} />
           Bật bộ nhớ dài hạn
         </label>
+        {busy && !confirmDelete && <p className="work-status" role="status">Đang cập nhật cài đặt…</p>}
       </>}
     </section>
     {settings && <section className="settings-card">
       <h2>{settings.provider === "graphiti" ? "Xóa bộ nhớ trên máy này" : "Xóa dữ liệu bộ nhớ"}</h2>
       <p>Xóa bộ nhớ cũng tắt tính năng này. Hồ sơ nhu cầu và lịch sử trò chuyện vẫn được giữ trong HomeMatch.</p>
-      <p role="status">{deletionLabels[settings.deletion.status] ?? "Chưa xác định được trạng thái xóa."}</p>
+      <p role="status" className={deletingStates.includes(settings.deletion.status) ? "work-status" : undefined}>{deletionLabels[settings.deletion.status] ?? "Chưa xác định được trạng thái xóa."}</p>
       <button className="button danger"
         disabled={busy || !["NOT_REQUESTED", "COMPLETED", "FAILED"].includes(settings.deletion.status)}
         onClick={() => { setProblem(""); setConfirmDelete(true); }}>Xóa bộ nhớ dài hạn</button>

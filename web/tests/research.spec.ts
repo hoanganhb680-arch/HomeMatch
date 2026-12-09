@@ -34,7 +34,7 @@ for (const strength of ["HARD", "SOFT"] as const) test(`retry uses the fresh pro
           {field: "living_rules.pets", label: "Thú cưng", value: ["CAT"], strength: "SOFT", status: "UNKNOWN"},
         ] : [],
       }));
-      await route.fulfill({ json: {versions, sources: [], leads, uncertain: [], unverified_conditions: ["Có ban công hoặc sân chung"], min_floor_area_m2: 21, max_rent_vnd: expectedCeiling} });
+      await route.fulfill({ json: {versions, sources: [{name: "test", status: "OK", read: 2}], leads, uncertain: [], unverified_conditions: ["Có ban công hoặc sân chung"], min_floor_area_m2: 21, max_rent_vnd: expectedCeiling} });
     }
   });
   await page.getByRole("button", { name: "Đối chiếu tin thuê", exact: true }).click();
@@ -152,4 +152,44 @@ test("compares a pasted Hanoi listing in the current chat and keeps a starting p
   expect(await sheet.evaluate(element => element.scrollWidth - element.clientWidth)).toBe(0);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
+});
+
+
+test("distinguishes unavailable sources, partial coverage and no matching ads", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
+  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await page.getByRole("button", { name: "Chat mới", exact: true }).click();
+  await page.getByRole("button", { name: "Đối chiếu tin thuê", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Đối chiếu tin thuê" });
+  const search = panel.getByRole("button", { name: "Tìm tin thật" });
+  let attempt = 0;
+  await page.route("**/research/hanoi?*", async route => {
+    attempt++;
+    const {expected_versions} = route.request().postDataJSON();
+    await route.fulfill({json: {
+      versions: expected_versions, sources: ["Một", "Hai"].map((name, index) => ({
+        name, status: attempt > index + 1 ? "OK" : "UNAVAILABLE", read: attempt > index + 1 ? 0 : null,
+      })),
+      leads: [],
+      uncertain: attempt === 3 ? [{
+        url: "https://example.org/unknown-price", title: "Phòng chỉ có giá trên thẻ", source: "Một",
+        price_quote: "3 triệu/tháng", evidence: "CARD_ONLY", criteria_gaps: [],
+      }] : [],
+      area: "Long Biên",
+    }});
+  });
+  const area = panel.getByLabel("Khu vực muốn thuê");
+  await area.fill("Long Biên");
+  await search.click();
+  await expect(panel.getByRole("alert")).toContainText("Các nguồn tin chưa phản hồi");
+  await expect(panel.getByText("Chưa thu được tin", {exact: false})).toHaveCount(0);
+  await expect(area).toHaveValue("Long Biên");
+  await search.click();
+  await expect(panel.getByText("Đã đọc được 1/2 nguồn.", {exact: false})).toBeVisible();
+  await expect(panel.getByText("Chưa thu được tin", {exact: false})).toBeVisible();
+  await search.click();
+  await expect(panel.getByRole("link", { name: "Phòng chỉ có giá trên thẻ" })).toBeVisible();
+  await expect(panel.getByText("Đã đọc được 1/2 nguồn.", {exact: false})).toHaveCount(0);
+  await expect(panel.getByText("Chưa thu được tin", {exact: false})).toHaveCount(0);
 });

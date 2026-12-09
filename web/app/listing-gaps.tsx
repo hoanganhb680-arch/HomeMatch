@@ -25,11 +25,11 @@ export function ListingGaps({ lead, minimum, conditions = [] }: {
   </>;
 }
 
-export function UncertainListings({ leads = [], conditions, minimum }: {
-  leads?: RentalLead[]; conditions?: string[]; minimum?: number | null;
+export function UncertainListings({ leads = [], conditions, minimum, expand = false }: {
+  leads?: RentalLead[]; conditions?: string[]; minimum?: number | null; expand?: boolean;
 }) {
   if (!leads.length) return null;
-  return <details><summary>Giá thẻ tin cần kiểm tra ({leads.length})</summary>
+  return <details open={expand || undefined}><summary>Giá thẻ tin cần kiểm tra ({leads.length})</summary>
     <p>Mô tả chưa chứng minh giá cố định của phòng. Các tin này nằm ngoài danh sách ưu tiên.</p>
     <ul>{leads.map(lead => <li key={lead.url}><a href={lead.url} target="_blank" rel="noreferrer">{lead.title}</a>
       <p>{lead.price_quote} · {lead.source} · {lead.evidence === "CARD_ONLY" ? "Mới có giá trên thẻ tin" : "Chưa đối chiếu được mức giá tháng"}</p>

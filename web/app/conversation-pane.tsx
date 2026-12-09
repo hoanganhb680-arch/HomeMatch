@@ -3,7 +3,8 @@ import { ListingGaps, UncertainListings } from "./listing-gaps";
 import type { Thread } from "./contracts";
 import type { useChat } from "./use-chat";
 
-type ScrollPosition = { top: number; following: boolean; lastMessage: string };
+type ScrollPosition = { top: number; following: boolean; lastMessage: string; lastResearch?: string };
+type ChatUpdate = "message" | "research";
 
 export function ConversationPane({ account, threadId, thread, chat, hidden, loading, focusThread, creation, canCreate, problem,
   threadError, onRetryThread, onFirstMessage, onReview, research, researchUpdate }: {
@@ -13,14 +14,18 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
   research?: ReactNode; researchUpdate?: number;
 }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [newMessages, setNewMessages] = useState(false);
+  const [unreadUpdate, setUnreadUpdate] = useState<ChatUpdate | null>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const feed = useRef<HTMLElement>(null);
   const composing = useRef(false);
   const savedScroll = useRef<Record<string, ScrollPosition>>({});
-  const position = useRef({ thread: "", following: true, lastMessage: "" });
+  const position = useRef({ thread: "", following: true, lastMessage: "", lastResearch: "" });
   const messages = thread?.messages ?? [];
-  const lastMessage = messages.at(-1);
+  const lastMessageId = messages.at(-1)?.id ?? "";
+  const researchVersion = messages.flatMap(message => {
+    const status = message.research?.status;
+    return status && status !== "QUEUED" && status !== "READING" ? [message.id + "/" + status] : [];
+  }).join(",");
   const draft = drafts[threadId] ?? "";
   const ready = !creation && (threadId ? !!thread && !threadError : canCreate);
   const visibleNotice = chat.notice || problem;
@@ -33,7 +38,7 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
 
   function remember(area: HTMLElement) {
     const snapshot = { top: area.scrollTop, following: position.current.following,
-      lastMessage: position.current.lastMessage };
+      lastMessage: position.current.lastMessage, lastResearch: position.current.lastResearch };
     savedScroll.current[threadId] = snapshot;
     sessionStorage.setItem("homematch-chat-scroll:" + account + "/" + threadId, JSON.stringify(snapshot));
   }
@@ -51,17 +56,26 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
       }
       const following = remembered?.following ?? true;
       area.scrollTop = following ? area.scrollHeight : remembered.top;
-      position.current = { thread: threadId, following, lastMessage: lastMessage?.id ?? "" };
-      setNewMessages(!following && remembered.lastMessage !== position.current.lastMessage);
+      position.current = { thread: threadId, following, lastMessage: lastMessageId, lastResearch: researchVersion };
+      setUnreadUpdate(null);
+      if (!following) registerUpdate(remembered);
     } else if (position.current.following) {
       area.scrollTop = area.scrollHeight;
-      setNewMessages(false);
-    } else if (position.current.lastMessage !== (lastMessage?.id ?? "")) {
-      setNewMessages(true);
+      setUnreadUpdate(null);
+    } else {
+      registerUpdate(position.current);
     }
-    position.current.lastMessage = lastMessage?.id ?? "";
+    position.current.lastMessage = lastMessageId;
+    position.current.lastResearch = researchVersion;
+
+    function registerUpdate(previous: Pick<ScrollPosition, "lastMessage" | "lastResearch">) {
+      if (previous.lastMessage !== lastMessageId) setUnreadUpdate("message");
+      else if (previous.lastResearch !== undefined && previous.lastResearch !== researchVersion) {
+        setUnreadUpdate(update => update ?? "research");
+      }
+    }
     remember(area);
-  }, [account, threadId, hidden, loading, lastMessage?.id, chat.waiting, chat.text, visibleNotice, researchUpdate]);
+  }, [account, threadId, hidden, loading, lastMessageId, researchVersion, chat.waiting, chat.text, visibleNotice, researchUpdate]);
 
   function recordScroll() {
     const area = feed.current;
@@ -69,13 +83,13 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
     const distance = area.scrollHeight - area.scrollTop - area.clientHeight;
     position.current.following = distance < 64;
     remember(area);
-    if (position.current.following) setNewMessages(false);
+    if (position.current.following) setUnreadUpdate(null);
   }
 
   function autofollow() {
     position.current.following = true;
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
-    setNewMessages(false);
+    setUnreadUpdate(null);
   }
 
   function write(value: string) {
@@ -122,17 +136,20 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
               </div>}
           </article>)}
         </div>
-        {chat.currentDraft && lastMessage?.text !== chat.currentDraft.content && <article className="message user">
+        {chat.currentDraft && messages.at(-1)?.text !== chat.currentDraft.content && <article className="message user">
           <span className="message-by">Bạn</span><p>{chat.currentDraft.content}</p>
         </article>}
         {chat.waiting && <article className="message assistant">
-          <span className="message-by">HomeMatch</span><p>{chat.text || "Đang xử lý…"}</p>
+          <span className="message-by">HomeMatch</span><p className={chat.text ? undefined : "work-status"}>{chat.text || "Đang xử lý…"}</p>
         </article>}
         {research}
       </div>}
     </section>
-    {!hidden && newMessages && <div className="new-messages">
-      <button className="button secondary" onClick={autofollow}>Tin nhắn mới</button>
+    {!hidden && unreadUpdate && <div className="new-messages" role="status">
+      <button className="button secondary" onClick={() => {
+        autofollow();
+        feed.current?.focus({ preventScroll: true });
+      }}>{unreadUpdate === "message" ? "Tin nhắn mới" : "Kết quả tìm đã cập nhật"}</button>
     </div>}
     <form className="composer" onSubmit={send} hidden={hidden}>
       {chat.canReconnect && <div className="retry">
@@ -156,18 +173,24 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
 }
 
 function ChatListings({ report }: { report: import("./contracts").ChatResearch }) {
-  if (report.status === "QUEUED" || report.status === "READING") return <p role="status">Đang tìm và đọc tin thuê ở Hà Nội…</p>;
+  if (report.status === "QUEUED" || report.status === "READING") return <p role="status" className="work-status">
+    {report.status === "QUEUED" ? "Đang chờ tìm tin thuê…" : "Đang tìm và đọc tin thuê ở Hà Nội…"}
+  </p>;
   if (report.status === "STALE") return <p>Lượt tìm này dùng hồ sơ cũ. Bạn có thể nhắn để tìm theo nhu cầu mới.</p>;
-  if (report.status === "FAILED") return <p>Chưa đọc được nguồn tin cho lượt này. Bạn có thể nhắn để thử lại.</p>;
-  return <section aria-label="Kết quả tìm phòng">
+  if (report.status === "FAILED") return <p className="alert" role="status">Chưa đọc được nguồn tin cho lượt này. Bạn có thể nhắn để thử lại.</p>;
+  return <section className="chat-listings result-reveal" aria-label="Kết quả tìm phòng">
     <strong>{report.area || "Hà Nội"}{report.max_rent_vnd != null && " · đến " + report.max_rent_vnd.toLocaleString("vi-VN") + " ₫/tháng"}</strong>
     {report.leads?.length ? <><ol>{report.leads.map(lead => <li key={lead.url}>
       <a href={lead.url} target="_blank" rel="noreferrer">{lead.title}</a>
       <p>{lead.detail_price_quote} · {lead.source}{lead.street_address && " · " + lead.street_address}</p>
       <ListingGaps lead={lead} minimum={report.min_floor_area_m2} conditions={report.unverified_conditions} />
     </li>)}</ol><p>Đây là giá thuê theo tin. Tổng phí, các điều kiện khác và tình trạng còn phòng cần xác minh.</p></>
-      : <p>Chưa thấy tin có bằng chứng giá tháng phù hợp trong các nguồn đã đọc.</p>}
-    <UncertainListings leads={report.uncertain} minimum={report.min_floor_area_m2} conditions={report.unverified_conditions} />
+      : !report.uncertain?.length && <p>Chưa thấy tin có bằng chứng giá tháng phù hợp trong các nguồn đã đọc.</p>}
+    <UncertainListings leads={report.uncertain} minimum={report.min_floor_area_m2}
+      conditions={report.unverified_conditions} expand={!report.leads?.length} />
+    {report.sources?.some(source => source.status !== "OK") && <p className="subdued">
+      Một số nguồn chưa phản hồi. Danh sách dựa trên các nguồn đã đọc được.
+    </p>}
     <small>{report.sources?.map(s => s.name + (s.status === "OK" ? " · " + s.read + " thẻ tin" : " · chưa đọc được")).join(" / ")}</small>
   </section>;
 }

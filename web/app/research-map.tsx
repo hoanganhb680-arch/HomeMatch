@@ -1,10 +1,24 @@
 "use client";
 
 import * as L from "leaflet";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import type { Feature, Geometry } from "geojson";
+import basemap from "./hanoi-overview.json";
 import { candidateLabels, rentLabel, type Candidate } from "./research-preview-data";
 
 const hanoi: L.LatLngBoundsExpression = [[21.008, 105.774], [21.055, 105.835]];
+const [west, south, east, north] = basemap.bbox;
+const coverage: L.LatLngBoundsExpression = [[south, west], [north, east]];
+const mapStyle: Record<string, L.PathOptions> = {
+  water: {stroke: false, fillOpacity: 1, fillColor: "#b0d6e8", className: "hanoi-water"},
+  park: {stroke: false, fillOpacity: 1, fillColor: "#cfdfbd", className: "hanoi-park"},
+  river: {color: "#a9cfe2", weight: 3, className: "hanoi-river"},
+  tertiary: {color: "#fffefa", weight: 1.4, className: "hanoi-road-tertiary"},
+  secondary: {color: "#fffefa", weight: 2.2, className: "hanoi-road-secondary"},
+  primary: {color: "#e1b774", weight: 2.7, className: "hanoi-road-primary"},
+  trunk: {color: "#d7a670", weight: 3.1, className: "hanoi-road-trunk"},
+  motorway: {color: "#ca9a73", weight: 3.4, className: "hanoi-road-motorway"},
+};
 const pointStates = { checking: "•", match: "✓", verify: "?", excluded: "−" };
 const fitOptions = { padding: L.point(24, 24), maxZoom: 14, animate: false };
 
@@ -18,28 +32,40 @@ export default function ResearchMap({ candidates, selectedId, onSelect, focusReq
   const map = useRef<L.Map | null>(null);
   const markers = useRef(new Map<string, { marker: L.Marker; circle?: L.Circle }>());
   const callback = useRef(onSelect);
-  const [failedTiles, setFailedTiles] = useState(false);
   useEffect(() => { callback.current = onSelect; }, [onSelect]);
 
   useEffect(() => {
     if (!element.current) return;
     const instance = L.map(element.current, {
-      maxZoom: 19, minZoom: 10, scrollWheelZoom: false, zoomSnap: 0.5,
+      maxZoom: 16, minZoom: 11, maxBounds: coverage, maxBoundsViscosity: 1,
+      zoomControl: false, scrollWheelZoom: false, zoomSnap: 0.5,
+      zoomAnimation: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      fadeAnimation: false,
     }).fitBounds(hanoi, fitOptions);
     map.current = instance;
     instance.attributionControl.setPrefix(false);
-    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    L.control.zoom({ zoomInTitle: "Phóng to", zoomOutTitle: "Thu nhỏ" }).addTo(instance);
+    const labels = instance.createPane("hanoi-labels");
+    labels.style.zIndex = "500";
+    labels.style.pointerEvents = "none";
+    L.geoJSON(basemap.features as Feature<Geometry, {layer: string; name?: string}>[], {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    });
-    tiles.on("tileerror", () => setFailedTiles(true));
-    tiles.on("tileload", () => setFailedTiles(false));
-    tiles.addTo(instance);
+      interactive: false,
+      style: feature => feature ? mapStyle[feature.properties.layer] : {},
+      pointToLayer: (feature, point) => {
+        const text = document.createElement("span");
+        text.textContent = feature.properties.name ?? "";
+        return L.marker(point, {
+          pane: "hanoi-labels", keyboard: false, interactive: false,
+          icon: L.divIcon({ html: text, className: "hanoi-location-label", iconSize: [0, 0] }),
+        });
+      },
+    }).addTo(instance);
     const observer = new ResizeObserver(() => instance.invalidateSize({ pan: false }));
     observer.observe(element.current);
     const cache = markers.current;
     return () => {
       observer.disconnect();
-      tiles.off();
       instance.remove();
       cache.clear();
       map.current = null;
@@ -105,7 +131,9 @@ export default function ResearchMap({ candidates, selectedId, onSelect, focusReq
 
   useEffect(() => {
     const marker = focusRequest && markers.current.get(focusRequest.id)?.marker;
-    if (marker) map.current?.panTo(marker.getLatLng(), { animate: false });
+    if (!marker) return;
+    const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.current?.panInside(marker.getLatLng(), { padding: L.point(44, 40), animate, duration: 0.22 });
   }, [focusRequest]);
 
   function fit() {
@@ -117,7 +145,6 @@ export default function ResearchMap({ candidates, selectedId, onSelect, focusReq
   return <div className="research-map-frame">
     <div ref={element} className="research-map-canvas" role="group" aria-label="Bản đồ Hà Nội" />
     <button type="button" className="research-fit" onClick={fit} title="Đưa các điểm về cùng một khung nhìn">Toàn cảnh</button>
-    {failedTiles && <p className="research-tile-alert">Nền bản đồ chưa tải được.</p>}
     <span className="sr-only" aria-live="polite">
       {selected && selected.position ? `${selected.title}, ${rentLabel(selected)}` : ""}
     </span>

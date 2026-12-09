@@ -56,6 +56,8 @@ const replay: readonly ResearchStep[] = [
   { label: "Hoàn tất đối chiếu", place: "Cầu Giấy và Đống Đa", complete: true },
 ];
 
+export const previewStepCount = replay.length;
+
 const money = new Intl.NumberFormat("vi-VN");
 export function rentLabel(candidate: Candidate) {
   return money.format(candidate.rent) + (candidate.rentBasis === "person" ? " ₫/người/tháng" : " ₫/tháng");

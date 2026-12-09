@@ -1,0 +1,163 @@
+/* Feedback uses the workspace palette. Durations follow the size of the change. */
+:root {
+  --motion-control: 120ms;
+  --motion-reveal: 180ms;
+  --motion-panel: 220ms;
+  --motion-arrive: cubic-bezier(.2, .8, .2, 1);
+}
+
+.work-status {
+  display: flex;
+  align-items: baseline;
+  gap: .55em;
+  color: var(--muted);
+}
+
+.work-status::before {
+  content: "";
+  width: .55em;
+  height: .55em;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.check .memory-switch {
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 20px;
+  background: var(--paper);
+  cursor: pointer;
+}
+
+.memory-switch::before {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  inset: 4px auto auto 4px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.memory-switch:checked { background: var(--primary); border-color: var(--primary); }
+.memory-switch:checked::before { translate: 16px 0; background: white; }
+.check .memory-switch:disabled { cursor: default; }
+@media (forced-colors: active) {
+  .check .memory-switch { appearance: auto; width: 24px; }
+  .memory-switch::before { content: none; }
+}
+
+@supports (field-sizing: content) {
+  .composer textarea { field-sizing: content; resize: none; }
+}
+
+.research-progress {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: 0 14px 12px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.research-progress progress {
+  width: 100%;
+  height: .45rem;
+  accent-color: var(--primary);
+}
+
+.research-activity [aria-current=step]::marker { color: var(--primary); font-weight: 700; }
+
+.listing-search, .listing-search-results { min-width: 0; display: grid; gap: 10px; }
+.listing-search-results :where(p, li, q), .chat-listings :where(p, li, q) { overflow-wrap: anywhere; }
+.listing-search-results > ol, .chat-listings > ol {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+}
+.listing-search-results > ol > li, .chat-listings > ol > li {
+  padding: 10px 0 10px 4px;
+  border-bottom: 1px solid var(--border);
+}
+:where(.listing-search-results, .chat-listings) a { color: var(--primary); text-underline-offset: .17em; }
+.chat-listings { width: min(100%, 560px); }
+.chat-listings p { padding: 0; border: 0; background: none; font-size: .84rem; }
+.chat-listings ul { padding-inline-start: 1.1rem; }
+:where(.listing-search-results, .chat-listings, .research-activity) summary {
+  cursor: pointer;
+  padding-block: 9px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(.button, .icon-button, .text-button, .thread-link, .rail-link, .profile-row, .preference-choose) {
+    transition: background-color var(--motion-control), color var(--motion-control),
+      border-color var(--motion-control), scale var(--motion-control) var(--motion-arrive);
+  }
+
+  :where(.button, .icon-button, .thread-link):active:not(:disabled) { scale: .98; }
+  .composer-send svg { transition: translate var(--motion-control) var(--motion-arrive); }
+  .composer-send:active:not(:disabled) svg { translate: 0 -2px; }
+  .memory-switch { transition: background-color var(--motion-control), border-color var(--motion-control); }
+  .memory-switch::before { transition: translate var(--motion-reveal) var(--motion-arrive), background-color var(--motion-control); }
+
+  @keyframes ui-reveal {
+    from { opacity: .55; translate: 0 5px; }
+    to { opacity: 1; translate: none; }
+  }
+
+  :where(.result-reveal, .new-messages, .preference-confirmation) {
+    animation: ui-reveal var(--motion-reveal) var(--motion-arrive);
+  }
+
+  @keyframes status-beat {
+    50% { opacity: .48; scale: .8; }
+  }
+  .work-status::before { animation: status-beat 800ms ease-in-out 3; }
+
+  .research-card { transition: background-color var(--motion-control), border-color var(--motion-control); }
+  .research-map-pin > span {
+    animation: ui-reveal var(--motion-reveal) var(--motion-arrive);
+    transition: scale var(--motion-reveal) var(--motion-arrive), background-color var(--motion-control);
+  }
+  .research-map-pin[aria-pressed=true] > span { scale: 1.06; }
+
+  .aqua-dialog[data-inline] > .aqua-dialog-body { transition: opacity var(--motion-reveal); }
+  @starting-style {
+    .aqua-dialog[open][data-inline] > .aqua-dialog-body { opacity: 0; }
+  }
+
+  .aqua-dialog:not([data-inline]) {
+    --slide-x: 0px;
+    --slide-y: 10px;
+    opacity: 0;
+    translate: var(--slide-x) var(--slide-y);
+    transition: opacity var(--motion-reveal), translate var(--motion-panel) var(--motion-arrive);
+  }
+  .rail-shell:not([data-inline]) { --slide-x: -24px; --slide-y: 0px; }
+  .profile-shell:not([data-inline]) { --slide-x: 24px; --slide-y: 0px; }
+  .aqua-dialog[open]:not([data-inline]) { opacity: 1; translate: none; }
+  .aqua-dialog:not([open]) { pointer-events: none; }
+
+  .aqua-dialog::backdrop { opacity: 0; transition: opacity var(--motion-reveal); }
+  .aqua-dialog[open]::backdrop { opacity: 1; }
+  .aqua-dialog:not([open])::backdrop { pointer-events: none; }
+
+  @starting-style {
+    .aqua-dialog[open]:not([data-inline]) { opacity: 0; translate: var(--slide-x) var(--slide-y); }
+    .aqua-dialog[open]::backdrop { opacity: 0; }
+  }
+
+  @supports (overlay: auto) and (transition-behavior: allow-discrete) {
+    /* Retain the top layer for the exit while native close restores focus. */
+    .aqua-dialog:not([data-inline]), .aqua-dialog::backdrop {
+      transition-property: opacity, translate, display, overlay;
+      transition-duration: var(--motion-reveal), var(--motion-panel), var(--motion-panel), var(--motion-panel);
+      transition-behavior: normal, normal, allow-discrete, allow-discrete;
+    }
+  }
+}

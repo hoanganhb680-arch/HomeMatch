@@ -435,13 +435,15 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
           <ResearchMapPanel run={activeResearch} selectedId={selectedPin} focusRequest={pinFocus}
             onSelect={setSelectedPin} onShowInChat={showInChat} onStop={stopResearchPreview} />
         </>
-        : view === "assessment" && search
-        ? <ManualAssessmentPanel key={account + "/" + search} searchId={search} account={account}
-          fields={fields.data?.fields ?? []} profile={effective.data} onProfileChanged={() => effective.refetch()} />
-        : selectedProfile.isError || fields.isError
-        ? <p role="alert">Chưa tải được nhu cầu. <button className="text-button" onClick={() => {
+        : (!selectedProfile.data && selectedProfile.isError) || (!fields.data && fields.isError)
+        ? <p className="alert" role="alert">Chưa tải được nhu cầu. <button className="text-button" onClick={() => {
           void selectedProfile.refetch(); void fields.refetch();
         }}>Thử lại</button></p>
+        : view === "assessment" && search
+        ? (effective.data && fields.data
+          ? <ManualAssessmentPanel key={account + "/" + search} searchId={search} account={account}
+            fields={fields.data.fields} profile={effective.data} onProfileChanged={() => effective.refetch()} />
+          : <p className="work-status" role="status">Đang tải hồ sơ để đối chiếu tin…</p>)
         : <ProfilePanel key={account + "/" + search} profile={selectedProfile.data} fields={fields.data?.fields ?? []}
           scope={chosenScope} onScope={setScope} search={search} account={account}
           mode={view === "defaults" ? "defaults" : editing ? "review" : "summary"} inSheet={!desktop}

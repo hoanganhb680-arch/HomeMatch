@@ -129,6 +129,21 @@ Ba file Markdown không tự cài hook, MCP server hoặc runtime harness. AGENT
 - `npm run typecheck` và `npm run build` đạt. `HOMEMATCH_TEST_URL=http://localhost:13035 npm run test:e2e` đạt 18/18, gồm hai ca F02 mới. Chromium tải 9 tile OpenStreetMap HTTP 200 ở 1440 px. Kiểm tra không tràn ngang ở 1280, 1024, 390 và 320 px. Ca lỗi tile trong Playwright vẫn xem và chọn được ghim từ tọa độ mẫu. F01 ở 3030 vẫn trả HTTP 200.
 - Preview chạy dữ liệu tổng hợp cục bộ và nền bản đồ thật. Chưa có job, stream backend F02, geocoder hoặc tài liệu cấp quyền sử dụng tin mới. Không gọi model. Chưa commit hoặc triển khai lên 3030.
 
+### Độ mượt giao diện — 09/12/2026
+
+- Worktree `codex/ui-motion` trên `b9f6f2c`. Rà màn đăng nhập, lịch sử chat, composer, hồ sơ hiệu lực và mặc định, chỉnh sửa và khôi phục, bộ nhớ, tìm tin thật, đối chiếu tin nhập tay và bản đồ mô phỏng. Chuyển động chủ yếu dùng opacity và translate, với 120–220 ms cho nút, kết quả và ngăn mở. Dialog giữ cơ chế native và hành vi focus. Tham khảo [Chrome I/O 2026](https://developer.chrome.com/blog/new-in-web-ui-io26), [Material 3 Motion](https://m3.material.io/styles/motion/overview/how-it-works), [Carbon Motion](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview) và [W3C Animation from Interactions](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions).
+- Ca tái hiện trước sửa cho thấy kết quả F02 cập nhật vào cùng message khiến người đang theo cuối chat bị cách đáy 618 px. Ca hồi quy mới kiểm tra cả theo cuối chat và đang đọc phía trên. Composer tự tăng tới 170 px trên Chromium, nhập dài cuộn trong ô. Bộ nhớ phản hồi theo trạng thái đã lưu. Tìm thật hiện trạng thái đang đọc nguồn. Tiến độ dạng số lấy từ các mốc thực tế của luồng mô phỏng.
+- Chromium của đợt thử trả `ERR_NAME_NOT_RESOLVED` cho nền OpenStreetMap. Đã kiểm tra ghim, thẻ, zoom và ca tải lại khi tile lỗi. Bản đồ mô phỏng dùng điểm tổng hợp. [Chính sách tile OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/).
+- Chromium Playwright trên preview với `LIVE_RENTAL_SOURCES=1` đạt 26 ca, gồm luồng đọc tin thật Cầu Giấy. Bốn ca cần model live hoặc replay được bỏ qua. Chạy lại hai ca bản đồ sau khi bổ sung kiểm tra phục hồi tile và focus, cả hai đạt. TypeScript và Next production build đạt. Đăng nhập kiểm tra từ 320–1440 px. Mở ngăn bằng Enter, đóng bằng Escape và trả focus ở cả hai chế độ chuyển động. Dùng 0 request Gemini.
+- Preview fixture của nhánh `codex/ui-motion` tại http://localhost:13038. Bản chạy thật dùng `main` tại cổng 3030.
+
+### Nền bản đồ cục bộ và trạng thái lỗi — 09/12/2026
+
+- Tái hiện Chromium `ERR_NAME_NOT_RESOLVED` trên máy chủ tile đồng thời xác định bản xem thử tải tất cả nền qua máy chủ này. Gỡ phụ thuộc khi chạy bằng dữ liệu vector cục bộ thu gọn của khu vực trung tâm Hà Nội, bao gồm đường, mặt nước, công viên và tên địa danh. Nguồn ODbL có ghi ở asset và trên bản đồ. Điểm nhà vẫn dùng dữ liệu mô phỏng. [Giấy phép OpenStreetMap](https://www.openstreetmap.org/copyright)
+- Asset `web/app/hanoi-overview.json` từ dữ liệu OpenStreetMap ngày 09/12/2026 03:51:35 UTC, lấy qua Overpass công khai có phạm vi giới hạn. Chạy `uv run --with shapely python tools/f02_export_hanoi_map.py --query` để lấy truy vấn và `uv run --with shapely python tools/f02_export_hanoi_map.py --input <response.json>` để tạo asset. GeoJSON 223.257 byte, khoảng 49 KB gzip. Gói cùng chunk Leaflet tải khi mở bản đồ. [Nguồn Overpass](https://wiki.openstreetmap.org/wiki/Overpass_API#Instances_with_global_data_coverage)
+- Tìm tin phân biệt toàn bộ nguồn lỗi, chỉ một phần nguồn phản hồi, kết quả rỗng và có tin chỉ có giá trên thẻ. Nếu chưa đọc được hồ sơ, màn đối chiếu hiện trạng thái chờ hoặc nút thử lại. Luồng đọc hồ sơ vẫn giữ dữ liệu lúc lỗi refresh nếu đã có snapshot.
+- Chromium chặn toàn bộ request ngoài origin vẫn vẽ 152 hình đường, hồ và ghim ở desktop. Xác nhận ngăn bản đồ tại 320 và 390 px. Chạy lại cả bộ Playwright trên preview với `LIVE_RENTAL_SOURCES=1`: 27 đạt, gồm tìm tin thật và ca phân biệt lỗi nguồn với tin chưa rõ giá. Bốn ca cần model live hoặc replay được bỏ qua. TypeScript, build production và Ruff cho script xuất bản đồ đạt. Dùng 0 request Gemini. Bản sửa chạy trên preview fixture cổng 13038 của `codex/ui-motion`.
+
 ## 2. Command registry
 
 | Mục đích | Working directory | Command | Trạng thái / bằng chứng |

@@ -100,7 +100,7 @@ export function ManualAssessmentPanel({ account, searchId, profile, fields, onPr
     <HanoiSearch account={account} searchId={searchId} profile={profile} onProfileChanged={onProfileChanged} />
     <h2>Đối chiếu tin thuê</h2>
     <p className="subdued">Dán tin và chọn thông tin ghi rõ trong đó để so với hồ sơ hiện tại.</p>
-    <form onSubmit={submit} onChange={() => setResult(undefined)}>
+    <form onSubmit={submit} onChange={() => setResult(undefined)} aria-busy={busy}>
       <fieldset disabled={busy}>
         <label>Nội dung tin đăng<textarea name="source" rows={4} maxLength={12000} required /></label>
         <label>Liên kết tham chiếu (tùy chọn)<input name="url" type="url" maxLength={2083} /></label>
@@ -146,8 +146,9 @@ export function ManualAssessmentPanel({ account, searchId, profile, fields, onPr
       </button>
     </form>
     {stale && <p className="notice" role="status">Hồ sơ đã thay đổi. Hãy bấm Đối chiếu lại.</p>}
-    {result && !stale && <section className="assessment-result" aria-live="polite">
-      <h3>{groups[result.group]}</h3>
+    <p role="status" className="sr-only">{result && !stale ? groups[result.group] : ""}</p>
+    {result && !stale && <section className="assessment-result result-reveal" aria-labelledby="assessment-verdict">
+      <h3 id="assessment-verdict">{groups[result.group]}</h3>
       {result.availability
         ? <p className="subdued">{availabilityLabels[result.availability.status]}. <q>{result.availability.quote}</q></p>
         : <p className="subdued">Dựa trên dữ liệu bạn nhập. Tình trạng còn phòng chưa được xác minh.</p>}
