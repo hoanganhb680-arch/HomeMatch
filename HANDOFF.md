@@ -144,6 +144,8 @@ Ba file Markdown không tự cài hook, MCP server hoặc runtime harness. AGENT
 - Tìm tin phân biệt toàn bộ nguồn lỗi, chỉ một phần nguồn phản hồi, kết quả rỗng và có tin chỉ có giá trên thẻ. Nếu chưa đọc được hồ sơ, màn đối chiếu hiện trạng thái chờ hoặc nút thử lại. Luồng đọc hồ sơ vẫn giữ dữ liệu lúc lỗi refresh nếu đã có snapshot.
 - Chromium chặn toàn bộ request ngoài origin vẫn vẽ 152 hình đường, hồ và ghim ở desktop. Xác nhận ngăn bản đồ tại 320 và 390 px. Chạy lại cả bộ Playwright trên preview với `LIVE_RENTAL_SOURCES=1`: 27 đạt, gồm tìm tin thật và ca phân biệt lỗi nguồn với tin chưa rõ giá. Bốn ca cần model live hoặc replay được bỏ qua. TypeScript, build production và Ruff cho script xuất bản đồ đạt. Dùng 0 request Gemini. Bản sửa chạy trên preview fixture cổng 13038 của `codex/ui-motion`.
 
+Mở bản đồ trên bản chạy live bằng nút **Xem bản đồ mẫu**. Bản đồ đi cùng dữ liệu mô phỏng và không thực hiện lượt tìm hoặc gọi model. Luồng mẫu dùng chung mã UI với bản fixture. Build production và TypeScript đạt. Trên preview cổng 13038, chạy lại Playwright với `LIVE_RENTAL_SOURCES=1` đạt 28 ca, 4 ca model live được bỏ qua. Ca hồi quy cho chế độ live xác nhận nút mở được bản đồ và không gửi yêu cầu tìm hoặc chat.
+
 ## 2. Command registry
 
 | Mục đích | Working directory | Command | Trạng thái / bằng chứng |

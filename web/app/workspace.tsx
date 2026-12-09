@@ -148,7 +148,6 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
   });
   const selectedProfile = editing && chosenScope !== "EFFECTIVE" ? scoped : effective;
   const activeResearch = researchPreview?.threadId === threadId ? researchPreview : null;
-  const canPreviewResearch = session.model_mode === "fixture";
 
   useEffect(() => {
     if (researchPreview?.status !== "running") return;
@@ -393,10 +392,10 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
         </div>
         <div className="header-actions">
           {management && <button className="button secondary" onClick={() => openView("chat")}>Về trò chuyện</button>}
-          {canPreviewResearch && !management && activeResearch?.status !== "running" &&
+          {!management && activeResearch?.status !== "running" &&
             <button type="button" className="button secondary research-start" onClick={startResearchPreview}
               disabled={!hasList || creation || !!threadId && thread.isPending}>
-              <MapIcon /> Xem thử tìm nhà
+              <MapIcon /> {session.model_mode === "fixture" ? "Xem thử tìm nhà" : "Xem bản đồ mẫu"}
             </button>}
         </div>
       </header>
