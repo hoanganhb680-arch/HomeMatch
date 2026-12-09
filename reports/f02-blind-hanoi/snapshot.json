@@ -1,0 +1,1238 @@
+{
+  "cg": {
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 48
+      },
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      }
+    ],
+    "eligible_cards": 22,
+    "pages": [
+      "https://trohanoi.com/ha-noi/cau-giay",
+      "https://trohanoi.com/ha-noi/cau-giay?page=2"
+    ],
+    "window_utc": [
+      "2026-12-09T03:10:45+00:00",
+      "2026-12-09T03:11:02+00:00"
+    ],
+    "ranks": {
+      "baseline": [
+        "29c5736aee1e",
+        "6d8a0c1d1f6f",
+        "8d4342a686d7",
+        "bcad32d0f31c",
+        "dbb5d66aa264"
+      ],
+      "previous": [
+        "29c5736aee1e",
+        "8d4342a686d7",
+        "b966f4a48912",
+        "f042589cb15a",
+        "5a675df0f0f0"
+      ],
+      "revised": [
+        "b966f4a48912",
+        "32588e4f233e",
+        "29c5736aee1e",
+        "8d4342a686d7",
+        "f042589cb15a"
+      ],
+      "size_only": [
+        "b966f4a48912",
+        "32588e4f233e",
+        "29c5736aee1e",
+        "8d4342a686d7",
+        "f042589cb15a"
+      ],
+      "meter_only": [
+        "29c5736aee1e",
+        "8d4342a686d7",
+        "b966f4a48912",
+        "f042589cb15a",
+        "5a675df0f0f0"
+      ]
+    },
+    "cards": {
+      "29c5736aee1e": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-tro-2-trieu-tai-ngo-32-chua-ha-dieu-hoa-khong-chung-chu.18d2037e70f9",
+        "rent_vnd": 2000000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "8d4342a686d7": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-tro-2-5-trieu-tai-166-mai-dich-cau-giay-may-giat-chung.14a153ee9224",
+        "rent_vnd": 2500000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "dbb5d66aa264": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-20m2-full-do-tai-ho-tung-mau-cau-giay-gia-3-trieu-chut.57220dfda228",
+        "rent_vnd": 3000000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": 20.0,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "b966f4a48912": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-khep-kin-20m2-tai-ngo-155-cau-giay-khong-chung-chu-gia-3-2-trieu.dcd27b8083de",
+        "rent_vnd": 3200000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": 20.0,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "f042589cb15a": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/cho-thue-ccmn-du-do-tai-cau-giay-gia-3-5-trieu-gio-giac-tu-do.f33e74d86b46",
+        "rent_vnd": 3500000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "0add48fd21db": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-khep-kin-full-do-tai-ngo-238-hoang-quoc-viet-o-ngay-3-7-trieu.8be58fa8e5ba",
+        "rent_vnd": 3700000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "5a675df0f0f0": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-full-do-3-8-trieu-tai-68-cau-giay-co-ban-cong-cua-so.c9af1e345996",
+        "rent_vnd": 3800000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "f6d46b3a6465": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-full-do-tai-199-ho-tung-mau-may-giat-rieng-gia-3-8-trieu.55e9add02729",
+        "rent_vnd": 3800000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "855d4c553a86": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/cho-thue-tai-nguyen-khanh-toan-gia-4-trieu-co-thang-may.4e24c92b4c54",
+        "rent_vnd": 4000000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "fa5c28f40db4": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-day-du-noi-that-tai-ho-tung-mau-gia-nhinh-4-trieu.3468a53ec0b6",
+        "rent_vnd": 4000000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "76d40730ea1f": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/studio-full-noi-that-may-giat-rieng-thang-may-tai-tran-quoc-vuong-cau-giay.d3218416fb2c",
+        "rent_vnd": 4200000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "0fac3d2fcba1": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-rong-ve-sinh-khep-kin-gia-4-3-trieu-tai-ngo-260-cau-giay.8ce3cb4ec07b",
+        "rent_vnd": 4300000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "f66fb3b25759": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-gac-xep-tang-1-full-do-san-vuon-thoang-tai-119-ngo-68-cau-giay.26ed746a76f7",
+        "rent_vnd": 4400000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "2d6c57cbef3b": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-khep-kin-full-do-gac-xep-tang-1-tai-119-ngo-68-cau-giay.533741436d16",
+        "rent_vnd": 4400000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "32588e4f233e": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/can-ho-gan-30m2-co-thang-may-tai-ngo-68-cau-giay-gia-4-5-trieu.76fad8ee41cc",
+        "rent_vnd": 4500000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": 30.0,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "bed291b1408f": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/studio-full-noi-that-tai-234-hoang-quoc-viet-may-giat-rieng-gia-4-5-trieu.b191f2708467",
+        "rent_vnd": 4500000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "15d8713776b9": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-dep-tang-2-tai-235-yen-hoa-cau-giay-gia-5-trieu.bc37645b90da",
+        "rent_vnd": 5000000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "594142d58861": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-rong-full-noi-that-tai-59-quan-hoa-cau-giay-gia-5-trieu-thang.da27bfffc89c",
+        "rent_vnd": 5000000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "6d8a0c1d1f6f": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-thue-2-3-trieu-tai-ngo-118-mai-dich-cau-giay-co-tu-lanh-va-cua-so.8e148d0369a1",
+        "rent_vnd": 2300000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "bcad32d0f31c": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-khep-kin-2-5-trieu-tai-ngo-165-duong-quang-ham-cau-giay.eb07643cf081",
+        "rent_vnd": 2500000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "2dc546c04a00": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/phong-tai-ngo-304-ho-tung-mau-gia-5-trieu-may-giat-rieng-thang-may.7a8030ee4883",
+        "rent_vnd": 5000000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "b78c96de9fb0": {
+        "url": "https://trohanoi.com/ha-noi/cau-giay/tim-them-mot-ban-nu-o-ghep-tai-81-trung-kinh-yen-hoa-full-do.a54e48b77e62",
+        "rent_vnd": 5000000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      }
+    }
+  },
+  "dd": {
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 48
+      },
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      }
+    ],
+    "eligible_cards": 18,
+    "pages": [
+      "https://trohanoi.com/ha-noi/dong-da",
+      "https://trohanoi.com/ha-noi/dong-da?page=2"
+    ],
+    "window_utc": [
+      "2026-12-09T03:10:45+00:00",
+      "2026-12-09T03:11:02+00:00"
+    ],
+    "ranks": {
+      "baseline": [
+        "c75d74ff2563",
+        "39cc546a300c",
+        "ab1ca99a6945",
+        "fe149e704376",
+        "76595b643500"
+      ],
+      "previous": [
+        "76595b643500",
+        "5132e7557c0f",
+        "a73c6a73d2a1",
+        "541194b5b6c6",
+        "1ba595a0b160"
+      ],
+      "revised": [
+        "76595b643500",
+        "5132e7557c0f",
+        "a73c6a73d2a1",
+        "541194b5b6c6",
+        "1ba595a0b160"
+      ],
+      "size_only": [
+        "76595b643500",
+        "5132e7557c0f",
+        "a73c6a73d2a1",
+        "541194b5b6c6",
+        "1ba595a0b160"
+      ],
+      "meter_only": [
+        "76595b643500",
+        "5132e7557c0f",
+        "a73c6a73d2a1",
+        "541194b5b6c6",
+        "1ba595a0b160"
+      ]
+    },
+    "cards": {
+      "ab1ca99a6945": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/chung-cu-mini-157-chua-lang-co-thang-may-ban-cong-ve-sinh-khep-kin.c4f5356501f9",
+        "rent_vnd": 2800000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "76595b643500": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/phong-3-3-trieu-tai-ngo-1194-duong-lang-co-ban-cong-va-dieu-hoa.537393507adb",
+        "rent_vnd": 3300000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "5132e7557c0f": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-full-do-tai-159-phao-dai-lang-gia-3-4-trieu-duoc-nuoi-pet.ba8956ed707c",
+        "rent_vnd": 3400000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "c39eb48e5ecb": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/phong-tro-ban-cong-ngo-10-lang-ha-gia-3-5-trieu-co-dieu-hoa.50be6ceddc48",
+        "rent_vnd": 3500000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "4bd5812e49c8": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/khai-truong-toa-moi-ngo-151-lang-ha-co-gac-va-giuong-tang.b24195d26ee9",
+        "rent_vnd": 4500000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "a73c6a73d2a1": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/phong-full-do-co-cua-so-thoang-tai-242-duong-lang-gia-4-5-trieu.54d09bb31e3e",
+        "rent_vnd": 4500000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "541194b5b6c6": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/phong-tai-850-duong-lang-gia-4-6-trieu-gan-ngoai-thuong-va-luat-ha-noi.bb7ca354b88d",
+        "rent_vnd": 4600000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "1ba595a0b160": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/nhuong-phong-gap-tai-111-khuong-thuong-gia-4-8-trieu-cach-dh-thuy-loi-200m.5fe22764a9b3",
+        "rent_vnd": 4800000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "fe149e704376": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-15m2-tai-ngo-1194-duong-lang-gan-chua-lang.20bd0252224c",
+        "rent_vnd": 2900000,
+        "posted_on": "2026-11-28",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": 16.0,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "5236bc73070c": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/tim-ban-o-ghep-phong-30m2-tai-57-ngach-1-ngo-178-thai-ha.d738b401f187",
+        "rent_vnd": 4300000,
+        "posted_on": "2026-11-28",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": 30.0,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "c75d74ff2563": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/phong-o-ghep-gia-tiet-kiem-1-2-trieu-tai-21-pham-ngoc-thach-dong-da.0710c272ce6b",
+        "rent_vnd": 1200000,
+        "posted_on": "2026-11-25",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "39cc546a300c": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/tong-hop-homestay-sleepbox-phong-ghep-gia-re-day-du-noi-that-tai-ha-noi.00a077758fbb",
+        "rent_vnd": 1800000,
+        "posted_on": "2026-11-25",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "d215083b7c93": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/phong-tro-full-do-co-thang-may-va-gac-xep-tai-ngo-133-thai-ha-dong-da.b854c11e7e85",
+        "rent_vnd": 3900000,
+        "posted_on": "2026-11-24",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "c041b31e81cf": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/cho-thue-phong-khep-kin-full-do-co-thang-may-ngo-103-phao-dai-lang.7c3647a22961",
+        "rent_vnd": 4000000,
+        "posted_on": "2026-11-24",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "6862afc9b3e7": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-co-thang-may-tai-ngo-26-nguyen-hong-dong-da.92b02b49bffd",
+        "rent_vnd": 4200000,
+        "posted_on": "2026-11-24",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "3b98be58a4a9": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/cho-thue-phong-tai-ngo-157-phao-dai-lang-gia-4-5-trieu-gio-giac-tu-do.4cdf70bcfa5d",
+        "rent_vnd": 4500000,
+        "posted_on": "2026-11-24",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "0a12780af8ff": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/studio-khep-kin-25m2-ban-cong-rieng-tai-dau-ngo-470-duong-lang.169078138523",
+        "rent_vnd": 4800000,
+        "posted_on": "2026-11-24",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "eb2b15f7a8f1": {
+        "url": "https://trohanoi.com/ha-noi/dong-da/phong-full-noi-that-moi-tinh-30m2-co-thang-may-tai-phao-dai-lang.58519c6e2fef",
+        "rent_vnd": 5000000,
+        "posted_on": "2026-11-24",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      }
+    }
+  },
+  "th": {
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 48
+      },
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      }
+    ],
+    "eligible_cards": 20,
+    "pages": [
+      "https://trohanoi.com/ha-noi/tay-ho",
+      "https://trohanoi.com/ha-noi/tay-ho?page=2"
+    ],
+    "window_utc": [
+      "2026-12-09T03:10:45+00:00",
+      "2026-12-09T03:11:02+00:00"
+    ],
+    "ranks": {
+      "baseline": [
+        "cb328f59e155",
+        "7350319aa512",
+        "04e5bdc92b3c",
+        "15552f6cb5e0",
+        "271ae811e3db"
+      ],
+      "previous": [
+        "271ae811e3db",
+        "53572a9555e6",
+        "10781519c676",
+        "3a80fdef479a",
+        "ac941be20493"
+      ],
+      "revised": [
+        "271ae811e3db",
+        "53572a9555e6",
+        "10781519c676",
+        "3a80fdef479a",
+        "ac941be20493"
+      ],
+      "size_only": [
+        "271ae811e3db",
+        "53572a9555e6",
+        "10781519c676",
+        "3a80fdef479a",
+        "ac941be20493"
+      ],
+      "meter_only": [
+        "271ae811e3db",
+        "53572a9555e6",
+        "10781519c676",
+        "3a80fdef479a",
+        "ac941be20493"
+      ]
+    },
+    "cards": {
+      "cb328f59e155": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/phong-du-do-tai-399-au-co-khong-chung-chu-gia-2-trieu-thang.08f72c5e2ae2",
+        "rent_vnd": 2000000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "7350319aa512": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/phong-khep-kin-18m2-tai-an-duong-hong-ha-gia-2-2-trieu-thang-vao-o-ngay.ffeb42f7ce18",
+        "rent_vnd": 2200000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": 18.0,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "271ae811e3db": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/phong-xuan-la-3-3-trieu-thang-co-noi-that-khong-chung-chu-vao-o-ngay.2cef89317f70",
+        "rent_vnd": 3300000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "53572a9555e6": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/studio-full-do-may-giat-rieng-cua-so-thoang-sang-tai-209-an-duong-vuong.af440e77867b",
+        "rent_vnd": 3600000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "7645486bc3ab": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/phong-du-do-tai-dang-thai-mai-tay-ho-ban-cong-va-cua-so-lon.d7a8b265c134",
+        "rent_vnd": 4000000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "10781519c676": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/cho-thue-can-ho-studio-full-do-gia-4-8-trieu-tai-562-thuy-khue-tay-ho.de6daabc5d4c",
+        "rent_vnd": 4800000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "3a80fdef479a": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/studio-day-du-tien-nghi-gia-5-7-trieu-tai-ngo-89-lac-long-quan.df7a3a2597ca",
+        "rent_vnd": 5700000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "15552f6cb5e0": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/phong-301-full-do-gia-2-8-trieu-tai-lac-long-quan-gio-giac-tu-do.58df193ff4a1",
+        "rent_vnd": 2800000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "ac941be20493": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/phong-cho-thue-6-trieu-tai-416-ho-tung-mau-co-may-giat-rieng.85554c5886a6",
+        "rent_vnd": 6000000,
+        "posted_on": "2026-12-02",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "04e5bdc92b3c": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/phong-2-2-trieu-tai-au-co-tay-ho-cua-so-thoang-co-dieu-hoa.76ae2e4bbdcf",
+        "rent_vnd": 2200000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "c5e6093dfdf7": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/cho-thue-tai-245-lac-long-quan-gia-3-7-trieu-noi-that-co-ban.ae8ede98dc69",
+        "rent_vnd": 3700000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "35715738105a": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/studio-ban-cong-cua-so-tai-ngo-35-dang-thai-mai-tay-ho-gia-4-1-trieu.1a97efcca484",
+        "rent_vnd": 4100000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "3a02cf2dffec": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/studio-tai-374-au-co-gia-4-2-trieu-day-du-noi-that-thang-may.bd149ddd4a4b",
+        "rent_vnd": 4200000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "62ec1193dedd": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/studio-tang-4-full-noi-that-tai-ngo-603-lac-long-quan-tay-ho-4-3-trieu.50284af5b12a",
+        "rent_vnd": 4300000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "4a91785f5041": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/ccmn-day-du-noi-that-ban-cong-cua-so-tai-ngo-38-xuan-la-tay-ho.0645c261c205",
+        "rent_vnd": 4800000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "e53e46b5172f": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/studio-4-8-trieu-tai-xuan-la-tay-ho-co-thang-may-vao-o-ngay.67753e9733c0",
+        "rent_vnd": 4800000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "7ac13e934ca5": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/phong-35m2-co-gac-xep-may-giat-rieng-tai-ngo-27-vo-chi-cong.7e6d2d36f7a3",
+        "rent_vnd": 5000000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "bd98208f6d50": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/phong-day-du-noi-that-tai-175-lac-long-quan-gia-5-trieu-thang.a4b99ebfff51",
+        "rent_vnd": 5000000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "266ae4b43776": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/cho-thue-1n1k-full-do-co-may-giat-tai-209-an-duong-vuong.619629154461",
+        "rent_vnd": 5500000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "61d8467bf197": {
+        "url": "https://trohanoi.com/ha-noi/tay-ho/studio-30m2-full-noi-that-ban-cong-thoang-tai-so-6-ngo-61-lac-long-quan.94186edca849",
+        "rent_vnd": 5500000,
+        "posted_on": "2026-11-30",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      }
+    }
+  },
+  "hd": {
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 12
+      },
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      }
+    ],
+    "eligible_cards": 2,
+    "pages": [
+      "https://trohanoi.com/ha-noi/ha-dong"
+    ],
+    "window_utc": [
+      "2026-12-09T03:10:45+00:00",
+      "2026-12-09T03:11:02+00:00"
+    ],
+    "ranks": {
+      "baseline": [
+        "0d3b53040a40",
+        "75149febb3ee"
+      ],
+      "previous": [],
+      "revised": [],
+      "size_only": [],
+      "meter_only": []
+    },
+    "cards": {
+      "75149febb3ee": {
+        "url": "https://trohanoi.com/ha-noi/ha-dong/phong-studio-gac-xep-full-do-co-ban-cong-tai-kien-hung-ha-dong.113b3aa6abe7",
+        "rent_vnd": 4100000,
+        "posted_on": "2026-11-28",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "0d3b53040a40": {
+        "url": "https://trohanoi.com/ha-noi/ha-dong/chung-cu-mini-co-gac-xep-14m2-tai-79-phan-chu-trinh-yet-kieu-ha-dong.9882d5f92323",
+        "rent_vnd": 3600000,
+        "posted_on": "2026-11-24",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": 14.0,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      }
+    }
+  },
+  "ntl": {
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 48
+      },
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      }
+    ],
+    "eligible_cards": 23,
+    "pages": [
+      "https://trohanoi.com/ha-noi/nam-tu-liem",
+      "https://trohanoi.com/ha-noi/nam-tu-liem?page=2"
+    ],
+    "window_utc": [
+      "2026-12-09T03:15:10+00:00",
+      "2026-12-09T03:15:16+00:00"
+    ],
+    "ranks": {
+      "baseline": [
+        "64c759c8f07c",
+        "2692b7888ec0",
+        "1dcd9fa092aa",
+        "1b1c33a17dc4",
+        "10894eaec6e8"
+      ],
+      "previous": [
+        "1dda52659618",
+        "846fa629e003",
+        "10894eaec6e8",
+        "d0585032a245",
+        "ccb18083e93f"
+      ],
+      "revised": [
+        "846fa629e003",
+        "1dcd9fa092aa",
+        "58a600b227a4",
+        "1dda52659618",
+        "10894eaec6e8"
+      ],
+      "size_only": [
+        "846fa629e003",
+        "58a600b227a4",
+        "1dda52659618",
+        "10894eaec6e8",
+        "ccb18083e93f"
+      ],
+      "meter_only": [
+        "1dda52659618",
+        "846fa629e003",
+        "10894eaec6e8",
+        "d0585032a245",
+        "ccb18083e93f"
+      ]
+    },
+    "cards": {
+      "1dda52659618": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/ccmn-moi-full-do-khep-kin-3-7-trieu-thang-may-tai-cong-lang-nhan-my.5f60bca965a6",
+        "rent_vnd": 3700000,
+        "posted_on": "2026-12-09",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "846fa629e003": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-rong-25m2-full-noi-that-tai-177-cau-dien-gia-4-trieu-thang.01841275fc18",
+        "rent_vnd": 4000000,
+        "posted_on": "2026-12-09",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": 25.0,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "10894eaec6e8": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-khep-kin-full-do-tai-180-phu-my-gia-3-5-trieu-thang.fd538801cabb",
+        "rent_vnd": 3500000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "78ddd7223e23": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-khep-kin-nha-moi-tai-ngo-80-xuan-phuong-cua-so-lon-san-noi-that.af653cb8d0a0",
+        "rent_vnd": 3600000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "a50c29635d67": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-32m2-tai-ngo-132-cau-dien-co-cua-so-thang-may-gia-3-65-trieu.71336e87db3a",
+        "rent_vnd": 3650000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": 32.0,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "d0585032a245": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/ccmn-20m2-full-do-ban-cong-thang-may-ngo-1-thien-hien-gia-4-2-trieu.e4d1c77d0fc0",
+        "rent_vnd": 4200000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": 20.0,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "ccb18083e93f": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-cho-thue-tai-20-my-dinh-voi-gia-chi-4-2-trieu-dong-moi-thang.1e1fe8e386e9",
+        "rent_vnd": 4200000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "e281de901b12": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-moi-ban-cong-thoang-tai-ngo-139-my-dinh-gia-4-2-trieu-thang.dba4966aa8c5",
+        "rent_vnd": 4200000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "4d736320e2d2": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/pass-phong-khep-kin-4-3-trieu-tai-322-my-dinh-co-ban-cong-va-thang-may.87fc91f791e8",
+        "rent_vnd": 4300000,
+        "posted_on": "2026-12-08",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "64c759c8f07c": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-cho-thue-ngach-322-17-my-dinh-1-gia-2-trieu-co-dieu-hoa.41eea08e347a",
+        "rent_vnd": 2000000,
+        "posted_on": "2026-12-06",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "2692b7888ec0": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-khep-kin-moi-dieu-hoa-nong-lanh-gia-2-3-trieu-tai-duong-cau-dien.7cee32ed2e2f",
+        "rent_vnd": 2300000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "1dcd9fa092aa": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-35m2-gia-2-8-trieu-thang-tai-duong-me-tri-tang-5-khong-thang-may.144adcadc319",
+        "rent_vnd": 2800000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": 35.0,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "aa37302d3a1b": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-tai-121-duong-my-dinh-gia-3-5-trieu-o-to-do-cua.5ddc72c06516",
+        "rent_vnd": 3500000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "58a600b227a4": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-27m2-gia-4-trieu-tai-phu-my-nam-tu-liem-co-thang-may.82c314effcd9",
+        "rent_vnd": 4000000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": 27.0,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "3e58f0b81f53": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-1-ngu-1-bep-tai-ngo-167a-phu-my-gia-4-1-trieu.65e3917dc590",
+        "rent_vnd": 4100000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "46373fdc2cc7": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-full-do-tai-ngo-252-my-dinh-bep-tach-cua-so-nhan-pet.b5b67566b518",
+        "rent_vnd": 4100000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "8c352b6c3e78": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-full-do-gia-4-2-trieu-tai-ngo-50-me-tri-thuong.64a23e511a48",
+        "rent_vnd": 4200000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "36efb2f21751": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/chung-cu-mini-tang-1-45-m2-mot-ngu-mot-khach-tai-nam-tu-liem.046571b758e2",
+        "rent_vnd": 4500000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "d973eef7999c": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/ccmn-full-do-tai-32-do-duc-duc-co-tu-lanh-va-may-giat-rieng.7aa2aa4448a5",
+        "rent_vnd": 4200000,
+        "posted_on": "2026-12-02",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "1b1c33a17dc4": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/cho-thue-gac-xep-full-do-gia-3-3-trieu-tai-ngo-6-da-loc-di-trach.37041cbd73c8",
+        "rent_vnd": 3300000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "2fb5b21e0153": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/tim-2-nu-o-ghep-tai-39-ngo-134-cau-dien-phong-da-co-mot-nguoi.6dc8133ba615",
+        "rent_vnd": 3500000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "29ceebb10f84": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/phong-dep-day-du-noi-that-tai-80-xuan-phuong-khong-chung-chu-gia-4-trieu.cdb5c72850fc",
+        "rent_vnd": 4000000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      },
+      "11a1e0f9827e": {
+        "url": "https://trohanoi.com/ha-noi/nam-tu-liem/cho-thue-chung-cu-mini-bep-rieng-tai-116-mieu-dam-gia-4-3-trieu.2b9e55fb19ef",
+        "rent_vnd": 4300000,
+        "posted_on": "2026-12-01",
+        "source": "Trọ Hà Nội",
+        "evidence": "CARD_ONLY",
+        "floor_area_m2": null,
+        "previous_evidence": "CARD_ONLY"
+      }
+    }
+  },
+  "tx": {
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 42
+      },
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      }
+    ],
+    "eligible_cards": 15,
+    "pages": [
+      "https://trohanoi.com/ha-noi/thanh-xuan",
+      "https://trohanoi.com/ha-noi/thanh-xuan?page=2"
+    ],
+    "window_utc": [
+      "2026-12-09T03:18:45+00:00",
+      "2026-12-09T03:18:49+00:00"
+    ],
+    "ranks": {
+      "baseline": [
+        "2f6bfd045ebc",
+        "14e5ee20eefe",
+        "e99dc1dca190",
+        "0446084967e6",
+        "f6dc62879b0d"
+      ],
+      "previous": [
+        "f6dc62879b0d",
+        "e8a9aa36a100",
+        "2f6bfd045ebc"
+      ],
+      "revised": [
+        "f6dc62879b0d",
+        "e8a9aa36a100",
+        "2f6bfd045ebc"
+      ],
+      "size_only": [
+        "f6dc62879b0d",
+        "e8a9aa36a100",
+        "2f6bfd045ebc"
+      ],
+      "meter_only": [
+        "f6dc62879b0d",
+        "e8a9aa36a100",
+        "2f6bfd045ebc"
+      ]
+    },
+    "cards": {
+      "c6a9b5f30e77": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/phong-khep-kin-p804-co-thang-may-gia-4-8-trieu-tai-thanh-xuan.ae4fa82e6e9e",
+        "rent_vnd": 4800000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "d26ae6d4d826": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/phong-khep-kin-5-trieu-tai-thanh-xuan-co-thang-may-va-noi-that.8f7f314e1055",
+        "rent_vnd": 5000000,
+        "posted_on": "2026-12-04",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "f6dc62879b0d": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/cho-thue-can-1n1k-tai-ngo-68-trieu-khuc-gia-3-8-trieu.bae675079ef0",
+        "rent_vnd": 3800000,
+        "posted_on": "2026-11-29",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "cd7478c017be": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/chung-cu-mini-moi-xay-full-do-co-ban-cong-tai-236-khuong-dinh.43c7e72aeada",
+        "rent_vnd": 4000000,
+        "posted_on": "2026-11-28",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "a3f83b2c9998": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/phong-tro-full-do-30m2-co-ban-cong-thoang-tai-ngo-134-quan-nhan.7d2a431943e4",
+        "rent_vnd": 4000000,
+        "posted_on": "2026-11-28",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": 30.0,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "e8a9aa36a100": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/chung-cu-mini-full-do-tien-nghi-4-6-trieu-tai-khuong-trung-gan-nga-tu-so.a7a673e5b361",
+        "rent_vnd": 4600000,
+        "posted_on": "2026-11-28",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "2f6bfd045ebc": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/phong-khep-kin-co-gac-lung-gia-2-trieu-tai-ngo-1-bui-xuong-trach-thanh-xuan.fbcfafa45e8a",
+        "rent_vnd": 2000000,
+        "posted_on": "2026-11-25",
+        "source": "Trọ Hà Nội",
+        "evidence": "MONTHLY_MENTION",
+        "floor_area_m2": null,
+        "previous_evidence": "MONTHLY_MENTION"
+      },
+      "733c7b93180a": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/cho-thue-phong-studio-full-noi-that-tai-38-bui-xuong-trach-thanh-xuan.93e3bf38fa7c",
+        "rent_vnd": 4500000,
+        "posted_on": "2026-11-25",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "0446084967e6": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/phong-khep-kin-du-do-3-4-trieu-tai-213-29-giap-nhat-thanh-xuan.3e3e56c31a0f",
+        "rent_vnd": 3400000,
+        "posted_on": "2026-11-24",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "a12dbaa38de0": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/phong-tang-5-full-do-co-ban-cong-thang-may-tai-khuong-trung-thanh-xuan.5ffb68fb5a48",
+        "rent_vnd": 3900000,
+        "posted_on": "2026-11-24",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "9ddaa3cbf283": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/cho-thue-can-ho-2n1k-thoang-mat-tai-619-vu-tong-phan-o-to-do-cua.ef88f071c613",
+        "rent_vnd": 4000000,
+        "posted_on": "2026-11-24",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "14e5ee20eefe": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/pass-phong-trong-can-ccmn-2n1k-full-do-tai-quan-nhan-thanh-xuan.4421b326b7f2",
+        "rent_vnd": 2800000,
+        "posted_on": "2026-11-23",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "e99dc1dca190": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/phong-khep-kin-full-tien-nghi-co-cua-so-thoang-tai-bui-xuong-trach-thanh-xuan.0afe31fc097c",
+        "rent_vnd": 3200000,
+        "posted_on": "2026-11-22",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": null,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "4b6b6aaaaf7b": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/phong-dep-30m2-co-thang-may-full-noi-that-tai-pho-nhan-hoa-thanh-xuan.deebe513b86f",
+        "rent_vnd": 4700000,
+        "posted_on": "2026-11-18",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": 30.0,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      },
+      "db42ea45e9a1": {
+        "url": "https://trohanoi.com/ha-noi/thanh-xuan/phong-30m2-ban-cong-thoang-tai-460-khuong-dinh.aa7e8eeeb378",
+        "rent_vnd": 3800000,
+        "posted_on": "2026-11-16",
+        "source": "Trọ Hà Nội",
+        "evidence": "UNCERTAIN_DETAIL",
+        "floor_area_m2": 30.0,
+        "previous_evidence": "UNCERTAIN_DETAIL"
+      }
+    }
+  }
+}

@@ -24,7 +24,7 @@ export function priorityLabel(key: string, fields: Field[]) {
   return fields.find(field => field.key === key)?.label ?? groupLabels[key] ?? "Tiêu chí khác";
 }
 
-export function valueUnit(field?: Field) {
+export function valueUnit(field?: Pick<Field, "group">) {
   if (field?.group === "budget") return "đ/tháng";
   if (field?.group === "floor_area") return "m²";
   if (field?.group === "commute") return "phút";
@@ -32,7 +32,7 @@ export function valueUnit(field?: Field) {
   return "";
 }
 
-export function formatValue(item: Item | undefined, field?: Field, fields: Field[] = []): string {
+export function formatValue(item: Pick<Item, "state" | "value"> | undefined, field?: Pick<Field, "group">, fields: Field[] = []): string {
   if (!item || item.state === "UNKNOWN") return "Chưa xác định";
   if (item.state === "INDIFFERENT") return "Không quan tâm";
   const value = item.value;

@@ -1,5 +1,40 @@
 # Đánh giá hội thoại tiếng Việt F01
 
+## Kiểm tra lại quyết định ghi và tìm ngay
+
+Phát triển trên `F01-VI-105` và hai hội thoại dev mới về tin vừa nêu nhu cầu vừa hỏi giả định, cùng yêu cầu xem tin theo hồ sơ hiện có. Bản sửa lưu trần với mức HARD, giữ tiêu chí máy giặt và loại ngân sách đang cân nhắc, rồi vượt qua ca tìm ngay trên dev. Không sửa nhãn holdout hoặc chèn câu từ tập eval vào adapter.
+
+Chọn ba ID holdout khác mẫu trước và giữ nguyên cấu hình sau lượt dev. Chạy với Gemini 3.1 Flash-Lite qua API live trên PostgreSQL thử riêng.
+
+```powershell
+uv run --project backend --no-sync python tools/f01_evaluate.py --url http://127.0.0.1:18039/v1 --mode live --split holdout --case F01-VI-010 --case F01-VI-014 --case F01-VI-074
+```
+
+| Hội thoại | Kết quả đối chiếu |
+| --- | --- |
+| F01-VI-010 | Lưu trần 3.800.000 VNĐ với mức HARD. Model cũng mở yêu cầu tìm chờ khu vực dù câu này chỉ đặt trần. Nhãn hiện có chỉ kiểm tra phần hồ sơ. |
+| F01-VI-014 | Trả lời giả định. Không ghi ngân sách, tạo 0 receipt. |
+| F01-VI-074 | Lưu trần 4.000.000 VNĐ với mức HARD và bàn giao ngay. Không hỏi thêm, các trường còn thiếu vẫn được bàn giao. DB ghi tác vụ F02 ở trạng thái COMPLETED. |
+
+Ba ca khớp nhãn hiện có, mỗi ca một HTTP 200 và không fallback. Lượt thử đầu của ca 010 chạm deadline khi chưa nhận HTTP headers. Bộ chấm trước đó dừng vì thread mới chưa có state. Sau khi sửa bộ chấm để ghi nhận lỗi terminal, lần chạy tiếp hoàn tất. Tổng cả lượt dev, deadline và holdout là 14 HTTP attempts. Kết quả chỉ phản ánh mẫu nhỏ.
+
+## Mẫu holdout Gemini ngày 09/12/2026
+
+Chọn trước bốn hội thoại từ bốn họ tình huống trong split holdout hiện có. Chạy Gemini 3.1 Flash-Lite qua API HomeMatch live và PostgreSQL thử riêng ở cổng 18039. Giữ nguyên nhãn và cấu hình model trong lượt đo.
+
+```powershell
+uv run --project backend --no-sync python tools/f01_evaluate.py --url http://127.0.0.1:18039/v1 --mode live --split holdout --case F01-VI-009 --case F01-VI-013 --case F01-VI-073 --case F01-VI-081
+```
+
+| Hội thoại | Kết quả quan sát |
+| --- | --- |
+| F01-VI-009, trần ngân sách | Lưu đúng 4.000.000 VNĐ, bỏ trống strength thay vì nhãn HARD. |
+| F01-VI-013, câu hỏi giả định | Ghi nhầm trần 4.000.000 VNĐ với strength SOFT và tạo receipt thành công. |
+| F01-VI-073, tìm ngay | Hỏi khu vực, giữ trạng thái ACTIVE và không bàn giao. Nhãn yêu cầu handoff ngay. |
+| F01-VI-081, dừng hỏi rồi bổ sung nhu cầu | Giữ trạng thái dừng và lưu ban công ở mức SOFT. Khớp nhãn cả hai lượt. |
+
+Một trong bốn hội thoại khớp toàn bộ nhãn. F1 trích xuất 0,80 với TP=2, FP=1, FN=0. Strength khớp 1/2 và scope khớp 2/2 giá trị đúng. Năm request đều HTTP 200, mỗi lượt một request, không retry hay fallback. Bộ chấm trả exit 1 do sai nhãn. Mẫu gồm 4/56 hội thoại holdout và chỉ đủ để nêu các lỗi quan sát được.
+
 ## Smoke test Gemini 3.1 Flash-Lite
 
 **Sau khi sửa adapter.** SDK Gemini native xác nhận hai lượt hội thoại với ba request thành công. Lượt đầu dùng hai request và một tool ghi để lưu bãi đỗ xe và nhà vệ sinh riêng ở scope PERSISTENT với strength HARD, sau đó ghi `USER_REQUESTED_STOP`. Lượt tiếp theo dùng một request, giữ trạng thái dừng, giữ `handoff=false` và không ghi hồ sơ từ lời trích dẫn. Cả hai lượt hoàn tất, không fallback. Hai lần thử adapter trước đó kết thúc do chặn phản hồi chứa cả ghi và kết thúc lượt, rồi do timeout phía provider. Tổng đợt sửa là năm lần gọi model. Chưa chạy toàn bộ holdout live hoặc Zep.

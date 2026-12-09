@@ -273,8 +273,12 @@ def test_conversation_history_searches_owned_message_text(clients):
         ]:
             row = db.get(Thread, thread["id"])
             run = Run(
-                thread_id=row.id, owner_id=row.owner_id, request_id=str(uuid4()),
-                fingerprint="fixture", deadline=0, status="COMPLETED",
+                thread_id=row.id,
+                owner_id=row.owner_id,
+                request_id=str(uuid4()),
+                fingerprint="fixture",
+                deadline=0,
+                status="COMPLETED",
             )
             db.add(run)
             db.flush()
@@ -286,4 +290,138 @@ def test_conversation_history_searches_owned_message_text(clients):
     assert items[0]["preview"].startswith("Căn hộ 100% sáng gần trường")
     assert len(items[0]["preview"]) <= 72
     assert alice.get("/v1/conversations", params={"q": "% sáng"}).json()["conversations"] == items
-    assert alice.get("/v1/conversations", params={"q": "riêng gần trường"}).json()["conversations"] == []
+    assert (
+        alice.get("/v1/conversations", params={"q": "riêng gần trường"}).json()["conversations"]
+        == []
+    )
+
+
+def test_ptit_pilot_caps_at_owned_hard_budget_before_contacting_sources(clients, monkeypatch):
+    alice, bob, _ = clients
+    search = create_conversation(alice, "Pilot")["search_id"]
+    calls = []
+
+    async def record(ceiling, area, *, document):
+        from app.listing_evidence import hard_floor_area
+
+        calls.append((ceiling, area, hard_floor_area(document)))
+        return {"max_rent_vnd": ceiling, "sources": [], "leads": [], "uncertain": []}
+
+    monkeypatch.setattr("app.main.discover", record)
+    path = f"/v1/research/pilots/ptit-ha-dong?search_id={search}"
+    patch_profile(
+        alice,
+        search,
+        0,
+        0,
+        "CURRENT_SEARCH",
+        {"op": "SET", "field": "budget.max", "value": 3_178_000, "strength": "HARD"},
+        {"op": "SET", "field": "floor_area.min", "value": 21.5, "strength": "HARD"},
+    )
+    assert bob.post(path, json={"max_rent_vnd": 6_000_000}).status_code == 403
+    assert alice.post(path, json={"max_rent_vnd": 0}).status_code == 422
+    assert alice.post(path, json={"max_rent_vnd": 6_000_000}).json()["max_rent_vnd"] == 3_178_000
+    city = f"/v1/research/hanoi?search_id={search}"
+    assert bob.post(city, json={"max_rent_vnd": 6_000_000}).status_code == 403
+    assert alice.post(city, json={"max_rent_vnd": 6_000_000, "area": " Tây Hồ "}).status_code == 200
+    assert alice.post(city, json={}).json()["max_rent_vnd"] == 3_178_000
+    assert calls == [(3_178_000, None, 21.5), (3_178_000, "Tây Hồ", 21.5), (3_178_000, "", 21.5)]
+    other_search = create_conversation(bob, "Không đặt trần")["search_id"]
+    unbounded = bob.post(f"/v1/research/hanoi?search_id={other_search}", json={})
+    assert unbounded.status_code == 200 and unbounded.json()["max_rent_vnd"] is None
+    assert calls[-1] == (None, "", None)
+
+
+def test_ptit_pilot_discards_results_after_concurrent_budget_edit(clients, monkeypatch):
+    from app.domain import Mutation
+    from app.preferences import PreferenceService
+
+    alice, _, _ = clients
+    search = create_conversation(alice, "Pilot")["search_id"]
+    service = PreferenceService(alice.app.state.sessions)
+
+    async def change_during_discovery(ceiling, area, *, document):
+        saved = service.update(
+            "an",
+            search,
+            Mutation.model_validate(
+                {
+                    "scope": "CURRENT_SEARCH",
+                    "expected_versions": {"current_search": 0, "persistent": 0},
+                    "operation_id": str(uuid4()),
+                    "operations": [
+                        {"op": "SET", "field": "budget.max", "strength": "HARD", "value": 2_750_000}
+                    ],
+                }
+            ),
+        )
+        assert saved.status == "SUCCESS"
+        return {"max_rent_vnd": ceiling, "sources": [], "leads": [], "uncertain": []}
+
+    monkeypatch.setattr("app.main.discover", change_during_discovery)
+    result = alice.post(
+        f"/v1/research/pilots/ptit-ha-dong?search_id={search}", json={"max_rent_vnd": 4_000_000}
+    )
+    assert result.status_code == 409
+    assert result.json()["status"] == "VERSION_CONFLICT"
+
+
+def test_preview_assesses_a_manual_listing_against_owned_current_profile(clients):
+    alice, bob, _ = clients
+    search = create_conversation(alice, "Căn tin nhập thử")["search_id"]
+    patch_profile(
+        alice,
+        search,
+        0,
+        0,
+        "CURRENT_SEARCH",
+        {"op": "SET", "field": "budget.max", "value": 4_700_000, "strength": "HARD"},
+        {"op": "SET", "field": "budget.cost_scope", "value": "RENT_ONLY"},
+        {"op": "SET", "field": "property_type", "value": ["ROOM"], "strength": "HARD"},
+    )
+    body = {
+        "expected_versions": {"current_search": 1, "persistent": 0},
+        "listing": {
+            "source_text": "Phòng trọ. Giá thuê 4.100.000 đồng/tháng cho cả phòng.",
+            "reference_url": "https://example.test/tin-1",
+            "price": {
+                "lower_vnd": 4_100_000,
+                "upper_vnd": 4_100_000,
+                "period": "MONTH",
+                "basis": "WHOLE_UNIT",
+                "cost_scope": "RENT_ONLY",
+                "quote": "4.100.000 đồng/tháng cho cả phòng",
+            },
+            "property_type": {"value": "ROOM", "quote": "Phòng trọ"},
+        },
+    }
+    path = f"/v1/research/assessments:preview?search_id={search}"
+    before = alice.get(f"/v1/preferences?search_id={search}").json()
+    check = alice.post(path, json=body)
+    assert check.status_code == 200, check.text
+    assert check.json()["group"] == "MATCHES_PROVIDED_DATA"
+    assert check.json()["source"] == "USER_PROVIDED"
+    assert check.json()["versions"] == before["versions"]
+    assert bob.post(path, json=body).status_code == 403
+    assert alice.get(f"/v1/preferences?search_id={search}").json() == before
+
+    body["listing"]["price"]["quote"] = "Không có trong nội dung"
+    assert alice.post(path, json=body).status_code == 422
+    body["listing"]["price"]["quote"] = "4.100.000 đồng/tháng cho cả phòng"
+    body["listing"]["source_text"] += " The listing has expired."
+    body["listing"]["availability"] = {"status": "EXPIRED", "quote": "The listing has expired."}
+    expired = alice.post(path, json=body)
+    assert expired.status_code == 200, expired.text
+    assert expired.json()["group"] == "LISTING_UNAVAILABLE"
+    assert expired.json()["availability"] == body["listing"]["availability"]
+    assert (
+        next(c for c in expired.json()["criteria"] if c["field"] == "budget.max")["verdict"]
+        == "PASS"
+    )
+    body["listing"]["availability"]["quote"] = "Not in the listing"
+    assert alice.post(path, json=body).status_code == 422
+    del body["listing"]["availability"]
+    body["expected_versions"]["current_search"] = 0
+    conflict = alice.post(path, json=body)
+    assert conflict.status_code == 409
+    assert conflict.json()["status"] == "VERSION_CONFLICT"

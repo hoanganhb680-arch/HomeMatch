@@ -84,11 +84,11 @@ function discardDraft(prefix: string, field: string, scope: Scope) {
 type ProfilePanelProps = {
   profile?: Profile; fields: Field[]; scope: ViewScope; onScope: (scope: ViewScope) => void;
   search?: string; account: string; mode?: "summary" | "review" | "defaults"; inSheet?: boolean;
-  onSave: (receipt: Receipt, scope: Scope, searchId: string) => void; onHistory: () => void; onReview?: () => void;
+  onSave: (receipt: Receipt, scope: Scope, searchId: string) => void; onHistory: () => void; onReview?: () => void; onAssess?: () => void;
 };
 
 export default function ProfilePanel({
-  profile, fields, scope, onScope, search, account, mode = "summary", inSheet = false, onSave, onHistory, onReview,
+  profile, fields, scope, onScope, search, account, mode = "summary", inSheet = false, onSave, onHistory, onReview, onAssess,
 }: ProfilePanelProps) {
   const prefix = "homematch-preference:" + JSON.stringify([account, search]);
   const pendingKey = prefix + ":pending";
@@ -370,6 +370,7 @@ export default function ProfilePanel({
             <span aria-hidden="true">＋ </span>Thêm tiêu chí
           </button>
           {onReview && <button type="button" className="text-button" onClick={onReview} disabled={!search}>Xem lại nhu cầu</button>}
+          {onAssess && <button type="button" className="text-button" onClick={onAssess} disabled={!ready}>Đối chiếu tin thuê</button>}
         </div>
       </> : <>
         {profile && <p className="profile-version">{defaults ? `Mặc định v${profile.versions.persistent}`

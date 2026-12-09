@@ -1,19 +1,19 @@
-# HANDOFF.md — RentMatch F01
+# HANDOFF.md — HomeMatch
 
 ## 1. Hiện trạng — đọc đầu phiên
 
 | Thuộc tính | Giá trị tại lần bàn giao này |
 | --- | --- |
-| Cập nhật | 08/12/2026, Asia/Ho_Chi_Minh |
+| Cập nhật | 09/12/2026, Asia/Ho_Chi_Minh |
 | Bộ hướng dẫn | v1.0, dành cho giai đoạn trước build |
-| Feature | F01 — Preference Elicitation & Management |
+| Feature | F01 và lát cắt đầu F02 — Đối chiếu nhà thuê |
 | Baseline sản phẩm | [docs/f01-plan.md](docs/f01-plan.md), phiên bản 1.1 |
-| Trạng thái implementation | Lịch sử chat và bảng màu mới chạy trên 3030 và 13032. Kiểm tra mở lại chat và hồ sơ cũ đạt. Ca câu hỏi chờ riêng ở §3 |
-| Repo đích / branch | hoanganhb680-arch/HomeMatch, bản lịch sử chat từ nhánh `codex/f01-aqua-calm` |
+| Trạng thái implementation | F01 và F02 được tích hợp cho bản chính. F02 tìm tin thật từ chat và màn đối chiếu, đồng thời có bản đồ mô phỏng |
+| Repo đích / branch | hoanganhb680-arch/HomeMatch, nhánh chính `main` |
 | Stack/auth/database | FastAPI, PostgreSQL 17, cookie session local, MCP SDK Python 2.3, LangGraph, Next.js 16 |
 | Build / unit / integration | Build Compose và frontend, test backend với PostgreSQL thật và Playwright đã chạy |
 | Benchmark / eval | Đã đo fixture và chạy bộ eval F01. Gemini và Graphiti local đã chạy smoke live. Chưa nghiệm thu OpenAI hoặc Zep Cloud |
-| Task kế tiếp | Chạy lại một ca Gemini sau bản sửa câu hỏi chờ |
+| Task kế tiếp | F02 — đo nguồn bổ sung có giá và diện tích theo từng phòng (§3) |
 
 **Đã có**. Ứng dụng chạy ở http://localhost:3030, với tài khoản fixture An và Bình. Migration 0002, API và web đã healthy. Port 3030 được chọn vì 3000 đang dùng bởi một dịch vụ khác. Scope triển khai local dùng dữ liệu tổng hợp.
 
@@ -59,6 +59,10 @@ Build `homematch-flat-api` và `homematch-flat-web` đạt. `pytest -q -m 'not l
 
 Khi cập nhật 3030, gắn image đã build cho API, worker và web rồi chạy `docker compose -f compose.yaml -f compose.graphiti.yaml up -d --no-deps --no-build --wait --wait-timeout 55 api worker web`. Trước và sau cập nhật, đối chiếu dấu vân tay của 138 hội thoại, 392 tin nhắn, 68 hồ sơ, 114 bản sửa và trạng thái privacy. Container và volume PostgreSQL/FalkorDB được giữ. Chromium xác nhận bảng màu, tìm kiếm, mở chat và hồ sơ cũ ở cả 3030 và 13032.
 
+### Kiểm tra live sau khi merge c5dc2ed
+
+Chromium trên 3030 đã xác minh danh sách chat và bảng màu mới, tìm lại chat Gò Vấp, mở chat mới với hồ sơ riêng và tải lại để kiểm tra hồ sơ. Chat cũ giữ nguyên hai tin nhắn, khu vực Gò Vấp, ngân sách 5,5 triệu và version hồ sơ. Lượt Gemini đầu timeout sau một HTTP request. Lượt thử lại hoàn tất với một HTTP request và không gọi tool. Đã dùng form lưu 6,2 triệu trong chat thử, rồi xác minh qua UI/API sau reload. Tổng hai HTTP request Gemini. Ca lưu ngân sách bằng model chưa đạt trong lượt kiểm tra này.
+
 ### Bố cục ba cột
 
 Preview ở http://localhost:13032 mở thanh lần tìm bên trái, chat giữa và hồ sơ bên phải trên desktop từ 1200 px. Có tìm theo tên lần tìm hoặc cuộc trò chuyện đang tải, thu gọn độc lập hai cột và mở hồ sơ chi tiết ngay cạnh chat. Mobile dùng hộp thoại. Trạng thái thu gọn lưu theo tài khoản trong tab.
@@ -66,6 +70,12 @@ Preview ở http://localhost:13032 mở thanh lần tìm bên trái, chat giữa
 Bản tinh chỉnh dùng tông tối xanh của HomeMatch. Cột trái có lối tắt chat, tìm kiếm và bộ nhớ, nhóm lần tìm mở/thu gọn được. Kết quả tìm kiếm hiện tạm thời trong nhóm đang thu gọn. Cột phải là bảng nổi với khu vực tiêu chí đang áp dụng, lịch sử và thao tác. Playwright xác nhận mở/thu gọn nhóm, giữ bản nháp và các luồng cũ.
 
 Build `docker build -t homematch-three-panel-web ./web` đạt. `HOMEMATCH_TEST_URL=http://localhost:13033` và `npm run test:e2e` chạy 15/15 ca với fixture riêng. Mở lại hội thoại và hồ sơ cũ trên preview thật, kiểm tra không tràn ngang ở 320, 390, 768, 1024, 1280 và 1440 px. Không phát sinh lượt gọi model. Tại mốc ba cột ban đầu, cổng 3030 phục vụ bản trên main. Task ưu tiên ở §3.
+
+### Cập nhật localhost:3030 từ main
+
+Deploy local commit `d815183` bằng `docker compose -f compose.yaml -f compose.graphiti.yaml build api worker web`, sau đó `docker compose -f compose.yaml -f compose.graphiti.yaml up -d --no-deps --no-build --wait --wait-timeout 55 api worker web`. Cả hai lệnh trả exit 0. PostgreSQL và FalkorDB giữ container và volume, schema vẫn ở 0002. Đối chiếu dấu vân tay trước và sau deploy, trước khi gửi dữ liệu smoke, cho cùng 137 hội thoại, 390 tin, 67 hồ sơ và 112 revision. Cấu hình consent cũng khớp.
+
+Chromium trên cổng 3030 mở lại một hội thoại cũ và đối chiếu hồ sơ hiệu lực. Trong một lần tìm thử mới, Gemini ghi khu vực và ngân sách qua một lần gọi tool, tổng hai request, không fallback. Đã sửa ngân sách và reload, mở lịch sử, kiểm tra hồ sơ mobile 390 px và quyền giữa hai tài khoản. Graphiti được xác nhận qua cấu hình privacy. Lượt smoke này kiểm tra chat và hồ sơ, còn ca truy xuất memory live là bằng chứng ở trên. Task tiếp theo giữ ở §3.
 
 ### Chat và hồ sơ sau nghiên cứu UI — 08/12/2026
 
@@ -99,6 +109,26 @@ Bản plan đi kèm được sao nguyên byte từ `rentmatch_f01_implementation
 
 Ba file Markdown không tự cài hook, MCP server hoặc runtime harness. AGENTS là entry point; LESSONS và HANDOFF được đọc theo chỉ dẫn của repo/tool. Chỉ thêm file cấu hình tương thích coding tool khi đã xác minh công cụ cần nó.
 
+### F02 · Lát cắt đầu, 08/12/2026
+
+[Quyết định sau khi phản biện đề xuất v4](docs/f02-plan.md). Kiểm thử trước sửa tái hiện 4 lỗi bàn giao trên hai loại envelope và hai scope. Sau sửa, yêu cầu tìm bị chặn khi một mutation chưa xác nhận, kể cả khi thao tác sau đã lưu phần khác. Snapshot phải còn khớp cả hai version. Thêm API và panel **Đối chiếu tin thuê** cho dữ liệu người dùng nhập. Ca giá từ trả **Cần xác minh**.
+
+- Build `npm run build` đạt. `HOMEMATCH_TEST_URL=http://localhost:13034 npm run test:e2e` đạt 16 ca trên preview SQLite fixture. Mở preview dùng cấu hình `AUTH_ORIGIN=http://localhost:13034`, `API_INTERNAL_URL=http://127.0.0.1:18034`. Backend fixture khởi tạo bằng `python -m app.bootstrap` và phục vụ bằng `python -m uvicorn app.main:app --host 127.0.0.1 --port 18034`. Next dev phục vụ từ worktree ở cổng 13034.
+- `pytest -q -m 'not live'` với `TEST_DATABASE_URL` trỏ PostgreSQL 17 dành riêng cho test đạt 124 ca, 1 skip do integration fixture tùy chọn và 1 live tách khỏi lệnh. Ruff và TypeScript đạt. Bản F01 tại 3030 trả HTTP 200 sau khi khởi động lại dịch vụ sẵn có.
+- Thay đổi chưa commit. Chưa có worker nghiên cứu, nguồn tìm tự động hoặc chứng cứ cho định tuyến Hà Nội. Ca model thật của F01 chưa được chạy lại trong lượt F02.
+
+### F02 · PoC nguồn Hà Nội, 08/12/2026
+
+- [Báo cáo PoC](reports/f02-source-poc.md). Tìm API DuLieu.dev ra dữ liệu hiện hành theo snapshot. Mở trang nguồn thấy trần, đơn vị, mục đích thuê và tình trạng thường cần đọc chi tiết. GiayToNha có API chính thức theo quyền workspace, chưa có key thử mẫu Hà Nội. CSV Trọ Hà Nội đọc được 56 hàng tổng hợp CC BY 4.0. Gate nguồn cho job chưa đạt.
+- Thêm `listing.availability` vào API và panel. Tin có trích dẫn hết hạn hoặc đã cho thuê ra nhóm `LISTING_UNAVAILABLE`. Tái hiện trước sửa với HTTP 422 khi gửi trường này. Sau sửa, Chromium trên preview xác nhận 4 ca từ 3 tin thật, gồm tin hết hạn có giá mâu thuẫn. Không dùng Gemini.
+- `python -m pytest -q -m 'not live'` với `TEST_DATABASE_URL` tới PostgreSQL 17 dành cho test đạt 124 ca, 1 skip tích hợp tùy chọn, 1 deselected live. `ruff check`, `ruff format --check`, `npm run typecheck` và `npm run build` đạt. `HOMEMATCH_TEST_URL=http://localhost:13035 npm run test:e2e` đạt 16 ca. Preview dùng SQLite fixture riêng tại cổng 18035 và `npm run dev -- --port 13035`. F01 ở 3030 trả HTTP 200. Thay đổi F02 còn chưa commit.
+
+### F02 · Preview chat và bản đồ, 08/12/2026
+
+- [Thiết kế và nguồn nghiên cứu UI](docs/f02-research-ui.md). Trên 13035, tài khoản fixture có nút **Xem thử tìm nhà**. Panel phải nhận các ghim theo tiến độ mô phỏng, có chọn điểm, phóng to/thu nhỏ, toàn cảnh và hoạt động. Chat nhận thẻ khớp và cần xác minh sau đối chiếu. Chọn thẻ hoặc ghim đồng bộ hai phía. Mobile mở bảng bản đồ và trả focus vào thẻ. Có nhãn mô phỏng ở cả hai phía. Luồng mẫu dừng được và không ghi hồ sơ hoặc tin nhắn.
+- `npm run typecheck` và `npm run build` đạt. `HOMEMATCH_TEST_URL=http://localhost:13035 npm run test:e2e` đạt 18/18, gồm hai ca F02 mới. Chromium tải 9 tile OpenStreetMap HTTP 200 ở 1440 px. Kiểm tra không tràn ngang ở 1280, 1024, 390 và 320 px. Ca lỗi tile trong Playwright vẫn xem và chọn được ghim từ tọa độ mẫu. F01 ở 3030 vẫn trả HTTP 200.
+- Preview chạy dữ liệu tổng hợp cục bộ và nền bản đồ thật. Chưa có job, stream backend F02, geocoder hoặc tài liệu cấp quyền sử dụng tin mới. Không gọi model. Chưa commit hoặc triển khai lên 3030.
+
 ## 2. Command registry
 
 | Mục đích | Working directory | Command | Trạng thái / bằng chứng |
@@ -112,10 +142,95 @@ Ba file Markdown không tự cài hook, MCP server hoặc runtime harness. AGENT
 | Frontend typecheck và E2E | web | npm run typecheck; npm run test:e2e | PASS, 14 ca Playwright trên bản Aqua Calm |
 | Agent eval tiếng Việt | Root | python tools/f01_evaluate.py --split all | Chạy fixture; xem báo cáo để biết ca sai và gate live |
 | Benchmark fixture | Root | python tools/f01_benchmark.py --path optimized hoặc baseline | 120 lượt mỗi cấu hình |
+| CI không cần dịch vụ live | GitHub Actions | [Offline checks](.github/workflows/offline.yml) | Lệnh backend và Compose được chạy lại local trên DB thử riêng |
 
-## 3. Task ưu tiên — Smoke Gemini sau bản sửa câu hỏi chờ
+## 3. Task ưu tiên — Đo nguồn bổ sung có giá và diện tích theo từng phòng
 
-Trên cơ sở dữ liệu thử riêng, mở một thread đã hỏi khu vực, lưu khu vực bằng form rồi gửi một câu hỏi về khu vực đang dùng. Dùng một request Gemini và kiểm tra SSE trả khu vực đã lưu, không tạo câu hỏi chờ mới cho khu vực và không ghi thêm nhu cầu.
+Ngày 09/12/2026, chat và form tìm thật trên `codex/f02-hanoi` đã thêm đối chiếu theo từng tin từ bản hồ sơ tại lúc tìm. Top 5 yêu cầu đã đối chiếu giá tháng, xếp ưu tiên theo bằng chứng, giữ tin thiếu thông tin và ghi rõ giá trị cần kiểm tra cùng mức bắt buộc/ưu tiên. Lượt chat cũ thiếu dữ liệu đối chiếu hiển thị hạn chế này. Tin chỉ có giá trên thẻ hoặc mâu thuẫn giá nằm trong mục mở riêng. Điều kiện mở hiện nguyên văn, tiêu chí không quan tâm được bỏ qua. Các trường chưa có bộ đọc bằng chứng riêng như thú cưng được hiển thị là chưa xác minh.
+
+Kiểm thử trực tiếp trên Compose riêng qua trình duyệt, Đống Đa, tiền thuê tối đa 5 triệu, diện tích tối thiểu 22 m², cho nuôi mèo: Trọ Hà Nội trả 48 thẻ, eno.vn trả 0. Cả 5 tin trong top thiếu bằng chứng diện tích và cho nuôi mèo; giao diện hiện điều kiện nuôi mèo ở từng tin trong cả hai nhóm (5 + 5). Dùng 0 request Gemini. Chạy `npm run test:e2e` tại `web` trỏ tới port 13038: 21 passed, 5 skipped. Chạy từ `backend` với PostgreSQL test riêng: `uv run --no-sync python -m pytest tests ../tests/agent_evals -q -m "not live"` đạt 249 passed, 1 skipped, 3 deselected. Test khởi động Graphiti dùng subprocess import app và cần cwd backend. TypeScript, Ruff và replay thứ hạng gốc trên sáu snapshot đạt. Chưa đưa lên 3030.
+
+Ngày 09/12/2026 đã chấm mù thứ hạng cho 80 tin trong sáu địa bàn, 240 nhãn HARD. Đọc hai nguồn thực tế, 246 thẻ, 100 URL qua bộ lọc. So trên cùng snapshot và 30 vị trí: giá thấp 1 tin đủ căn cứ và 4 vi phạm, F02 trước 2 và 1, F02 mới 5 và 0. Dùng 0 request Gemini. Một AI gán nhãn, chưa có người chấm thứ hai. Phần tăng nằm tại hai khu đã dùng để chẩn đoán. Thanh Xuân là khu mới lấy sau khi khóa bản cuối, không có cải thiện. [Báo cáo và dữ liệu theo từng tin](reports/f02-blind-hanoi/README.md)
+
+Trên worktree đang có thay đổi từ các phiên trước, cập nhật reader diện tích, đơn giá công tơ, xếp hạng theo diện tích HARD từ hồ sơ vào worker và REST, cùng cách hiển thị tin thiếu bằng chứng ở chat và form. Chạy PostgreSQL riêng với `uv run --no-sync pytest -q -m "not live" --tb=short`: 235 passed, 1 skipped, 3 deselected. Ruff đạt. `uv run --project backend --no-sync pytest -q tests/agent_evals`: 12 passed. `uv run --project backend --no-sync python tools/f02_replay_rank.py` khớp đủ sáu ca và các biến thể. TypeScript, build Compose và Playwright đạt 20, 5 live/replay skip. Bản sửa local trên `codex/f02-hanoi`; chưa cập nhật 3030.
+
+**Việc ưu tiên tiếp theo** là kiểm tra một nguồn được phép cấp giá tháng và diện tích theo cùng mã phòng, rồi đo số tin đủ HARD tăng thêm trên truy vấn giữ lại tại các khu còn 0 kết quả đạt.
+
+Ngày 09/12/2026, rà soát F01/F02 và refactor trên worktree `codex/f02-hanoi`. Thay đổi nằm trong schema Gemini và điều khiển hội thoại, phép chiếu kết quả research theo version, nguồn eno.vn và kiểm chứng giá cho hai nguồn, form tìm và hai bộ chấm. Đã tách trường hợp SOFT khỏi bộ lọc trần giá. Worktree có cả các thay đổi F02 từ trước. [Báo cáo, giới hạn và nguồn đối chiếu](reports/f01-f02-logic-audit.md)
+
+Chạy `uv run --no-sync ruff check app tests` và `uv run --no-sync pytest -q -m "not live" --tb=short` trong backend với PostgreSQL 17 riêng. Kết quả 222 passed, 1 skipped, 3 deselected. `uv run --project backend --no-sync pytest -q tests/agent_evals` đạt 11. Validate corpus có 111 hội thoại, 169 lượt. Build Compose fixture và chạy `npm --prefix web run test:e2e` trên 13038 đạt 20, bỏ qua 5 ca live/replay. Backend live trên 18039 dùng tổng 6 request Gemini, 3 lượt holdout khớp nhãn. So sánh `tools/f02_compare.py` với dữ liệu PTIT hiện có cho 0 cặp HomeMatch/ChatGPT/Gemini đủ dữ liệu. Chưa có đo tải mới, kiểm Zep live hay triển khai bản này lên 3030.
+
+Phép thử chấm mù đề xuất ở phiên rà soát đã được thực hiện trong báo cáo trên.
+
+Ngày 09/12/2026, sửa adapter Gemini để phân loại căn cứ theo từng operation và note. Adapter lọc ý giả định khỏi patch, giữ các mục thực sự xác lập cùng tin, và không hiển thị phần lời đáp có thể xác nhận nhầm mục đã bị lọc. Prompt hướng dẫn chọn HARD cho giới hạn thực tế và tách thời điểm tìm khỏi độ đầy đủ của hồ sơ. Các hợp đồng REST/MCP giữ schema nghiệp vụ.
+
+Chạy dev trên ba tình huống và xác nhận trên ba hội thoại holdout khác lượt trước. Bản cuối khớp nhãn cả ba ca sau một lần gặp MODEL_DEADLINE. Tổng 14 lần gửi HTTP, trong đó lần đo holdout hoàn tất dùng 3 request HTTP 200. Bộ chấm nay ghi lỗi lượt kết thúc sớm và tiếp tục hội thoại độc lập khi thread mới chưa có state. [Kết quả và lệnh tái lập](reports/f01-evaluation.md#kiểm-tra-lại-quyết-định-ghi-và-tìm-ngay)
+
+Quan sát trước đợt rà soát: F01-VI-010 chỉ đặt trần mà model mở yêu cầu tìm đang chờ. Bộ chấm cũ chỉ chấm phần hồ sơ ở ca này. Báo cáo rà soát trên ghi thay đổi hợp đồng và lượt kiểm tra bằng ca độc lập.
+
+Ngày 09/12/2026, thêm workflow Offline checks trên PR và push vào main. Backend chạy lint, dependency, unit, PostgreSQL và kiểm tra corpus. Web build Compose ở chế độ fixture, kiểm tra TypeScript và chạy Playwright. `actionlint` 1.7.12 và kiểm tra lockfile đạt. Chưa có lượt GitHub-hosted cho thay đổi local này.
+
+`uv run --no-sync pytest -q -m "not live"` với PostgreSQL 17 thử riêng đạt 203 passed, 1 skipped, 3 deselected. Trong đó có sáu ca mới. Gửi lại cùng request trong khi worker đọc nguồn vẫn giữ đúng một tác vụ. Hoãn khi hồ sơ đã đủ tạo 0 tác vụ. Đổi từng scope trước claim hoặc giữa lúc đọc đều trả STALE và bỏ dữ liệu cũ. Bộ test evaluator đạt 8/8 và corpus có 108 hội thoại hợp lệ. Compose build và khởi động thành công trên cổng thử 13038. `npm run typecheck` đạt. Playwright với `HOMEMATCH_TEST_URL=http://localhost:13038` đạt 19 passed, 5 skipped dành cho cấu hình live hoặc replay.
+
+Đo Gemini 3.1 Flash-Lite trên bốn hội thoại holdout có sẵn qua API local với DB thử riêng. Tổng 5 request, tất cả HTTP 200, không fallback. Một hội thoại khớp toàn bộ nhãn. Ba ca lệch ở strength ngân sách, ghi từ câu giả định và handoff ngay. Mẫu nhỏ này không đạt gate chất lượng. Giữ nguyên mã agent, prompt và nhãn trong lượt đo. Xem [lệnh và kết quả theo ca](reports/f01-evaluation.md#mẫu-holdout-gemini-ngày-09122026).
+
+Việc ưu tiên tiếp theo là xử lý việc ghi tiêu chí từ câu giả định, dùng các họ tình huống ở tập dev để phát triển và giữ một tập độc lập để xác minh.
+
+Ngày 09/12/2026, bản F02 local ở 13035 đạt hai ca live với Gemini 3.1 Flash-Lite. Adapter cũ làm mất union của `Operation.value` khi xuất khai báo hàm qua HTTP, chỉ còn object thứ tự ưu tiên. Adapter mới gửi JSON Schema với đầy đủ kiểu dữ liệu và để F01 kiểm tra giới hạn nghiệp vụ. Một thử nghiệm chuyển nguyên mọi giới hạn Pydantic nhận HTTP 400 vì schema tạo quá nhiều trạng thái. Cũng tái hiện được lượt đã trả đúng quyết định nhưng không gửi chỉ số đoạn cho tin chỉ có một đoạn. Quy tắc tham chiếu duy nhất và regression cho tin nhiều đoạn nằm trong [hợp đồng](docs/f01-contracts.md).
+
+Trong web, `LIVE_PENDING_SEARCH=1`, `HOMEMATCH_TEST_URL=http://localhost:13035`, `npm run test:e2e -- tests/pending-search.spec.ts --max-failures=1` đạt 2/2 trong 34,4 giây. Sau reload, chat 82828680-a1ef-423b-b391-eb0b0d3f31c9 nhận trần 4.000.000 VNĐ và hoàn tất đúng một tác vụ tại Đống Đa, hiển thị bốn tin. Chat 3ea40d83-cf64-4d13-b164-0c0f07bf35de đóng yêu cầu khi người dùng hoãn, tạo 0 tác vụ. Bốn lượt cuối đều HTTP 200, mỗi lượt một request, không fallback. Tổng cả chẩn đoán là 15 HTTP attempts. Ở lượt trả lời ngân sách, model trả REQUEST_LISTINGS khi đã có yêu cầu chờ. State machine dùng lại run gốc. Hai ca này chưa đo tỷ lệ chính xác ngữ nghĩa trên các cách nói khác.
+
+Trong backend, `python -m pytest -q --tb=short` với TEST_DATABASE_URL PostgreSQL đạt 197 passed, 4 skipped, một cảnh báo deprecation Graphiti. Ruff đạt. Các sửa đổi nằm trong `app/chat_model.py`, `app/gemini_wire.py`, `tests/test_gemini_agent.py` cùng tài liệu ở worktree codex/f02-hanoi. Việc ưu tiên tiếp theo là đo quyết định tìm, hoãn, chỉ sửa hồ sơ và mức HARD/SOFT trên tập hội thoại giữ riêng.
+
+Lượt đổi khóa ngày 09/12. Hai khóa mới và hai khóa cũ người dùng đã cấp được lưu bằng Windows DPAPI ngoài repository. Các khóa đang dùng trong cấu hình cũ được lưu thêm với nhãn riêng. Preview 13035 chạy Gemini 3.1 Flash-Lite với khóa mới thứ hai đọc từ kho được mã hóa. Cả hai khóa mới vượt qua phép thử generateContent tối giản. UI nhận HTTP 200 trên 3.1 với cả hai khóa nhưng lượt đầu fallback hoặc hỏi lại khu vực đã nêu do không có patch hồ sơ. Thử đối chứng 3.5 với khóa thứ hai thấy một 503 rồi hồi phục HTTP, nhưng cả hai lượt mở đầu vẫn fallback. Tổng 9 request tạo nội dung. Chưa qua gate hai hội thoại live. Không ghi khóa vào Git, log hay tài liệu.
+
+Lượt chạy lại ngày 09/12. Probe trực tiếp 3.1 Flash-Lite trả 503 trong 1,66 giây với thông báo nhu cầu cao. Trong preview, sau hai HTTP 503 liên tiếp adapter chờ 15 giây và cho một request thử lại. Bộ đếm không tính request bị chặn tại adapter. Lỗi provider và lỗi deadline không tự tạo yêu cầu tìm. 3.5 Flash-Lite trả 200 trong 2,06 giây với probe tối giản, nhưng transcript UI thực tế gặp 503, deadline và lần trả HTTP 200 có patch chuỗi bị cắt còn dấu mở object.
+
+GeminiReply hiện có `preference_patch` dạng object để ghi hồ sơ và trả quyết định trong cùng một lần model. Adapter chuyển patch qua MCP `update_preferences` với chính sách chứng cứ và version hiện có. Regression dựa trên transport kiểm soát xác nhận một quyết định tạo một receipt và lưu yêu cầu chờ. Preview chạy lại 3.1 Flash-Lite sau đối chứng.
+
+Chạy `LIVE_PENDING_SEARCH=1` và `HOMEMATCH_TEST_URL=http://localhost:13035 npm run test:e2e -- tests/pending-search.spec.ts` trên cả hai cấu hình. 3.1 không qua lượt mở đầu. Sau khi áp dụng patch dạng object, 3.5 vẫn gặp 503 rồi deadline ở ca dương, và ca hoãn không nhận được envelope hợp lệ ngay lượt đầu. Tổng 15 request tạo nội dung, gồm hai probe trực tiếp. Bản này vẫn chưa qua gate live hai hội thoại.
+
+Bản mới trên cổng 13035 tách quyết định tìm tin bắt buộc trong hợp đồng Gemini khỏi câu hỏi hồ sơ. Search chuyển trạng thái từ quyết định đã có bằng chứng. Việc ghi ngân sách thành công một mình không làm yêu cầu chờ chạy. Lượt tiếp tục bị từ chối ghi đánh dấu ý định tìm là gián đoạn để tránh chạy trên dữ liệu cũ. Mô tả hợp đồng nằm trong [F01 contracts](docs/f01-contracts.md).
+
+Backend regression dùng PostgreSQL kiểm thử đạt 190 ca, bỏ qua 4. Ruff và TypeScript đạt. `SCRIPTED_PENDING_SEARCH=1` với `npm run test:e2e -- tests/pending-search.spec.ts` đạt 2 ca qua UI, adapter Gemini giả lập và nguồn tin thật. Ca ngân sách tạo đúng một tác vụ hoàn tất và bốn liên kết. Ca hoãn tạo 0 tác vụ. Preview đã quay lại Gemini 3.1 Flash-Lite.
+
+Với `LIVE_PENDING_SEARCH=1`, cả hai ca UI dừng ở lượt mở đầu trên Gemini 3.1 Flash-Lite (4 request, đều 503) và 3.5 Flash-Lite (3 request, một deadline và hai 503). Chạy riêng hai câu trả lời ngắn qua `LIVE_PENDING_ANSWER=1` và `pytest -q -s tests/test_gemini_agent.py -k live_short_answer_from_seeded` dùng hai request, cả hai trả 503. Tổng 9 request thật trong phiên. Gate live vẫn chờ provider phản hồi.
+
+Chẩn đoán Gemini ngày 09/12. Probe HTTP trực tiếp cùng khóa và model 3.1 Flash-Lite trả 200 trong 1,69 giây với yêu cầu tối giản. UI của HomeMatch nhận HTTP 503 trực tiếp sau 4,59 và 2,38 giây. Các lượt deadline đã có request đi nhưng chưa nhận trạng thái HTTP. Thử 3.5 Flash-Lite với cùng hợp đồng vẫn có các lần 503 hoặc deadline. Preview 13035 quay lại 3.1 Flash-Lite, deadline cha giữ 10 giây.
+
+Chat ghi mã HTTP và thời gian tới response headers, dùng một lớp runtime retry tối đa một lần và chỉ khi còn thời gian. Có mã lỗi riêng cho provider 503 và deadline trong lúc đang đợi model. Hai lỗi sau HTTP 200 đã được xử lý: runtime cấp scope CURRENT_SEARCH khi Gemini bỏ qua, và runtime giữ chỉ thị tìm có căn cứ khi đã thay lời xác nhận do model tạo bằng trạng thái nghiệp vụ. REST/MCP vẫn kiểm tra scope, hai version và chứng cứ. Gemini khai báo enum directive trong schema tool. [Google về lỗi Gemini API](https://ai.google.dev/gemini-api/docs/troubleshooting)
+
+`LIVE_PENDING_SEARCH=1`, `HOMEMATCH_TEST_URL=http://localhost:13035`, `npm run test:e2e -- tests/pending-search.spec.ts` trên bản cuối: ca ngân sách hồi phục sau 503 nhưng response 200 hỏi ngân sách mà thiếu chỉ thị bắt đầu tìm, nên test dừng khi không có yêu cầu chờ. Ca hoãn chạm deadline ngay lượt mở đầu. Cả hai chưa nghiệm thu live, và lượt lỗi không xếp tìm. Tổng 18 request Gemini trong phiên gồm hai probe trực tiếp. Bộ regression trước thay đổi enum đạt 185 ca, bỏ qua 4; các ca adapter chạy riêng trên schema mới. Next task giữ nguyên là qua gate live của hai hội thoại với provider phản hồi ổn định.
+
+Regression backend ngày 09/12: `python -m pytest -q --tb=short` với TEST_DATABASE_URL trỏ tới PostgreSQL thử riêng đạt 183 ca, bỏ qua 4 ca có điều kiện. Các lần chạy model thật được ghi riêng bên dưới.
+
+Ngày 09/12, preview 13035 giữ yêu cầu tìm qua các lượt và qua reload. Yêu cầu thông thường có thể chờ địa bàn hoặc trần tiền thuê. Backend kiểm tra snapshot đã lưu rồi ghi lời báo tìm và tạo tác vụ trong cùng transaction tiêu thụ ý định. Hoãn tìm xóa yêu cầu đang chờ. Không có tác vụ hẹn giờ cho ngày mai. Cách xử lý directive, lỗi và retry xem [hợp đồng hội thoại](docs/f01-contracts.md).
+
+Hai ca Playwright trong `web/tests/pending-search.spec.ts` với backend thử riêng, Gemini transport kịch bản và nguồn thuê thật đạt 2/2. Sau reload, câu “4 triệu nhé” trả bốn liên kết Đống Đa trong một danh sách; “để mai tìm” xóa pending và tạo 0 danh sách. Backend kiểm tra thêm việc phát lại request và trường hợp ngân sách cùng lượt hoãn. Build web, TypeScript và Ruff đạt. Thay đổi còn ở worktree F02.
+
+Live chưa đạt. Trong web, `LIVE_PENDING_SEARCH=1` và `HOMEMATCH_TEST_URL=http://localhost:13035` với `npm run test:e2e -- tests/pending-search.spec.ts`: cả hai ca dừng ở lượt mở đầu, tổng bốn HTTP 503 từ Gemini. Trong backend, `LIVE_PENDING_ANSWER=1` và `python -m pytest -q -s tests/test_gemini_agent.py -k live_short_answer_from_seeded` gửi riêng mỗi câu trả lời ngắn sau một lượt mở đầu kiểm soát, mỗi câu một HTTP attempt. Câu trả lời ngân sách hết thời gian, câu hoãn gặp GoogleAPIError. Tổng sáu request tới Gemini trong phiên.
+
+Preview 13035 dùng Gemini 3.1 Flash-Lite ở chế độ live. Giữ DB hội thoại thử cũ, PostgreSQL riêng cho checkpoint qua `CHECKPOINT_DATABASE_URL` (mặc định dùng `DATABASE_URL`). Khi model phát HANDOFF có bằng chứng và trạng thái ghi đã xác định, backend xếp tìm nguồn vào hàng đợi trong cùng transaction chốt lượt. Dispatcher đọc snapshot, kiểm tra version trước và sau I/O, gắn kết quả vào đúng lời đáp. Reload đọc lại từ lịch sử. Fixture F01 chỉ dùng kịch bản test.
+
+Lượt Gemini thật nhận ra yêu cầu xem phòng Tây Hồ 4 triệu nhưng payload thiếu version persistent. Bản sửa lấy cả hai version từ đúng context model đã thấy và từ chối version mâu thuẫn. Lượt phát lại chính hai tool call ấy sau sửa chạy qua UI, MCP và nguồn thật, xét 48 thẻ Trọ Hà Nội, eno.vn trả 0, hiển thị 4 tin và reload thành công. Những lần chạy đầu-cuối mới với Gemini thật gặp HTTP 503 hoặc timeout; ca chỉ thuật lại lời người khác chưa qua gate live. Việc thêm nguồn cấp phòng tại Long Biên vẫn trong backlog.
+
+Kiểm chứng bản chat: trong backend, `python -m pytest -q --tb=short` với PostgreSQL test cho 180 passed, 2 skipped; `ruff check app tests` đạt. Trong web, `npm run build` đạt. Suite UI trực tiếp dùng `LIVE_CHAT_RESEARCH=1`, `HOMEMATCH_TEST_URL=http://localhost:13035` và `npm run test:e2e -- tests/chat-research.spec.ts`. E2E phát lại chỉ thay giao tiếp với model trong một backend thử riêng. Backend 18035 của preview dùng model thật.
+
+Preview 13035 trên `codex/f02-hanoi` dùng `POST /v1/research/hanoi`. Form nhận khu vực, ngân sách và điểm đến từ hồ sơ, cho phép chỉnh theo lượt. Không nhập khu vực sẽ tìm toàn Hà Nội. API cũ của PTIT còn dùng được. Trên cùng trần 4 triệu, mở thêm tối đa ba địa bàn thiếu tăng độ đa dạng của top 5 từ ba lên bốn địa bàn theo nguồn. Tây Hồ và Đống Đa mỗi nơi có bốn đầu mối, Long Biên trả rỗng. Cần nguồn cấp phòng có quyền phân phối để đo số phòng còn trống ở vùng thiếu. [Kết quả và cách đo](reports/f02-rental-search-strategy.md)
+
+Kiểm tra bản Hà Nội ngày 08/12: backend `python -m pytest -q --tb=short` với PostgreSQL test đạt 178 ca, bỏ qua 2. Web `npm run build` thành công; `npm run test:e2e -- tests/research.spec.ts` với HOMEMATCH_TEST_URL ở 13035 và LIVE_RENTAL_SOURCES=1 đạt 3 ca, gồm đọc tin Cầu Giấy rồi tìm toàn thành phố trong cùng giao diện. Phần F02 đang ở worktree, chưa phát hành lên 3030.
+
+Pilot PTIT trước đây có tra API chi tiết eno.vn, đối chiếu Offer với mô tả, bỏ tin đã gỡ, xếp tin theo bằng chứng và độ mới, hiển thị địa chỉ, trích giá và đường đến trường. Chạy nguồn thật cho 1 và 3 đầu mối có giá tháng ở trần 4 và 5 triệu. Có 0 phòng xác minh đủ điều kiện và 0 lượt so sánh đủ ba sản phẩm. [Phương pháp và kết quả](reports/f02-deep-research.md)
+
+Kiểm tra 08/12 trong backend bằng `python -m pytest -q --tb=short` với PostgreSQL test cho 171 passed, 2 skipped. Trong web, `npm run build` đạt và `npm run test:e2e -- tests/research.spec.ts` chạy với HOMEMATCH_TEST_URL trỏ tới 13035, LIVE_RENTAL_SOURCES=1 cho 3 passed. Tại root, `python -m unittest discover -s tests/agent_evals -p test_f02_compare.py` cho 2 passed. Bộ chấm đọc được hai lượt HomeMatch thật.
+
+Pilot live ở cổng 13035, trong Đối chiếu tin thuê → Tìm tin thật. Đã thử qua UI và web proxy với Trọ Hà Nội và MCP eno.vn. Đối chiếu 17 thẻ và 3 chi tiết, giữ 1 đầu mối. Code và test trên worktree codex/f02-hanoi cùng các thay đổi F02 từ trước. Xem [báo cáo PTIT](reports/f02-ptit-pilot.md).
+
+Sau lượt rà lỗi, F01 tính lại trạng thái từ hồ sơ hiệu lực khi mở chat, nạp model và chốt câu hỏi Gemini. F02 dùng chung bộ đọc số tiền, khoảng, cận mở và mẫu số cho nguồn live và tin nhập tay. Đã sửa chọn năm tin trước khi đọc, lỗi một bản ghi làm rớt nguồn, và trả kết quả tìm theo version cũ. Backend đạt 163 ca, UI đạt 20/20, gồm xóa memory trên DB thử riêng. Cùng bộ fixture có 80/108 hội thoại lệch nhãn trên cả hai nhánh. Hai lần gọi Gemini thật đều HTTP 503. Ca F01-VI-005 và kiểm tra receipt khi Gemini phục hồi vẫn nằm trong backlog F01. [Ma trận tái hiện và lệnh kiểm chứng](reports/f01-f02-regression.md)
+
+Kiểm tra ngày 08/12/2026. Trong backend, `python -m pytest -q -m "not live"` với PostgreSQL test cho 138 passed, 1 skipped, 1 deselected. Ruff và kiểm tra uv lock đạt. Trong web, `npm run build` đạt, `npm run test:e2e -- tests/research.spec.ts` với HOMEMATCH_TEST_URL trỏ tới 13035 và LIVE_RENTAL_SOURCES=1 cho 2 passed, gồm kiểm tra nguồn live qua UI và ca điền giá sai. Cổng 3030 và 13035 cùng trả HTTP 200.
+
+Ca Gemini liên quan câu hỏi chờ của F01 nằm trong backlog. Trên cơ sở dữ liệu thử riêng, mở một thread đã hỏi khu vực, lưu khu vực bằng form rồi gửi một câu hỏi về khu vực đang dùng. Dùng một request Gemini và kiểm tra SSE trả khu vực đã lưu, không tạo câu hỏi chờ mới cho khu vực và không ghi thêm nhu cầu.
 
 ## 4. Thứ tự triển khai và gate
 

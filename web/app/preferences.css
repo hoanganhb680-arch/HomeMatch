@@ -269,3 +269,32 @@
   color: var(--primary-dark);
   font-size: .82rem;
 }
+
+
+.manual-assessment.profile-panel, .manual-assessment form, .manual-assessment fieldset { display: grid; gap: 12px; }
+.manual-assessment h2, .assessment-result h3 { font-size: 1rem; }
+.profile-shell:modal .manual-assessment > h2 { display: none; }
+.manual-assessment p { font-size: .82rem; }
+.manual-assessment fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+.manual-assessment textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  padding: 8px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.assessment-result { padding-top: 12px; border-top: 1px solid var(--border); }
+.assessment-result ul { list-style: none; padding: 0; margin: 0; }
+.assessment-result li {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+  padding-top: 10px;
+  font-size: .82rem;
+  overflow-wrap: anywhere;
+}
+.assessment-result li span, .assessment-result li q { color: var(--muted); }

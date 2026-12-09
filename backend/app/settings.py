@@ -17,6 +17,9 @@ class Settings:
         default_factory=lambda: os.getenv("DEMO_PASSWORD", "homematch-demo"), repr=False
     )
     model_mode: str = field(default_factory=lambda: os.getenv("MODEL_MODE", "fixture"))
+    checkpoint_database_url: str | None = field(
+        default_factory=lambda: os.getenv("CHECKPOINT_DATABASE_URL") or None, repr=False
+    )
     model_provider: str = field(default_factory=lambda: os.getenv("F01_MODEL_PROVIDER", "openai"))
     gemini_model: str = field(
         default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")

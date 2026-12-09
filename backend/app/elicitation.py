@@ -49,8 +49,20 @@ class Update(Model):
 
 
 class UserDirective(Model):
-    kind: Literal["STOP_QUESTIONS", "RESUME_QUESTIONS", "SKIP_REMAINDER", "HANDOFF"]
+    kind: Literal[
+        "STOP_QUESTIONS",
+        "RESUME_QUESTIONS",
+        "SKIP_REMAINDER",
+        "HANDOFF",
+        "REQUEST_SEARCH",
+        "CONTINUE_SEARCH",
+        "DEFER_SEARCH",
+    ]
     evidence_text: str = Field(min_length=1, max_length=4000)
+
+
+class QuestionDirective(UserDirective):
+    kind: Literal["STOP_QUESTIONS", "RESUME_QUESTIONS", "SKIP_REMAINDER"]
 
 
 class Envelope(Model):
@@ -76,6 +88,10 @@ class Envelope(Model):
     elicitation_update: Update = Field(default_factory=Update)
     handoff_requested: bool = False
     user_directive: UserDirective | None = None
+    question_control: QuestionDirective | None = Field(
+        default=None,
+        description="Independent question policy instruction accompanying a search directive.",
+    )
     claims_profile_write: bool = False
 
 
@@ -94,10 +110,15 @@ def fresh_state():
     }
 
 
-def missing(profile, state):
+def resolved_fields(profile):
     items = profile["profile"]["items"]
-    resolved = {k for k, v in items.items() if v["state"] in ("KNOWN", "INDIFFERENT")}
-    handled = resolved | set(state["skipped_fields"]) | set(state["deferred_fields"])
+    return {k for k, v in items.items() if v["state"] in ("KNOWN", "INDIFFERENT")}
+
+
+def missing(profile, state):
+    handled = (
+        resolved_fields(profile) | set(state["skipped_fields"]) | set(state["deferred_fields"])
+    )
     return [group[0] for group in CORE if not handled.intersection(group)]
 
 
@@ -115,12 +136,12 @@ def eligible(profile, state):
     }
 
 
-def resolved_pending_fields(profile, state):
-    items = profile["profile"]["items"]
+def current_dialogue_state(profile, state):
+    resolved = resolved_fields(profile)
     return {
-        question["field"]
-        for question in state["pending_questions"]
-        if items.get(question.get("field"), {}).get("state") in {"KNOWN", "INDIFFERENT"}
+        **state,
+        "core_resolved": not missing(profile, state),
+        "pending_questions": [q for q in state["pending_questions"] if q["field"] not in resolved],
     }
 
 

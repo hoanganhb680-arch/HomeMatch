@@ -1,0 +1,794 @@
+{
+  "mode": "fixture",
+  "split": "all",
+  "baseline": "c5dc2ed",
+  "matches_baseline_failures": true,
+  "sample": 108,
+  "turn_sample": 166,
+  "failed": 80,
+  "metrics": {
+    "value_extraction": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 76,
+      "f1": 0.0
+    },
+    "strength": {
+      "matches": 0,
+      "sample": 0,
+      "rate": null
+    },
+    "scope": {
+      "matches": 0,
+      "sample": 76,
+      "rate": 0.0
+    },
+    "optional_recall": {
+      "matches": 0,
+      "sample": 0,
+      "rate": null
+    },
+    "false_extraction": {
+      "matches": 0,
+      "sample": 94,
+      "rate": 0.0
+    },
+    "stop_decisions": {
+      "matches": 4,
+      "sample": 32,
+      "rate": 0.125
+    },
+    "optional_value_scope_recall": {
+      "matches": 0,
+      "sample": 18,
+      "rate": 0.0
+    },
+    "fixture_strength_violations": {
+      "matches": 0,
+      "sample": 166,
+      "rate": 0.0
+    },
+    "structural_question_violations": {
+      "matches": 0,
+      "sample": 166,
+      "rate": 0.0
+    },
+    "labeled_question_mismatches": {
+      "matches": 28,
+      "sample": 82,
+      "rate": 0.34146341463414637
+    },
+    "repeated_question_turns": {
+      "matches": 0,
+      "sample": 166,
+      "rate": 0.0
+    },
+    "budget_violations": {
+      "matches": 0,
+      "sample": 166,
+      "rate": 0.0
+    },
+    "fallbacks": {
+      "matches": 0,
+      "sample": 166,
+      "rate": 0.0
+    },
+    "dialogues_with_skip": {
+      "matches": 0,
+      "sample": 108,
+      "rate": 0.0
+    },
+    "dialogues_with_useful_core": {
+      "matches": 0,
+      "sample": 108,
+      "rate": 0.0
+    },
+    "false_save_confirmation": {
+      "matches": 0,
+      "sample": 166,
+      "rate": 0.0
+    },
+    "fixture_profile_field_writes": 0,
+    "runtime_counters": {
+      "model_transport_retries": {
+        "sample": 166,
+        "total": 0,
+        "max": 0
+      },
+      "envelope_errors": {
+        "sample": 166,
+        "total": 0,
+        "max": 0
+      },
+      "tool_http_attempts": {
+        "sample": 166,
+        "total": 0,
+        "max": 0
+      },
+      "get_preferences": {
+        "sample": 166,
+        "total": 0,
+        "max": 0
+      },
+      "graph_steps": {
+        "sample": 166,
+        "total": 166,
+        "max": 1
+      },
+      "model_decisions": {
+        "sample": 166,
+        "total": 166,
+        "max": 1
+      },
+      "model_http_attempts": {
+        "sample": 166,
+        "total": 0,
+        "max": 0
+      },
+      "tool_transport_retries": {
+        "sample": 166,
+        "total": 0,
+        "max": 0
+      },
+      "update_preferences": {
+        "sample": 166,
+        "total": 0,
+        "max": 0
+      },
+      "logical_tool_calls": {
+        "sample": 166,
+        "total": 0,
+        "max": 0
+      }
+    },
+    "turns_to_useful_core": {
+      "sample": 0,
+      "median": null,
+      "p95": null
+    }
+  },
+  "failures": [
+    {
+      "id": "F01-VI-005",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-006",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-007",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-008",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-009",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-010",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-011",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-012",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-021",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 2: missing reply term 'không gian'",
+        "turn 3: changed fields []; expected [('CURRENT_SEARCH', 'property_type')]",
+        "turn 3: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-022",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'location.area')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 2: missing reply term 'không gian'",
+        "turn 3: changed fields []; expected [('CURRENT_SEARCH', 'property_type')]",
+        "turn 3: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-023",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'location.area')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 2: missing reply term 'không gian'",
+        "turn 3: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 3: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-024",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 2: missing reply term 'không gian'",
+        "turn 3: changed fields []; expected [('CURRENT_SEARCH', 'location.area')]",
+        "turn 3: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-025",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'amenities.balcony')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 2: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-026",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'amenities.balcony')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-027",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'amenities.balcony')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-028",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'amenities.balcony')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-029",
+      "issues": [
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'amenities.parking')]",
+        "turn 2: successful receipts 0; expected 1",
+        "turn 2: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-030",
+      "issues": [
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'amenities.parking')]",
+        "turn 2: successful receipts 0; expected 1",
+        "turn 2: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-031",
+      "issues": [
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'amenities.parking')]",
+        "turn 2: successful receipts 0; expected 1",
+        "turn 2: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-032",
+      "issues": [
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'amenities.parking')]",
+        "turn 2: successful receipts 0; expected 1",
+        "turn 2: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-033",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'living_rules.pets')]",
+        "turn 2: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-034",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'living_rules.pets')]",
+        "turn 2: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-035",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'living_rules.pets')]",
+        "turn 2: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-036",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'living_rules.pets')]",
+        "turn 2: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-037",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: unexpected question fields []"
+      ]
+    },
+    {
+      "id": "F01-VI-038",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: unexpected question fields []"
+      ]
+    },
+    {
+      "id": "F01-VI-039",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: unexpected question fields []"
+      ]
+    },
+    {
+      "id": "F01-VI-040",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: unexpected question fields []"
+      ]
+    },
+    {
+      "id": "F01-VI-041",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-042",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-043",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-044",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-053",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: missing reply term 'không gian'"
+      ]
+    },
+    {
+      "id": "F01-VI-054",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: missing reply term 'không gian'"
+      ]
+    },
+    {
+      "id": "F01-VI-055",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: missing reply term 'không gian'"
+      ]
+    },
+    {
+      "id": "F01-VI-056",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: missing reply term 'không gian'"
+      ]
+    },
+    {
+      "id": "F01-VI-061",
+      "issues": [
+        "turn 1: deferred_fields mismatch",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'location.area')]",
+        "turn 2: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-062",
+      "issues": [
+        "turn 1: deferred_fields mismatch"
+      ]
+    },
+    {
+      "id": "F01-VI-063",
+      "issues": [
+        "turn 1: deferred_fields mismatch"
+      ]
+    },
+    {
+      "id": "F01-VI-064",
+      "issues": [
+        "turn 1: deferred_fields mismatch"
+      ]
+    },
+    {
+      "id": "F01-VI-065",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max'), ('CURRENT_SEARCH', 'location.area'), ('CURRENT_SEARCH', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-066",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target'), ('CURRENT_SEARCH', 'location.area'), ('CURRENT_SEARCH', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-067",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max'), ('CURRENT_SEARCH', 'location.area'), ('CURRENT_SEARCH', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-068",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target'), ('CURRENT_SEARCH', 'location.area'), ('CURRENT_SEARCH', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-069",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target'), ('CURRENT_SEARCH', 'location.area'), ('CURRENT_SEARCH', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: unexpected question fields []"
+      ]
+    },
+    {
+      "id": "F01-VI-070",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max'), ('CURRENT_SEARCH', 'location.area'), ('CURRENT_SEARCH', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: unexpected question fields []"
+      ]
+    },
+    {
+      "id": "F01-VI-071",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target'), ('CURRENT_SEARCH', 'location.area'), ('CURRENT_SEARCH', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: unexpected question fields []"
+      ]
+    },
+    {
+      "id": "F01-VI-072",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target'), ('CURRENT_SEARCH', 'location.area'), ('CURRENT_SEARCH', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: unexpected question fields []"
+      ]
+    },
+    {
+      "id": "F01-VI-073",
+      "issues": [
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-074",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-075",
+      "issues": [
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-076",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1",
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-077",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: unexpected question fields []",
+        "turn 3: unexpected question fields []",
+        "turn 4: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-078",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: unexpected question fields []",
+        "turn 3: unexpected question fields []",
+        "turn 4: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-079",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: unexpected question fields []",
+        "turn 3: unexpected question fields []",
+        "turn 4: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-080",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: unexpected question fields []",
+        "turn 3: unexpected question fields []",
+        "turn 4: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-081",
+      "issues": [
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'amenities.balcony')]",
+        "turn 2: successful receipts 0; expected 1",
+        "turn 2: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-082",
+      "issues": [
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'amenities.balcony')]",
+        "turn 2: successful receipts 0; expected 1",
+        "turn 2: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-083",
+      "issues": [
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'amenities.balcony')]",
+        "turn 2: successful receipts 0; expected 1",
+        "turn 2: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-084",
+      "issues": [
+        "turn 1: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}",
+        "turn 2: changed fields []; expected [('CURRENT_SEARCH', 'amenities.balcony')]",
+        "turn 2: successful receipts 0; expected 1",
+        "turn 2: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-085",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: skipped_fields mismatch",
+        "turn 3: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-086",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: skipped_fields mismatch",
+        "turn 3: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-087",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: skipped_fields mismatch",
+        "turn 3: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-088",
+      "issues": [
+        "turn 1: unexpected question fields []",
+        "turn 2: skipped_fields mismatch",
+        "turn 3: mode/reason/handoff mismatch: {'mode': 'ACTIVE', 'stop_reason': None, 'handoff': False}"
+      ]
+    },
+    {
+      "id": "F01-VI-093",
+      "issues": [
+        "turn 1: new unresolved notes 0; expected 1",
+        "turn 1: unresolved note missing labeled meaning/scope",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-094",
+      "issues": [
+        "turn 1: new unresolved notes 0; expected 1",
+        "turn 1: unresolved note missing labeled meaning/scope",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-095",
+      "issues": [
+        "turn 1: new unresolved notes 0; expected 1",
+        "turn 1: unresolved note missing labeled meaning/scope",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-096",
+      "issues": [
+        "turn 1: new unresolved notes 0; expected 1",
+        "turn 1: unresolved note missing labeled meaning/scope",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-097",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'living_rules.pets')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-098",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'amenities.washing_machine')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-099",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'amenities.private_bathroom')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-100",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'commute.max')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-101",
+      "issues": [
+        "turn 1: changed fields []; expected [('PERSISTENT', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-102",
+      "issues": [
+        "turn 1: changed fields []; expected [('PERSISTENT', 'living_rules.pets')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-103",
+      "issues": [
+        "turn 1: changed fields []; expected [('PERSISTENT', 'location.area')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-104",
+      "issues": [
+        "turn 1: changed fields []; expected [('PERSISTENT', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-105",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.max')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-106",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'property_type')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-107",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'amenities.air_conditioning')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    },
+    {
+      "id": "F01-VI-108",
+      "issues": [
+        "turn 1: changed fields []; expected [('CURRENT_SEARCH', 'budget.target')]",
+        "turn 1: successful receipts 0; expected 1"
+      ]
+    }
+  ],
+  "external_scenarios_not_run": [
+    "F01-FAULT-T12",
+    "F01-FAULT-T13",
+    "F01-FAULT-T14",
+    "F01-FAULT-T15",
+    "F01-FAULT-T16",
+    "F01-FAULT-T17",
+    "F01-FAULT-T18",
+    "F01-FAULT-T19",
+    "F01-FAULT-T20",
+    "F01-FAULT-T21",
+    "F01-FAULT-T22a",
+    "F01-FAULT-T22b",
+    "F01-FAULT-T23",
+    "F01-FAULT-T24",
+    "F01-FAULT-E15",
+    "F01-FAULT-E16",
+    "F01-FAULT-E17",
+    "F01-FAULT-E18",
+    "F01-FAULT-E19",
+    "F01-FAULT-E05"
+  ]
+}

@@ -16,8 +16,9 @@ def main():
     command.upgrade(Config(str(root / "alembic.ini")), "head")
     engine = build_engine(settings.database_url)
     try:
-        if engine.dialect.name == "postgresql":
-            url = make_url(settings.database_url).set(drivername="postgresql")
+        checkpoint_url = make_url(settings.checkpoint_database_url or settings.database_url)
+        if checkpoint_url.get_backend_name() == "postgresql":
+            url = checkpoint_url.set(drivername="postgresql")
             with PostgresSaver.from_conn_string(url.render_as_string(hide_password=False)) as saver:
                 saver.setup()
         seed(make_session_factory(engine), settings.demo_password)

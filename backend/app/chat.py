@@ -5,8 +5,10 @@ import time
 from contextlib import AsyncExitStack, asynccontextmanager
 from copy import deepcopy
 
+from pydantic import ValidationError
 from sqlalchemy import func, select
 
+from .chat_research import ChatResearch, interrupt_search, resolve_search_turn, visible_research
 from .db import (
     Message,
     Privacy,
@@ -23,10 +25,11 @@ from .elicitation import (
     Envelope,
     advance,
     control,
+    current_dialogue_state,
     fresh_state,
     missing,
     recap,
-    resolved_pending_fields,
+    resolved_fields,
 )
 from .fixture_agent import fixture_patch, fixture_reply
 from .gemini_wire import GeminiReply, message_segments
@@ -46,6 +49,10 @@ class ChatError(Exception):
 
 class BudgetExceeded(Exception):
     pass
+
+
+class ModelUnavailable(Exception):
+    """The provider is cooling down after consecutive overload responses."""
 
 
 def initial_counters(mode):
@@ -79,7 +86,7 @@ class Turn:
         self.seen = set()
         self.write_lock = asyncio.Lock()
         self.receipts = []
-        self.last_error = None
+        self.unconfirmed_writes: set[str | None] = set()
         self.relative_conflict = False
         self.memory_consent_revision = run.memory_consent_revision
         self.memory_attempted = False
@@ -122,7 +129,13 @@ class Turn:
             if name == "update_preferences" and self.relative_conflict:
                 raise BudgetExceeded("relative update requires a new user decision")
             cls = {"get_preferences": ReadInput, "update_preferences": UpdateInput}[name]
-            arguments = cls.model_validate(arguments).model_dump(mode="json")
+            is_write = name == "update_preferences"
+            try:
+                arguments = cls.model_validate(arguments).model_dump(mode="json")
+            except ValidationError:
+                if is_write:
+                    self.unconfirmed_writes.add(None)
+                raise
             call_key = fingerprint([name, arguments])
             if call_key in self.seen:
                 self.counters["no_progress"] += 1
@@ -131,6 +144,13 @@ class Turn:
             limit = 1 if name == "get_preferences" else 2
             if self.counters["logical_tool_calls"] >= 3 or self.counters[name] >= limit:
                 raise BudgetExceeded("tool calls")
+            if is_write:
+                # A later unrelated success cannot resolve this intent. A retry with
+                # newer versions may resolve it if the requested operations match.
+                write_key = fingerprint(
+                    {k: v for k, v in arguments.items() if k != "expected_versions"}
+                )
+                self.unconfirmed_writes.add(write_key)
             self.counters["logical_tool_calls"] += 1
             self.counters["graph_steps"] += 1
             self.counters[name] += 1
@@ -159,16 +179,15 @@ class Turn:
             )
             if name == "get_preferences" and result.get("scope") == "EFFECTIVE":
                 self.profile = result
-            if name == "update_preferences":
+            if is_write:
                 if result.get("status") in ("SUCCESS", "NO_CHANGE"):
-                    self.last_error = None
+                    self.unconfirmed_writes.discard(write_key)
                     self.receipts.append(result)
                     self.profile = result["snapshot"]
                 else:
-                    self.last_error = result.get("status", "UNKNOWN_OUTCOME")
                     if result.get("snapshot"):
                         self.profile = result["snapshot"]
-                    self.relative_conflict = self.last_error in {
+                    self.relative_conflict = result.get("status") in {
                         "VERSION_CONFLICT",
                         "NEEDS_CLARIFICATION",
                     } and any(
@@ -189,6 +208,7 @@ class ChatRuntime:
         self.tasks = {}
         self.capacity = asyncio.Semaphore(12)
         self.model = None
+        self.research = ChatResearch(sessions, preferences)
 
     def mount_mcp(self, app):
         app.mount("/mcp", self.mcp.app)
@@ -202,14 +222,16 @@ class ChatRuntime:
 
                 self.model = await stack.enter_async_context(LiveAgent.open(self.settings))
             reaper = asyncio.create_task(self.recover())
+            researcher = asyncio.create_task(self.research.serve())
             try:
                 yield
             finally:
                 reaper.cancel()
+                researcher.cancel()
                 pending = list(self.tasks.values())
                 for task in pending:
                     task.cancel()
-                await asyncio.gather(reaper, *pending, return_exceptions=True)
+                await asyncio.gather(reaper, researcher, *pending, return_exceptions=True)
 
     @staticmethod
     def event(db, run, kind, payload):
@@ -347,6 +369,10 @@ class ChatRuntime:
             if row is None:
                 raise ChatError(403, "FORBIDDEN", "Bạn không có quyền truy cập hội thoại.")
             thread, search = row
+            state = thread.state
+            profile = self.preferences.snapshot(self.preferences.rows(db, owner, search.id))
+            if state:
+                state = current_dialogue_state(profile, state)
             messages = db.execute(
                 select(
                     Message,
@@ -358,6 +384,8 @@ class ChatRuntime:
                     )
                     .exists()
                     .label("profile_written"),
+                    Run.result["research"].label("research"),
+                    Run.result["versions"].label("versions"),
                 )
                 .join(Run, Run.id == Message.run_id)
                 .where(Message.thread_id == thread.id, Run.owner_id == owner)
@@ -370,7 +398,7 @@ class ChatRuntime:
                 "created_at": thread.created_at,
                 "search_title": search.title,
                 "search_created_at": search.created_at,
-                "state": thread.state,
+                "state": state,
                 "messages": [
                     {
                         "id": m.id,
@@ -378,8 +406,13 @@ class ChatRuntime:
                         "text": m.text,
                         "created_at": m.created_at,
                         **({"profile_written": written} if m.role == "assistant" else {}),
+                        **(
+                            {"research": visible_research(research, versions, profile["versions"])}
+                            if m.role == "assistant" and research
+                            else {}
+                        ),
                     }
-                    for m, written in messages
+                    for m, written, research, versions in messages
                 ],
                 "active_run_id": db.scalar(
                     select(Run.id).where(Run.thread_id == thread_id, Run.status == "RUNNING")
@@ -388,6 +421,14 @@ class ChatRuntime:
 
     def view(self, db, run):
         result = dict(run.result)
+        if report := result.get("research"):
+            thread = self.owned_thread(db, run.owner_id, run.thread_id)
+            profile = self.preferences.snapshot(
+                self.preferences.rows(db, run.owner_id, thread.search_id)
+            )
+            result["research"] = visible_research(
+                report, result.get("versions"), profile["versions"]
+            )
         if run.status == "RUNNING":
             result["receipts"] = self.receipts(db, run)
         return {
@@ -473,7 +514,9 @@ class ChatRuntime:
             if run.status == "RUNNING":
                 self.finish(db, run, status, **kwargs)
 
-    def finish(self, db, run, status, *, reply=None, counters=None, error=None):
+    def finish(
+        self, db, run, status, *, reply=None, counters=None, error=None, unconfirmed_write=False
+    ):
         thread = self.owned_thread(db, run.owner_id, run.thread_id)
         source = db.scalar(select(Message).where(Message.run_id == run.id, Message.role == "user"))
         receipts = self.report_receipts(db, run)
@@ -487,30 +530,74 @@ class ChatRuntime:
         counters = dict(counters or run.counters)
         state = thread.state or fresh_state()
         answer = Message(id=uid(), thread_id=thread.id, run_id=run.id, role="assistant")
+        blocked_handoff = False
+        search_origin = None
         if status == "COMPLETED":
             try:
                 if isinstance(reply, GeminiReply):
                     provider_reply, reply = reply, None
                     segments = message_segments(source.text)
                     reply = provider_reply.envelope(segments)
-                    resolved = resolved_pending_fields(profile, state)
+                    resolved = resolved_fields(profile)
                     if resolved.intersection(reply.question_fields):
-                        # The transcript still contains the old question. Keep the answer
-                        # and discard questions resolved in the profile at finalization.
+                        # A form edit can resolve even a first question during the model call.
                         questions = [q for q in provider_reply.questions if q.field not in resolved]
                         reply = provider_reply.model_copy(update={"questions": questions}).envelope(
                             segments
                         )
                 if reply is None:
                     raise ValueError("missing or invalid structured reply")
+                if reply.question_control:
+                    if reply.user_directive is None or reply.user_directive.kind not in {
+                        "REQUEST_SEARCH",
+                        "CONTINUE_SEARCH",
+                        "DEFER_SEARCH",
+                        "HANDOFF",
+                    }:
+                        raise ValueError("a separate question control requires a search directive")
+                    # Apply before F02 checks whether it may ask for a missing field.
+                    state = control(state, source.text, reply.question_control)
+                if unconfirmed_write:
+                    directive = reply.user_directive
+                    if directive and directive.kind in {
+                        "HANDOFF",
+                        "REQUEST_SEARCH",
+                        "CONTINUE_SEARCH",
+                    }:
+                        control(
+                            state, source.text, directive
+                        )  # Check grounding without applying the pause.
+                        blocked_handoff = True
+                        state = interrupt_search(state)
+                        directive = None
+                    reply = Envelope(
+                        reply_text="Có mục chưa cập nhật được trong hồ sơ.",
+                        user_directive=directive,
+                    )
+                pending = state.get("pending_search")
+                dispatch = None
+                if not unconfirmed_write or (
+                    reply.user_directive and reply.user_directive.kind == "DEFER_SEARCH"
+                ):
+                    reply, pending, dispatch = resolve_search_turn(state, reply, profile, run.id)
                 if reply.claims_profile_write:
                     raise ValueError("only the runtime may report persistence")
                 state = advance(state, source.text, profile, reply, run.id, answer.id)
+                if pending:
+                    state["pending_search"] = pending
+                else:
+                    state.pop("pending_search", None)
+                if dispatch:
+                    search_origin = dispatch
+                    state.update(
+                        mode="PAUSED", stop_reason="HANDOFF_REQUESTED", pending_questions=[]
+                    )
                 answer.text = (
                     f"{recap(receipts)} {reply.reply_text}" if receipts else reply.reply_text
                 )
             except ValueError:
                 counters.update(fallback=True, envelope_errors=counters["envelope_errors"] + 1)
+                state = interrupt_search(state)
                 directive = reply.user_directive if reply is not None else None
                 if directive and directive.kind in {"STOP_QUESTIONS", "SKIP_REMAINDER"}:
                     try:
@@ -530,7 +617,13 @@ class ChatRuntime:
                 answer.text = reply.reply_text
             thread.state = state
         else:
+            if state.get("pending_search"):
+                thread.state = interrupt_search(state)
             base = "Đã dừng lượt chat." if status == "CANCELLED" else "Lượt chat đã gián đoạn."
+            if error == "MODEL_UNAVAILABLE":
+                base = "Dịch vụ xử lý hội thoại đang bận. Bạn có thể gửi lại tin nhắn."
+            if error == "MODEL_DEADLINE":
+                base = "Lượt xử lý hội thoại đã hết thời gian chờ. Bạn có thể gửi lại tin nhắn."
             answer.text = base + (" " + recap(receipts) if receipts else "")
         db.add(answer)
         self.memory.enqueue_turn(
@@ -544,9 +637,10 @@ class ChatRuntime:
         run.status = status
         run.counters = counters
         unresolved = missing(profile, state)
+        items = profile["profile"]["items"]
         if (
-            any(k in profile["profile"]["items"] for k in ("budget.max", "budget.target"))
-            and "budget.cost_scope" not in profile["profile"]["items"]
+            any(items.get(k, {}).get("state") == "KNOWN" for k in ("budget.max", "budget.target"))
+            and items.get("budget.cost_scope", {}).get("state", "UNKNOWN") == "UNKNOWN"
         ):
             unresolved.append("budget.cost_scope")
         run.result = {
@@ -555,10 +649,16 @@ class ChatRuntime:
             "profile_snapshot_ref": snapshot.id,
             "versions": profile["versions"],
             "unresolved_fields": unresolved,
-            "handoff_requested": status == "COMPLETED" and reply.handoff_requested,
+            "handoff_requested": search_origin is not None,
             "committed_operation_ids": [r["operation_id"] for r in receipts],
             "receipts": receipts,
         }
+        if blocked_handoff:
+            run.result = dict(run.result, handoff_blocked_reason="UNCONFIRMED_PROFILE_WRITE")
+        if run.result["handoff_requested"]:
+            run.result = dict(
+                run.result, search_request_run_id=search_origin, research={"status": "QUEUED"}
+            )
         if error:
             run.result = dict(run.result, error=error)
         if status == "COMPLETED":
@@ -608,48 +708,70 @@ class ChatRuntime:
                     reply = await self.model.invoke(turn, memory)
                 else:
                     turn.decision()
+                    turn.state = current_dialogue_state(turn.profile, turn.state)
                     patch = fixture_patch(source.text, turn.profile, turn.state)
                     if patch:
                         await turn.tool("update_preferences", patch)
                         turn.decision()
                     reply = fixture_reply(source.text, turn.profile, turn.state)
-                if turn.last_error and reply is not None:
-                    reply = reply.model_copy(
-                        update={
-                            "reply_text": "Có mục chưa cập nhật được trong hồ sơ.",
-                            "questions": [],
-                            **({} if isinstance(reply, GeminiReply) else {"question_fields": []}),
-                            "claims_profile_write": False,
-                        }
-                    )
-            self.terminate(run.owner_id, run_id, "COMPLETED", reply=reply, counters=turn.counters)
+            self.terminate(
+                run.owner_id,
+                run_id,
+                "COMPLETED",
+                reply=reply,
+                counters=turn.counters,
+                unconfirmed_write=bool(turn.unconfirmed_writes),
+            )
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - finalize every accepted run after adapter failures.
-            logger.warning("chat_run_interrupted error_class=%s", type(exc).__name__)
+            error = type(exc).__name__
             if turn:
                 turn.counters["fallback"] = True
+                trace = turn.counters.get("model_http_trace", [])
+                if isinstance(exc, TimeoutError) and trace and trace[-1]["status"] is None:
+                    error = "MODEL_DEADLINE"
+                elif (
+                    isinstance(exc, ModelUnavailable)
+                    or getattr(exc, "code", None) == 503
+                    or getattr(exc, "status_code", None) == 503
+                ):
+                    error = "MODEL_UNAVAILABLE"
+            logger.warning(
+                "chat_run_interrupted error=%s error_class=%s", error, type(exc).__name__
+            )
             self.terminate(
                 run.owner_id,
                 run_id,
                 "FAILED",
-                error=type(exc).__name__,
+                error=error,
                 counters=turn.counters if turn else None,
             )
 
     def coordinator_handoff(self, owner, run_id, *, expected_versions):
         """Resolve the server-owned run and immutable snapshot for an authorized Coordinator."""
-        with self.sessions() as db:
+        with self.sessions.begin() as db:
+            lock_account(db, owner)
             run = self.owned_run(db, owner, run_id)
             thread = self.owned_thread(db, owner, run.thread_id)
             info = run.result
+            if info.get("handoff_blocked_reason") == "UNCONFIRMED_PROFILE_WRITE":
+                raise ChatError(
+                    409, "UNCONFIRMED_PROFILE_WRITE", "Cần kiểm tra phần nhu cầu chưa lưu."
+                )
             if run.status != "COMPLETED" or not info.get("handoff_requested"):
                 raise ChatError(409, "NO_HANDOFF", "Lượt chat chưa yêu cầu bàn giao.")
             snapshot = db.get(Snapshot, info["profile_snapshot_ref"])
             if not snapshot or snapshot.owner_id != owner or snapshot.search_id != thread.search_id:
                 raise ChatError(403, "FORBIDDEN", "Không có quyền truy cập bản chụp.")
-            if snapshot.document["versions"] != expected_versions:
-                raise ChatError(409, "VERSION_CONFLICT", "Phiên bản bản chụp không khớp.")
+            current = self.preferences.snapshot(self.preferences.rows(db, owner, thread.search_id))
+            if (
+                expected_versions != snapshot.document["versions"]
+                or expected_versions != current["versions"]
+            ):
+                raise ChatError(
+                    409, "VERSION_CONFLICT", "Nhu cầu đã thay đổi. Vui lòng kiểm tra lại."
+                )
             return {
                 k: info[k]
                 for k in (

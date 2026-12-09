@@ -1,0 +1,89 @@
+name: Offline checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: homematch_test
+          POSTGRES_USER: homematch
+          POSTGRES_PASSWORD: homematch-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U homematch -d homematch_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://homematch:homematch-ci-only@127.0.0.1:5432/homematch_test
+      MODEL_MODE: fixture
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.13"
+      - name: Install locked Python dependencies
+        run: uv sync --locked --python 3.11
+      - name: Check lint and dependency compatibility
+        run: |
+          uv pip check
+          uv run --no-sync ruff check app tests
+      - name: Run unit and PostgreSQL integration tests
+        run: uv run --no-sync pytest -q -m "not live"
+      - name: Check evaluator and corpus without a model
+        run: |
+          uv run --no-sync pytest -q ../tests/agent_evals
+          uv run --no-sync python ../tools/f01_evaluate.py --validate-only --split all
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: homematch-ci
+      HOMEMATCH_TEST_URL: http://localhost:3030
+      MODEL_MODE: fixture
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install locked web dependencies and check types
+        working-directory: web
+        run: |
+          npm ci
+          npm run typecheck
+          npx --no-install playwright install --with-deps chromium
+      - name: Build and start the fixture stack
+        run: docker compose --env-file /dev/null up --build --wait --wait-timeout 120
+      - name: Run browser tests without live integrations
+        working-directory: web
+        run: npm run test:e2e
+      - name: Print service logs on failure
+        if: failure()
+        run: docker compose --env-file /dev/null logs --no-color
+      - name: Stop the fixture stack
+        if: always()
+        run: docker compose --env-file /dev/null down --volumes

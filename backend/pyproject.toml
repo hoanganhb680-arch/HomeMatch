@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.11,<3.14"
 dependencies = [
   "alembic>=1.16,<2",
+  "beautifulsoup4>=4.13,<5",
   "fastapi>=0.116,<1",
   "graphiti-core[falkordb,google-genai]==0.31.2",
   "httpx>=0.28,<1",

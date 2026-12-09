@@ -25,7 +25,25 @@ export type Conversation = {
   id: string; search_id: string; title: string; created_at: number;
   search_title: string; search_created_at: number; preview?: string;
 };
-export type Message = { id: string; role: "user" | "assistant"; text: string; created_at: number; profile_written?: boolean };
+export type CriterionGap = {
+  field: string; label: string; value: unknown; strength: Strength | null; status: "UNKNOWN" | "DIFFERS" | "OTHER_VALUE";
+  observed?: number | null;
+  reason?: "TOTAL_COST" | "COST_SCOPE" | null;
+};
+export type RentalLead = {
+  url: string; title: string; source: string; price_quote: string;
+  detail_price_quote: string | null; evidence: string; publisher_origin?: string | null;
+  posted_on?: string | null; street_address: string | null; floor_area_m2?: number | null;
+  criteria_gaps?: CriterionGap[];
+};
+export type ChatResearch = {
+  status: "QUEUED" | "READING" | "FAILED" | "STALE" | "COMPLETED"; area?: string;
+  max_rent_vnd?: number | null; checked_at?: string;
+  min_floor_area_m2?: number | null;
+  leads?: RentalLead[]; uncertain?: RentalLead[]; unverified_conditions?: string[];
+  sources?: {name: string; status: string; read: number | null}[];
+};
+export type Message = { id: string; role: "user" | "assistant"; text: string; created_at: number; profile_written?: boolean; research?: ChatResearch };
 export type Thread = Conversation & { messages: Message[]; active_run_id: string | null };
 export type Run = {
   id: string; run_id: string; request_id: string; status: string;

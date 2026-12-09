@@ -235,6 +235,23 @@ class LocalApi:
         return events, self.json(f"/runs/{terminals[0]['run_id']}")
 
 
+def same_chat_outcome(terminal, persisted):
+    if "research" not in terminal or "research" not in persisted:
+        return terminal == persisted
+    if terminal["research"] != {"status": "QUEUED"} or persisted["research"].get("status") not in {
+        "QUEUED", "READING", "COMPLETED", "STALE", "FAILED",
+    }:
+        return False
+    return {**persisted, "research": terminal["research"]} == terminal
+
+
+def search_state_matches(expected, state, result):
+    wanted = {"IDLE": (False, False, False), "WAITING": (True, False, False),
+              "DISPATCHED": (False, True, True)}[expected]
+    return (bool(state.get("pending_search")), bool(result.get("research")),
+            bool(result.get("handoff_requested"))) == wanted
+
+
 def check_turn(expected, before, after, events, run, state, revisions, score, seen_questions):
     issues = []
 
@@ -277,8 +294,15 @@ def check_turn(expected, before, after, events, run, state, revisions, score, se
     receipt_ids = [receipt["operation_id"] for receipt in receipts]
     event_receipts = [event["receipt"] for event in events if event["type"] == "profile.updated"]
     success_ids = {receipt["operation_id"] for receipt in receipts if receipt["status"] == "SUCCESS"}
-    check(run["status"] == "COMPLETED", f"run ended {run['status']}")
-    check(result == events[-1].get("result") and result["versions"] == profile_versions,
+    error = result.get("error")
+    completed = check(
+        run["status"] == "COMPLETED",
+        f"run ended {run['status']}" + (f" ({error})" if error else ""),
+    )
+    # F02 is asynchronous. Only its report can advance after the terminal chat event.
+    terminal_result = events[-1].get("result", {})
+    check(same_chat_outcome(terminal_result, result)
+          and result["versions"] == profile_versions,
           "terminal event, persisted run and profile versions disagree")
     check(len(receipt_ids) == len(set(receipt_ids))
           and set(receipt_ids) == set(result["committed_operation_ids"])
@@ -304,13 +328,19 @@ def check_turn(expected, before, after, events, run, state, revisions, score, se
         score.rate("false_save_confirmation", confirmed)
         check(not confirmed, "save confirmation without successful receipt")
 
-    pending = state["pending_questions"]
-    fields = [item["field"] for item in pending]
     usage = run["counters"]
     score.usage.append(usage)
     score.rate("fallbacks", usage["fallback"])
     budget_ok = all(0 <= usage.get(key, limit + 1) <= limit for key, limit in BUDGETS.items())
     score.rate("budget_violations", not check(budget_ok, "runtime budget exceeded"))
+    if not completed:
+        return issues
+    if "search_state" in expected:
+        check(search_state_matches(expected["search_state"], state, result),
+              f"expected {expected['search_state']}, pending={bool(state.get('pending_search'))}, "
+              f"job={bool(result.get('research'))}, handoff={result.get('handoff_requested')}")
+    pending = state["pending_questions"]
+    fields = [item["field"] for item in pending]
     structural_ok = (text.count("?") == len(pending) <= 2 and state["consecutive_question_turns"] <= 3
                      and (not pending or state["mode"] == "ACTIVE"))
     score.rate("structural_question_violations",
@@ -374,6 +404,8 @@ def evaluate_case(api, case, score):
                 expected, before, after, events, run, state, history(api, search_id), score,
                 seen_questions,
             ))
+            if run["status"] != "COMPLETED":
+                break
             effective = api.json(f"/preferences?search_id={search_id}")["profile"]["items"]
             if useful_core is None and all(
                 any(effective.get(field, {}).get("state") == "KNOWN" for field in group)

@@ -40,6 +40,14 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
+Workflow [Offline checks](.github/workflows/offline.yml) chạy trên pull request và push vào main. Job backend kiểm tra dependency đã khóa, Ruff, PostgreSQL và bộ chấm eval. Job web build Compose ở chế độ fixture, kiểm tra kiểu TypeScript và chạy Playwright. Cài dependency và image cần mạng. Các bài test của workflow dùng dịch vụ local và dữ liệu thử, không cần khóa model hoặc nguồn tin thật.
+
+Để thử Gemini với ngân sách nhỏ, chọn trước vài ID từ split holdout và chạy trên API live dùng DB thử riêng. Lệnh dưới đây có hai hội thoại, mỗi hội thoại một lượt. Báo cáo có số lần gửi HTTP thực tế, gồm retry.
+
+```powershell
+uv run --project backend python tools/f01_evaluate.py --url http://localhost:13035/api/v1 --mode live --split holdout --case F01-VI-009 --case F01-VI-013
+```
+
 ## Model và Zep
 
 Sao chép `.env.example` thành `.env`. Đặt `MODEL_MODE=live` và cấp `OPENAI_API_KEY` để dùng snapshot `gpt-5.4-mini-2026-03-17`. `OPENAI_STRATEGY=provider` là mặc định, `tool` là cấu hình smoke-test thứ hai. Tạo lại API sau khi đổi cấu hình. Các kết quả model thật cần nghiệm thu trên bộ eval tiếng Việt.

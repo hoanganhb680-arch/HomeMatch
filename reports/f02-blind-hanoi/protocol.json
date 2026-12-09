@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-09",
+  "hard": ["district", "monthly_rent", "floor_area"],
+  "cases": {
+    "cg": {"split": "dev", "district": "Cầu Giấy", "max_rent_vnd": 5000000, "min_m2": 20},
+    "dd": {"split": "dev", "district": "Đống Đa", "max_rent_vnd": 5000000, "min_m2": 22},
+    "th": {"split": "holdout", "district": "Tây Hồ", "max_rent_vnd": 6000000, "min_m2": 25},
+    "hd": {"split": "holdout", "district": "Hà Đông", "max_rent_vnd": 4500000, "min_m2": 18},
+    "ntl": {"split": "fresh", "district": "Nam Từ Liêm", "max_rent_vnd": 5500000, "min_m2": 24},
+    "tx": {"split": "confirmation", "district": "Thanh Xuân", "max_rent_vnd": 5000000, "min_m2": 23}
+  },
+  "budget_basis": "Advertised whole-unit rent per month, before utilities. A starting price alone cannot pass.",
+  "district_basis": "Published address or listing location identifies the requested district. Merely appearing in search results is insufficient. Contradictory address evidence needs review.",
+  "floor_basis": "Advertised usable area for the offered unit. Missing size, unresolved variants and building-level area are unknown.",
+  "baseline": "Same eligible inventory as the current sources. Lowest displayed monthly rent first, then newest posted date, then URL.",
+  "evaluation": "Use opaque listing IDs without system/rank. Label each HARD criterion PASS, FAIL or UNKNOWN. Any FAIL dominates; all PASS is a supported listing; everything else is UNKNOWN. Score supported listings per five available slots, explicit HARD failures, unknowns, first supported rank, and list length. Availability is unverified and outside this experiment.",
+  "pool": "Judge the union of the systems' top five plus all detail-read candidates before unblinding. Compare on the same captured responses. No backfilling missing slots.",
+  "fresh": "Nam Từ Liêm was added after inspecting a holdout listing whose advertised floorSize described a shared floor. Its labels were created with the size ranking frozen. After its evidence revealed a rent with a separate metered utility rate, that reader change was frozen before collecting Thanh Xuân. Only Thanh Xuân is untouched by both iterations."
+}

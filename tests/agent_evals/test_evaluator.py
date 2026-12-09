@@ -5,7 +5,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from tools.f01_evaluate import Score, read_cases, scoped_changes, sse_events
+from tools.f01_evaluate import BUDGETS, Score, check_turn, read_cases, scoped_changes, sse_events
+from tools.f01_evaluate import same_chat_outcome, search_state_matches
 
 
 def profile(items):
@@ -14,6 +15,38 @@ def profile(items):
 
 
 class EvaluatorTests(unittest.TestCase):
+    def test_grade_persisted_search_separately_from_a_profile_edit(self):
+        queued = {"research": {"status": "QUEUED"}, "handoff_requested": True, "receipts": []}
+        done = {**queued, "research": {"status": "COMPLETED", "leads": []}}
+        self.assertTrue(same_chat_outcome(queued, done))
+        self.assertFalse(same_chat_outcome(queued, {**done, "receipts": ["unexpected"]}))
+        self.assertFalse(same_chat_outcome(queued, {"handoff_requested": True, "receipts": []}))
+        pending = {"pending_search": {"waiting_for": "budget.max"}}
+        self.assertTrue(search_state_matches("DISPATCHED", {}, done))
+        self.assertFalse(search_state_matches("IDLE", pending, {}))
+        self.assertFalse(search_state_matches("IDLE", {}, done))
+        self.assertTrue(search_state_matches("WAITING", pending, {}))
+
+    def test_first_turn_provider_deadline_is_scored_without_dialogue_state(self):
+        snapshot = profile({"CURRENT_SEARCH": {}, "PERSISTENT": {}})
+        for scope in snapshot.values():
+            scope["profile"]["unresolved_notes"] = []
+            scope["versions"] = {"persistent": 0, "current_search": 0}
+        result = {
+            "error": "MODEL_DEADLINE", "text": "", "receipts": [], "committed_operation_ids": [],
+            "versions": snapshot["CURRENT_SEARCH"]["versions"],
+        }
+        counters = dict.fromkeys(BUDGETS, 0)
+        counters.update(model_http_attempts=1, fallback=True)
+        run = {"status": "FAILED", "counters": counters, "result": result}
+        event = {"type": "run.failed", "result": result, "sequence": 1}
+        score = Score("live")
+        issues = check_turn(
+            {"changes": []}, snapshot, snapshot, [event], run, {}, [], score, set(),
+        )
+        self.assertEqual(issues, ["run ended FAILED (MODEL_DEADLINE)"])
+        self.assertEqual(score.report()["runtime_counters"]["model_http_attempts"]["total"], 1)
+
     def test_corpus_has_disjoint_families_and_all_plan_scenarios(self):
         cases = read_cases()
         dialogue = [case for case in cases if "turns" in case]

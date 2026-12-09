@@ -16,6 +16,8 @@ from .db import Message, Run, Search, Thread, build_engine, lock_account, make_s
 from .domain import Mutation, Versions, catalog
 from .memory import MemoryConflict, MemoryService
 from .preferences import PreferenceService, RestorePreview, Result
+from .research_assessment import Assessment, AssessmentRequest, assess_listing
+from .research_pilot import HanoiSearchRequest, PilotRequest, discover
 from .settings import Settings
 
 READ_SCOPE = Literal[
@@ -220,11 +222,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         query = q.strip()
         if query:
             matches = owned_messages.where(Message.text.icontains(query, autoescape=True)).exists()
-            statement = statement.where(or_(Thread.title.icontains(query, autoescape=True), matches))
+            statement = statement.where(
+                or_(Thread.title.icontains(query, autoescape=True), matches)
+            )
         with sessions() as db:
-            rows = db.execute(statement.order_by(Thread.created_at.desc(), Thread.id.desc()).limit(100))
+            rows = db.execute(
+                statement.order_by(Thread.created_at.desc(), Thread.id.desc()).limit(100)
+            )
             return {
-                "conversations": [thread_view(thread, search, first_text) for thread, search, first_text in rows]
+                "conversations": [
+                    thread_view(thread, search, first_text) for thread, search, first_text in rows
+                ]
             }
 
     @app.post("/v1/conversations", status_code=201)
@@ -307,6 +315,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 body.expected_versions.model_dump(),
             )
         )
+
+    @app.post("/v1/research/assessments:preview", response_model=Assessment)
+    def preview_listing(body: AssessmentRequest, search_id: UUID, owner: str = Depends(principal)):
+        profile = preferences.read(owner, str(search_id))
+        if profile is None:
+            raise ChatError(403, "FORBIDDEN", "Không có quyền đọc hồ sơ.")
+        if body.expected_versions.model_dump() != profile["versions"]:
+            raise ChatError(
+                409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi. Hãy tải lại trước khi đối chiếu."
+            )
+        return assess_listing(profile, body.listing)
+
+    @app.post("/v1/research/pilots/ptit-ha-dong")
+    async def pilot(body: PilotRequest, search_id: UUID, owner: str = Depends(principal)):
+        return await search_owned_listings(body, search_id, owner, None)
+
+    @app.post("/v1/research/hanoi")
+    async def hanoi(body: HanoiSearchRequest, search_id: UUID, owner: str = Depends(principal)):
+        return await search_owned_listings(body, search_id, owner, body.area.strip())
+
+    async def search_owned_listings(
+        body: PilotRequest, search_id: UUID, owner: str, area: str | None
+    ):
+        profile = preferences.read(owner, str(search_id))
+        if profile is None:
+            raise ChatError(403, "FORBIDDEN", "Không có quyền đọc hồ sơ.")
+        maximum = profile["profile"]["items"].get("budget.max", {})
+        versions = profile["versions"]
+        if body.expected_versions and body.expected_versions.model_dump() != versions:
+            raise ChatError(409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi trước khi tìm.")
+        ceiling = body.max_rent_vnd
+        if maximum.get("state") == "KNOWN" and maximum.get("strength") == "HARD":
+            ceiling = maximum["value"] if ceiling is None else min(ceiling, maximum["value"])
+        result = await discover(ceiling, area, document=profile["profile"])
+        current = preferences.read(owner, str(search_id))
+        if current is None:
+            raise ChatError(403, "FORBIDDEN", "Không có quyền đọc hồ sơ.")
+        if current["versions"] != versions:
+            raise ChatError(409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi trong lúc tìm.")
+        return result | {"versions": versions}
 
     @app.get("/v1/privacy")
     def get_privacy(owner: str = Depends(principal)):

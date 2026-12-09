@@ -1,14 +1,16 @@
-import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { ListingGaps, UncertainListings } from "./listing-gaps";
 import type { Thread } from "./contracts";
 import type { useChat } from "./use-chat";
 
 type ScrollPosition = { top: number; following: boolean; lastMessage: string };
 
 export function ConversationPane({ account, threadId, thread, chat, hidden, loading, focusThread, creation, canCreate, problem,
-  threadError, onRetryThread, onFirstMessage, onReview }: {
+  threadError, onRetryThread, onFirstMessage, onReview, research, researchUpdate }: {
   account: string; threadId: string; thread?: Thread; chat: ReturnType<typeof useChat>; hidden: boolean;
   loading: boolean; focusThread: string; creation: boolean; canCreate: boolean; problem: string; threadError: boolean;
   onReview: () => void; onRetryThread: () => void; onFirstMessage: (content: string) => Promise<boolean>;
+  research?: ReactNode; researchUpdate?: number;
 }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [newMessages, setNewMessages] = useState(false);
@@ -59,7 +61,7 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
     }
     position.current.lastMessage = lastMessage?.id ?? "";
     remember(area);
-  }, [account, threadId, hidden, loading, lastMessage?.id, chat.waiting, chat.text, visibleNotice]);
+  }, [account, threadId, hidden, loading, lastMessage?.id, chat.waiting, chat.text, visibleNotice, researchUpdate]);
 
   function recordScroll() {
     const area = feed.current;
@@ -105,13 +107,14 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
       {!hidden && <div className="chat-reading">
         {loading && <p className="subdued" role="status">Đang tải cuộc trò chuyện…</p>}
         {threadError && <p role="alert">Chưa tải được cuộc trò chuyện. <button className="text-button" onClick={onRetryThread}>Thử lại</button></p>}
-        {!loading && !threadError && !messages.length && !chat.waiting && <div className="chat-empty">
+        {!loading && !threadError && !messages.length && !chat.waiting && !research && <div className="chat-empty">
           <span className="mark" aria-hidden="true"><i /><b /></span>
           <h2>Bạn đang tìm nơi ở thế nào?</h2>
         </div>}
         <div role="log" aria-label="Cuộc trò chuyện" aria-live="polite" aria-relevant="additions">
           {messages.map(message => <article key={message.id} className={"message " + message.role}>
             <span className="message-by">{message.role === "user" ? "Bạn" : "HomeMatch"}</span><p>{message.text}</p>
+            {message.research && <ChatListings report={message.research} />}
             {message.role === "assistant" && typeof message.profile_written === "boolean" &&
               <div className="message-outcome">
                 <span>{message.profile_written ? "Đã lưu thay đổi vào hồ sơ" : "Lượt này chưa thay đổi hồ sơ"}</span>
@@ -125,6 +128,7 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
         {chat.waiting && <article className="message assistant">
           <span className="message-by">HomeMatch</span><p>{chat.text || "Đang xử lý…"}</p>
         </article>}
+        {research}
       </div>}
     </section>
     {!hidden && newMessages && <div className="new-messages">
@@ -149,4 +153,21 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
       </div>
     </form>
   </>;
+}
+
+function ChatListings({ report }: { report: import("./contracts").ChatResearch }) {
+  if (report.status === "QUEUED" || report.status === "READING") return <p role="status">Đang tìm và đọc tin thuê ở Hà Nội…</p>;
+  if (report.status === "STALE") return <p>Lượt tìm này dùng hồ sơ cũ. Bạn có thể nhắn để tìm theo nhu cầu mới.</p>;
+  if (report.status === "FAILED") return <p>Chưa đọc được nguồn tin cho lượt này. Bạn có thể nhắn để thử lại.</p>;
+  return <section aria-label="Kết quả tìm phòng">
+    <strong>{report.area || "Hà Nội"}{report.max_rent_vnd != null && " · đến " + report.max_rent_vnd.toLocaleString("vi-VN") + " ₫/tháng"}</strong>
+    {report.leads?.length ? <><ol>{report.leads.map(lead => <li key={lead.url}>
+      <a href={lead.url} target="_blank" rel="noreferrer">{lead.title}</a>
+      <p>{lead.detail_price_quote} · {lead.source}{lead.street_address && " · " + lead.street_address}</p>
+      <ListingGaps lead={lead} minimum={report.min_floor_area_m2} conditions={report.unverified_conditions} />
+    </li>)}</ol><p>Đây là giá thuê theo tin. Tổng phí, các điều kiện khác và tình trạng còn phòng cần xác minh.</p></>
+      : <p>Chưa thấy tin có bằng chứng giá tháng phù hợp trong các nguồn đã đọc.</p>}
+    <UncertainListings leads={report.uncertain} minimum={report.min_floor_area_m2} conditions={report.unverified_conditions} />
+    <small>{report.sources?.map(s => s.name + (s.status === "OK" ? " · " + s.read + " thẻ tin" : " · chưa đọc được")).join(" / ")}</small>
+  </section>;
 }

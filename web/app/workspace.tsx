@@ -6,13 +6,16 @@ import { AquaDialog } from "./aqua-dialog";
 import { ApiError, api, sessionChangedEvent, type Conversation, type Field, type Profile, type Receipt, type Scope, type Thread, type ViewScope } from "./contracts";
 import { ConversationPane } from "./conversation-pane";
 import ProfilePanel from "./profile";
+import { ManualAssessmentPanel } from "./manual-assessment";
+import { MapIcon, ResearchMapPanel, ResearchReport } from "./research-preview";
+import { advancePreview, beginPreview, type PreviewRun } from "./research-preview-data";
 import { HistoryPanel, MemorySettings } from "./settings";
 import { useChat } from "./use-chat";
 
 type Session = { account: string; model_mode?: string };
 type Panel = "navigation" | "profile";
 
-type View = "chat" | "history" | "privacy" | "review" | "defaults";
+type View = "chat" | "history" | "privacy" | "review" | "defaults" | "assessment" | "research";
 
 export function Mark() {
   return <span className="mark" aria-hidden="true"><i /><b /></span>;
@@ -96,6 +99,9 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
   const [drawer, setDrawer] = useState<Panel | null>(null);
   const [closedPanels, setClosedPanels] = useState<Panel[]>([]);
   const [threadFilter, setThreadFilter] = useState("");
+  const [researchPreview, setResearchPreview] = useState<PreviewRun | null>(null);
+  const [selectedPin, setSelectedPin] = useState<string | null>(null);
+  const [pinFocus, setPinFocus] = useState<{ id: string } | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const [desktop, setDesktop] = useState(false);
   const createBusy = useRef(false);
@@ -118,11 +124,13 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
   const threadId = selected || available[0]?.id || "";
   const thread = useQuery({
     queryKey: ["thread", account, threadId], queryFn: () => api<Thread>("/conversations/" + threadId, { expectedAccount: account }), enabled: !!threadId, staleTime: 0,
+    refetchInterval: query => query.state.data?.messages.some(m => m.research?.status === "QUEUED" || m.research?.status === "READING") ? 900 : false,
   });
   const entry = available.find(candidate => candidate.id === threadId)
     ?? matching.data?.conversations.find(candidate => candidate.id === threadId);
   const search = thread.data?.search_id ?? entry?.search_id;
   const editing = view === "review" || view === "defaults";
+  const inspecting = editing || view === "assessment" || view === "research";
   const management = view === "privacy" || view === "history";
   const effective = useQuery({
     queryKey: ["profile", account, search, "EFFECTIVE"],
@@ -139,6 +147,14 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
     queryKey: ["fields", account], queryFn: () => api<{ fields: Field[] }>("/preferences/catalog", { expectedAccount: account }),
   });
   const selectedProfile = editing && chosenScope !== "EFFECTIVE" ? scoped : effective;
+  const activeResearch = researchPreview?.threadId === threadId ? researchPreview : null;
+  const canPreviewResearch = session.model_mode === "fixture";
+
+  useEffect(() => {
+    if (researchPreview?.status !== "running") return;
+    const timer = window.setTimeout(() => setResearchPreview(advancePreview), 560);
+    return () => window.clearTimeout(timer);
+  }, [researchPreview]);
 
   useEffect(() => {
     const query = window.matchMedia("(min-width: 1200px)");
@@ -165,6 +181,8 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
   function refreshSearch(target: string, persistent: boolean) {
     const key = persistent ? ["profile", account] : ["profile", account, target];
     void client.invalidateQueries({ queryKey: key });
+    void client.invalidateQueries({ queryKey: ["thread", account],
+      predicate: query => persistent || (query.state.data as Thread | undefined)?.search_id === target });
     void client.invalidateQueries({ queryKey: persistent ? ["history", account] : ["history", account, target] });
   }
 
@@ -202,10 +220,39 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
   function openView(next: View) {
     navigation.current++;
     setScope(next === "defaults" ? "PERSISTENT" : "EFFECTIVE");
-    if (desktop && (next === "review" || next === "defaults")) setPanel("profile", true);
+    if (desktop && (next === "review" || next === "defaults" || next === "assessment" || next === "research")) {
+      setPanel("profile", true);
+    }
     setView(next);
-    setDrawer(null);
+    setDrawer(!desktop && next === "research" ? "profile" : null);
     setCreationProblem("");
+  }
+
+  function startResearchPreview() {
+    if (createBusy.current || threadId && thread.isPending) return;
+    setSelectedPin(null);
+    setPinFocus(null);
+    setResearchPreview(beginPreview(threadId));
+    openView("research");
+  }
+
+  function stopResearchPreview() {
+    setResearchPreview(previous => previous?.status === "running" ? { ...previous, status: "stopped" } : previous);
+  }
+
+  function showOnMap(id: string) {
+    setSelectedPin(id);
+    setPinFocus({ id });
+    openView("research");
+  }
+
+  function showInChat(id: string) {
+    if (!desktop) setDrawer(null);
+    requestAnimationFrame(() => {
+      const card = document.getElementById("research-card-" + id);
+      card?.scrollIntoView({ block: "nearest" });
+      card?.focus({ preventScroll: true });
+    });
   }
 
   async function newConversation() {
@@ -237,9 +284,10 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
 
   const label = view === "privacy" ? "Cài đặt bộ nhớ" : view === "history" ? "Lịch sử thay đổi" : "Tìm nhà của bạn";
   const hasList = !!conversations.data;
-  const showProfile = !!search && !management;
+  const showMap = view === "research" && !!activeResearch;
+  const showProfile = (!!search || showMap) && !management;
   const leftOpen = desktop ? !closedPanels.includes("navigation") : drawer === "navigation";
-  const rightOpen = showProfile && (desktop ? !closedPanels.includes("profile") : drawer === "profile" || editing);
+  const rightOpen = showProfile && (desktop ? !closedPanels.includes("profile") : drawer === "profile" || (inspecting && !showMap));
 
   function togglePanel(panel: Panel) {
     if (!desktop) {
@@ -247,11 +295,12 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
       return;
     }
     const wasOpen = panel === "navigation" ? leftOpen : rightOpen;
-    if (panel === "profile" && wasOpen && editing) openView("chat");
+    if (panel === "profile" && wasOpen && inspecting) openView("chat");
     setPanel(panel, !wasOpen);
   }
 
-  return <div className="workspace" data-navigation={desktop && leftOpen} data-profile={desktop && rightOpen}>
+  return <div className="workspace" data-navigation={desktop && leftOpen} data-profile={desktop && rightOpen}
+    data-research-map={desktop && rightOpen && showMap}>
     <header className="topbar">
       <div className="topbar-actions">
         <button type="button" className="button panel-toggle" aria-label="Cuộc trò chuyện"
@@ -267,10 +316,10 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
       <div className="topbar-actions">
         {desktop && !leftOpen && <button className="button secondary topbar-create" onClick={() => void newConversation()}
           disabled={creation || !hasList}>Chat mới</button>}
-        {showProfile && <button type="button" className="button panel-toggle" aria-label="Nhu cầu"
+        {showProfile && <button type="button" className="button panel-toggle" aria-label={showMap ? "Bản đồ" : "Nhu cầu"}
           aria-haspopup={desktop ? undefined : "dialog"} aria-expanded={rightOpen} aria-controls="profile-panel"
           onClick={() => togglePanel("profile")}>
-          <span>Nhu cầu</span>
+          <span>{showMap ? "Bản đồ" : "Nhu cầu"}</span>
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="M15 5v14" />
           </svg>
@@ -344,11 +393,20 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
         </div>
         <div className="header-actions">
           {management && <button className="button secondary" onClick={() => openView("chat")}>Về trò chuyện</button>}
+          {canPreviewResearch && !management && activeResearch?.status !== "running" &&
+            <button type="button" className="button secondary research-start" onClick={startResearchPreview}
+              disabled={!hasList || creation || !!threadId && thread.isPending}>
+              <MapIcon /> Xem thử tìm nhà
+            </button>}
         </div>
       </header>
       <ConversationPane account={account} threadId={threadId} thread={thread.data} chat={chat} onReview={() => openView("review")}
         problem={creationProblem} threadError={thread.isError} onRetryThread={() => void thread.refetch()}
         loading={!hasList && !conversations.isError || !!threadId && thread.isPending}
+        researchUpdate={activeResearch?.cursor}
+        research={activeResearch && <ResearchReport run={activeResearch} selectedId={selectedPin}
+          onOpenMap={() => openView("research")} onShowOnMap={showOnMap}
+          onStop={stopResearchPreview} />}
         hidden={management} focusThread={focusThread} creation={creation} canCreate={hasList} onFirstMessage={async content => {
           const created = await newConversation();
           return !!created && chat.submitTo(created.id, created.search_id, content);
@@ -358,14 +416,29 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
       {view === "privacy" && <MemorySettings account={account} />}
     </main>
     {showProfile && <AquaDialog inline={desktop} open={rightOpen}
-      panelId="profile-panel" className="profile-shell"
-      title={view === "review" ? "Xem lại nhu cầu" : view === "defaults" ? "Mặc định lâu dài" : "Nhu cầu"}
+      panelId="profile-panel" className={showMap ? "profile-shell research-shell" : "profile-shell"}
+      title={view === "review" ? "Xem lại nhu cầu" : view === "defaults" ? "Mặc định lâu dài"
+        : view === "assessment" ? "Đối chiếu tin thuê" : showMap ? "Bản đồ tìm nhà" : "Nhu cầu"}
       onClose={() => {
-        if (editing) { setScope("EFFECTIVE"); setView("chat"); }
+        if (inspecting && !showMap) { setScope("EFFECTIVE"); setView("chat"); }
         setDrawer(null);
       }}>
-      {editing && desktop && <button className="button secondary profile-back" onClick={() => openView("chat")}>Về trò chuyện</button>}
-      {selectedProfile.isError || fields.isError
+      {inspecting && !showMap && desktop && <button className="button secondary profile-back" onClick={() => openView("chat")}>
+        {view === "assessment" ? "Về hồ sơ" : "Về trò chuyện"}
+      </button>}
+      {showMap && activeResearch
+        ? rightOpen && <>
+          {search && <button className="text-button research-profile-link" onClick={() => {
+            openView("chat");
+            if (!desktop) setDrawer("profile");
+          }}>Xem nhu cầu</button>}
+          <ResearchMapPanel run={activeResearch} selectedId={selectedPin} focusRequest={pinFocus}
+            onSelect={setSelectedPin} onShowInChat={showInChat} onStop={stopResearchPreview} />
+        </>
+        : view === "assessment" && search
+        ? <ManualAssessmentPanel key={account + "/" + search} searchId={search} account={account}
+          fields={fields.data?.fields ?? []} profile={effective.data} onProfileChanged={() => effective.refetch()} />
+        : selectedProfile.isError || fields.isError
         ? <p role="alert">Chưa tải được nhu cầu. <button className="text-button" onClick={() => {
           void selectedProfile.refetch(); void fields.refetch();
         }}>Thử lại</button></p>
@@ -373,7 +446,7 @@ function Dashboard({ session, onLogout }: { session: Session; onLogout: () => vo
           scope={chosenScope} onScope={setScope} search={search} account={account}
           mode={view === "defaults" ? "defaults" : editing ? "review" : "summary"} inSheet={!desktop}
           onSave={(receipt, targetScope, targetSearch) => reconcile(receipt, targetSearch, targetScope)}
-          onHistory={() => openView("history")} onReview={() => openView("review")} />}
+          onHistory={() => openView("history")} onReview={() => openView("review")} onAssess={() => openView("assessment")} />}
     </AquaDialog>}
   </div>;
 }
