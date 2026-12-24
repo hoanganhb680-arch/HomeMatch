@@ -1,0 +1,27 @@
+{
+  "status": "COMPLETED",
+  "versions": {
+    "persistent": 1,
+    "current_search": 1
+  },
+  "summary": {
+    "matched": 0,
+    "assessed": 18,
+    "identified_units": 0,
+    "published_vacant": 0
+  },
+  "activity": {
+    "detail": 18,
+    "attempted": 26,
+    "completed": 26,
+    "discovery": 8
+  },
+  "area": "Đống Đa, Hà Nội",
+  "engine": "evidence",
+  "equal_versions": true,
+  "snapshot_budget_vnd": 6100000,
+  "returned": 5,
+  "job_equals_run": true,
+  "job_count": 1,
+  "same_owner": true
+}

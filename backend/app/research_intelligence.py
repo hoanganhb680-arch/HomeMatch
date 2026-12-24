@@ -1,0 +1,418 @@
+"""Opt-in, bounded, tool-free inference. No model input or raw output in the journal."""
+
+import asyncio
+import hashlib
+import json
+import os
+import time
+
+import httpx
+from pydantic import BaseModel, ConfigDict, Field
+
+from .research_binding import REVIEW_INSTRUCTIONS, Review, apply_review, eligible, index_document
+from .research_local import (
+    Basis,
+    Loopback,
+    bind_local,
+    cited_words,
+    eligible_price,
+    local_evidence,
+    price_candidates,
+    unique_price_expression,
+)
+from .research_normalize import Review as RentAudit
+from .research_normalize import Statement, bind_statement
+from .research_offer_reader import Inventory, decode_receipt, encode_receipt, select_offer
+from .research_reader import READ_INSTRUCTIONS, Reading, interpret
+from .research_runtime import MODEL_LIMIT
+from .research_terms import Check, Terms, reconcile
+
+
+class Query(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    terms: str = Field(max_length=80)
+
+
+PLAN_INSTRUCTIONS = """Propose at most one short Vietnamese search phrase for a rental directory.
+Address a gap in the coverage or evidence shown. No addresses, locations, identifiers,
+personal details or URLs. Small numbers may describe property attributes. Never broaden
+the user's constraints. Return empty terms when another query is unlikely to help."""
+
+
+def sensitive(text):
+    if any(marker in text.casefold() for marker in ("@", "http:", "https:", "www.")):
+        return True
+    # Reject likely contact numbers, including separated digits. False positives abstain.
+    digits = 0
+    for c in text:
+        if c.isdecimal():
+            digits += 1
+            if digits >= 9:
+                return True
+        elif c.isalpha():
+            digits = 0
+    return False
+
+
+async def gemini(task, data, schema):
+    model = os.getenv("GEMINI_MODEL", "gemini-3.1-flash-lite")
+    if not all(c.isalnum() or c in "-._" for c in model):
+        raise ValueError("model name")
+    prompt = {"read": READ_INSTRUCTIONS, "plan": PLAN_INSTRUCTIONS, "review": REVIEW_INSTRUCTIONS}[
+        task
+    ]
+    payload = {
+        "systemInstruction": {"parts": [{"text": prompt}]},
+        "contents": [{"role": "user", "parts": [{"text": json.dumps(data, ensure_ascii=False)}]}],
+        "generationConfig": {
+            "temperature": 0,
+            "maxOutputTokens": 1800,
+            "responseMimeType": "application/json",
+            "responseJsonSchema": schema.model_json_schema(),
+        },
+    }
+    async with httpx.AsyncClient(timeout=6, follow_redirects=False) as client:
+        response = await client.post(
+            "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
+            headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+            json=payload,
+        )
+        response.raise_for_status()
+        result = response.json()
+    candidate = result["candidates"][0]
+    if candidate.get("finishReason") != "STOP":
+        raise ValueError("incomplete")
+    content = "".join(p["text"] for p in candidate["content"]["parts"] if not p.get("thought"))
+    return json.loads(content), result.get("usageMetadata", {})
+
+
+class ResearchModel:
+    def __init__(self, hooks, *, ask=None, sources=None, planner=None, review=None, local=None):
+        self.local = local or Loopback.configured()
+        self.review = review if review is not None else os.getenv("F02_MODEL_REVIEW") == "1"
+        self.hooks = hooks
+        self.ask = ask or (gemini if os.getenv("GEMINI_API_KEY") else None)
+        self.sources = (
+            sources
+            if sources is not None
+            else {s.strip() for s in os.getenv("F02_MODEL_SOURCES", "").split(",") if s.strip()}
+        )
+        self.planner = planner if planner is not None else os.getenv("F02_MODEL_PLANNER") == "1"
+        self.events = []
+        self.outcomes = {}
+        self.disabled = False
+        self.receipts = {}
+
+    @staticmethod
+    def request_key(task, data):
+        return hashlib.sha256(json.dumps([task, data], sort_keys=True).encode()).hexdigest()
+
+    async def call(self, task, data, schema, parse):
+        invoke = (
+            self.local
+            if task
+            in {
+                "local_offers",
+                "local_screen",
+                "local_statement",
+                "local_audit",
+                "local_rent",
+                "local_terms",
+                "local_check",
+                "local_route",
+            }
+            else self.ask
+        )
+        key = self.request_key(task, data)
+        if key in self.receipts:
+            try:
+                return parse(schema.model_validate(decode_receipt(self.receipts[key], data)))
+            except (ValueError, TypeError, KeyError):
+                return None
+        if not invoke or self.disabled or len(self.events) >= MODEL_LIMIT:
+            return None
+        if any(e["key"] == key for e in self.events):
+            return None
+        if self.hooks and not self.hooks.reserve_model(task, key):
+            return None
+        event = {"key": key, "task": task, "status": "STARTED"}
+        self.events.append(event)
+        start = time.monotonic()
+        receipt = None
+        try:
+            async with asyncio.timeout(7):
+                raw, usage = await invoke(task, data, schema)
+            event["tokens"] = int(usage.get("totalTokenCount", 0))
+            parsed = parse(schema.model_validate(raw))
+            if self.hooks and task in {
+                "local_screen",
+                "local_offers",
+                "local_statement",
+                "local_audit",
+            }:
+                receipt = encode_receipt(parsed, data)
+            event["status"] = "OK"
+            return parsed
+        except (TimeoutError, httpx.HTTPError) as exc:
+            event["status"] = (
+                str(exc.response.status_code)
+                if isinstance(exc, httpx.HTTPStatusError)
+                else "UNAVAILABLE"
+            )
+            # An isolated timeout cannot prove that a different document is unavailable.
+            self.disabled = isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in {
+                401,
+                403,
+                429,
+            }
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError, OverflowError) as exc:
+            # Never persist the provider's output or Pydantic's input-bearing error message.
+            event["failure"] = type(exc).__name__
+            if type(exc) is ValueError and str(exc) in {
+                "price_lines",
+                "scope_spans",
+                "code_line",
+                "area_line",
+                "unbound citation",
+                "partial room identifier",
+                "partial numeric token",
+                "ambiguous value",
+                "unsupported numeric representation",
+                "incomplete",
+            }:
+                event["failure"] = str(exc)
+            event["status"] = "INVALID"
+        finally:
+            event["elapsed_ms"] = round((time.monotonic() - start) * 1000)
+            if self.hooks:
+                self.hooks.complete_model(event, receipt)
+        return None
+
+    async def normalize(self, row, body, *, detail_title=None):
+        def finish(status, result=row):
+            self.outcomes[row.key] = status
+            return [result] if result else []
+
+        if not eligible_price(row, include_mcp=True):
+            return finish("SOURCE_INELIGIBLE")
+        title = "\n".join(dict.fromkeys(filter(None, (row.title, detail_title))))
+        if not self.local or self.disabled:
+            return finish("OFFLINE")
+        if not body or len(title) + len(body) > 5999 or sensitive(title) or sensitive(body):
+            return finish("TEXT_INELIGIBLE")
+        data = {"title": title, "text": body}
+        if (
+            len(self.events) + 2 > MODEL_LIMIT
+            and self.request_key("local_offers", data) not in self.receipts
+        ):
+            return finish("BUDGET")
+        if not any(c.isdecimal() for c in body):
+            return finish("NO_NUMERIC_ANCHOR")
+        book = await self.call("local_offers", data, Inventory, lambda x: x)
+        if book is None:
+            return finish("READ_FAILED")
+        offer, status = select_offer(book, row, body)
+        if not offer:
+            if status == "UNAVAILABLE":
+                return finish(status, None)
+            if status in {"MULTIPLE", "SHARE", "RESTRICTION", "CONDITIONAL", "CARD_DISAGREES"}:
+                return finish(status, row.model_copy(update={"review_reason": status}))
+            return finish(status)
+
+        # Extract independently of both the card amount and the first model's answer.
+        multi = len(book.offers) > 1
+        if multi:
+            data = dict(data, focus=offer.unit)
+        terms = await self.call("local_statement", data, Statement, lambda x: x)
+        if not terms:
+            return finish("EXTRACT_FAILED")
+        a, b = offer.rent_quote.strip(), terms.rent_quote.strip()
+        if multi:
+            if not cited_words(offer.unit, b):
+                return finish("MULTIPLE")
+            row = row.model_copy(
+                update={
+                    "amenity_facts": {},
+                    "floor_area_m2": None,
+                    "area_excerpt": None,
+                    "published_property_type": None,
+                    "physical_unit": None,
+                    "offer_excerpt": a,
+                    "room_code": offer.unit,
+                    "title": offer.unit,
+                    "offer_id": hashlib.sha256(
+                        json.dumps([row.key, offer.unit]).encode()
+                    ).hexdigest(),
+                }
+            )
+            terms = terms.model_copy(update={"fees": [], "coverage": ""})
+        audit = book.audit(offer)
+        result, status = bind_statement(
+            row, body, terms, audit, title=title if not multi else "", other_quote=a
+        )
+        if (
+            not multi
+            and status == "RENT_ONLY"
+            and (terms.coverage or terms.fees)
+            and (len(self.events) < MODEL_LIMIT or self.receipts)
+        ):
+            # A cost dispute cannot revoke an already verified base rent.
+            extra = await self.call("local_audit", data, RentAudit, lambda x: x)
+            if (
+                extra
+                and extra.basis == "UNIT"
+                and extra.billing == "STEADY"
+                and extra.monthly_peak_vnd == row.rent_vnd
+                and extra.charges != "UNKNOWN"
+            ):
+                checked = extra.model_copy(
+                    update={"period": offer.period, "coverage": extra.coverage or book.coverage}
+                )
+                revised, decision = bind_statement(
+                    row, body, terms, checked, title=title, other_quote=a
+                )
+                if decision == "BOUND":
+                    result, status = revised, decision
+        return finish(status, result)
+
+    async def read_terms(self, row, body, *, detail_title=None, verify_costs=False):
+        """Local only. Do not disclose preferences or the suggested fee labels to the verifier."""
+        fallback = [] if row.range_card else [row]
+        title = "\n".join(dict.fromkeys(filter(None, (row.title, detail_title))))
+        if (
+            not self.local
+            or not body
+            or len(body) + len(title) > 5999
+            or sensitive(title)
+            or sensitive(body)
+            or len(self.events) + 2 > MODEL_LIMIT
+        ):
+            return fallback
+        candidates = price_candidates(row, body, include_mcp=True)
+        if not candidates:
+            return fallback
+        data = {
+            "title": title,
+            "text": body,
+            "candidate": {str(i): c.quote for i, c in enumerate(candidates, 1)},
+        }
+        terms = await self.call("local_terms", data, Terms, lambda x: x)
+        if not terms:
+            return fallback
+        if terms.rent == "UNAVAILABLE":
+            return []
+        if terms.rent != "EXACT_UNIT" or not 1 <= terms.choice <= len(candidates):
+            return fallback
+        fact = candidates[terms.choice - 1]
+        if terms.dwelling.strip().casefold() == terms.period.strip().casefold() or not cited_words(
+            terms.dwelling, fact.quote
+        ):
+            return fallback
+        if not cited_words(terms.period, fact.quote) or not unique_price_expression(
+            body, fact, terms.period
+        ):
+            return fallback
+        check = await self.call("local_check", data, Check, lambda x: x)
+        if not check or terms.choice != check.choice:
+            return fallback
+        result = reconcile(row, body, fact, terms, check)
+        if (
+            verify_costs
+            and result.evidence == "MONTHLY_MENTION"
+            and terms.completeness
+            and not result.fee_coverage_quote
+        ):
+            # Resolve a disputed extra only if the independent audit corroborates
+            # the original extraction, including its explicit coverage citation.
+            audit = await self.call(
+                "local_audit", {"title": title, "text": body}, RentAudit, lambda x: x
+            )
+            if (
+                audit
+                and audit.basis == "UNIT"
+                and audit.monthly_peak_vnd == row.rent_vnd
+                and audit.charges != "UNKNOWN"
+                and audit.billing == "STEADY"
+            ):
+                unit, person = audit.totals()
+                checked = check.model_copy(
+                    update={
+                        "complete": True,
+                        "extra_per_unit_vnd": unit,
+                        "extra_per_person_vnd": person,
+                    }
+                )
+                alternative = reconcile(row, body, fact, terms, checked)
+                if alternative.fee_coverage_quote:
+                    result = alternative
+        return [result]
+
+    async def read(self, row, body, *, attributes=()):
+        portal = self.local and row.source == "Trọ Hà Nội" and not row.physical_unit
+        if portal and row.evidence == "UNCERTAIN_DETAIL":
+            row = row.model_copy(update={"unit_scope_pending": True})
+        fallback = [] if row.range_card else [row]
+        if not body or row.physical_unit or len(body) + len(row.title) > 5999:
+            return fallback
+        if row.publisher_origin or portal:
+            if (
+                not self.local
+                or sensitive(body)
+                or not {"budget.max", "budget.target"}.intersection(attributes)
+            ):
+                return fallback
+            fact = local_evidence(row, body)
+            if not fact:
+                return fallback
+            result = await self.call(
+                "local_rent",
+                {"text": body, "candidate": fact.quote},
+                Basis,
+                lambda reply: bind_local(row, body, fact, reply),
+            )
+            return fallback if result is None else result
+        if row.source not in self.sources or sensitive(row.title + "\n" + body):
+            return fallback
+
+        if self.review and eligible(row) and "budget.max" in attributes:
+            index = index_document(row, body)
+            if index.corroborated:
+                checked = await self.call(
+                    "review",
+                    index.data(row),
+                    Review,
+                    lambda audit: apply_review(row, body, index, audit),
+                )
+                return fallback if checked is None else checked
+            if MODEL_LIMIT - len(self.events) == 1:
+                return fallback
+
+        def bind(reply):
+            claims = [f.model_dump() for f in reply.claims]
+            # The document title can identify the whole document, never a child room.
+            if (
+                not row.range_card
+                and {f.subject for f in reply.claims} == {row.title}
+                and row.title not in body
+            ):
+                for claim in claims:
+                    claim["subject"] = ""
+            return interpret(row, body, claims)
+
+        data = {"title": row.title, "body": body}
+        if attributes:
+            data["requested_attributes"] = list(attributes)
+        result = await self.call("read", data, Reading, bind)
+        return fallback if result is None else result
+
+    async def plan(self, summary):
+        if not self.planner:
+            return None
+
+        def validate(reply):
+            terms = " ".join(reply.terms.split())
+            if sensitive(terms) or not all(c.isalpha() or c.isdecimal() or c == " " for c in terms):
+                raise ValueError("unsupported query")
+            return terms or None
+
+        return await self.call("plan", summary, Query, validate)

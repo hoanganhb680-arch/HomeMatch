@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function login(page: Page, account = "an") {
   await page.goto("/");
-  await page.getByLabel("Tài khoản").selectOption(account);
+  await page.getByLabel("Tài khoản").fill(account);
   await page.getByLabel("Mật khẩu").fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await expect(page.getByRole("heading", { name: "Tìm nhà của bạn" })).toBeVisible();
@@ -52,7 +52,7 @@ test("chat commits a profile, form edits persist and a second account stays isol
   await page.getByRole("button", { name: "Khôi phục", exact: true }).first().click();
   await page.getByRole("button", { name: "Xác nhận khôi phục", exact: true }).click();
   await expect(page.getByText("Đã khôi phục nhu cầu.", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Về trò chuyện" }).click();
+  await page.getByRole("button", { name: "Về hồ sơ" }).click();
   await expect(page.getByText("4.000.000 đ/tháng", { exact: true })).toBeVisible();
 });
 
@@ -147,7 +147,7 @@ test("restore replay reconciles the first receipt and preserves an intervening e
   await page.getByRole("button", { name: "Xác nhận lại khôi phục" }).click();
   expect((await replay).postDataJSON()).toEqual(originalBody);
   await expect(page.getByRole("dialog", { name: "Xem trước khôi phục" })).toBeHidden();
-  await page.getByRole("button", { name: "Về trò chuyện" }).click();
+  await page.getByRole("button", { name: "Về hồ sơ" }).click();
   await expect(page.getByText("6.000.000 đ/tháng", { exact: true })).toBeVisible();
   const snapshot = await (await page.request.get(profilePath)).json();
   expect(snapshot.versions.current_search).toBe(4);

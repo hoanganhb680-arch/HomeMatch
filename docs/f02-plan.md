@@ -2,6 +2,18 @@
 
 Ngày 08/12/2026. Đối chiếu đề xuất v4 với `main` tại `c5dc2ed4a6005f5068287f68f0fc15e11491f2b3`. Nhánh triển khai `codex/f02-hanoi`. Tài liệu này ghi các quyết định đã kiểm chứng và thứ tự build.
 
+## Bàn giao P01 → P02
+
+A2A là kiến trúc đã chốt. P01 gửi một `SendMessage` có tham chiếu snapshot và hai version cho P02 trong transaction hoàn tất lượt chat. API JSON-RPC và đường gọi nội bộ dùng chung bộ kiểm tra quyền, idempotency và tạo ResearchJob. Worker đọc sau commit. Mỗi lượt tìm có một ID dùng chung trong chat, A2A và lịch sử UI. Hướng dẫn khám phá Agent Card và danh sách operation hiện có nằm trong [README](../README.md#bàn-giao-a2a).
+
+## Bản local ngày 24/12/2026
+
+P01 lưu số tiền và phạm vi chi phí thành hai trường có căn cứ riêng. Khi cùng đặt hai trường trong một mutation hiện tại, hệ thống ghi quan hệ `bound_amounts` phía máy chủ trên phạm vi mới tạo. Sửa số tiền giữ quan hệ. Reset mức cuối cùng trong nhóm trả cả phạm vi đi kèm về mặc định trong cùng receipt. Phạm vi riêng do người thuê đã đặt độc lập và dữ liệu cũ thiếu quan hệ vẫn theo thao tác từng trường. Không suy ra quan hệ từ cùng giá tiền, ngày sửa hoặc từ khóa. CLEAR và MARK_INDIFFERENT không có tác dụng reset.
+
+Nếu mức mục tiêu và trần kế thừa hai phạm vi khác nhau, hồ sơ hiệu lực có thể mang `cost_scope` ngay trên mức tiền kế thừa. Trường này được ưu tiên hơn phạm vi chung kể cả khi null. Không so trực tiếp số tiền thuê riêng với tổng chi phí. Với trần tổng, giá thuê và phí bắt buộc đã biết chỉ cung cấp cận dưới. Cận dưới vượt trần cho phép loại tin. Còn thiếu khoản chi chưa đủ căn cứ để xác nhận tổng đạt.
+
+Reader kiểm tra loại đối tượng trước khi đọc giá ở danh mục cho thuê nhiều ngành. Tin nhà ở sai định dạng vẫn làm nguồn báo thiếu dữ liệu. Một số mô tả có thể bổ sung bằng chứng diện tích khi đúng chủ thể và số đo ở tiêu đề. Giá tháng trên metadata chưa đủ để xác nhận giá cả phòng. Cần đoạn giá đồng nhất với đúng phòng và các đơn vị, địa chỉ, số đo liên quan. Điều kiện xác minh cụ thể tùy loại cấu trúc nguồn. Lịch mặc định giữ nguyên. [Bằng chứng và giới hạn](../reports/p00-p025-2026-12-24/README.md).
+
 ## Kết luận rà soát v4
 
 | Đề xuất | Quyết định triển khai |

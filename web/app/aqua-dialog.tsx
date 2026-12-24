@@ -1,5 +1,7 @@
 "use client";
 
+import {useBackLayer} from "./workspace-history";
+
 import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 
 type AquaDialogProps = {
@@ -23,6 +25,7 @@ export function AquaDialog({
   inline = false,
   panelId,
 }: AquaDialogProps) {
+  useBackLayer(open && !panelId, onClose);
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
 
@@ -31,6 +34,7 @@ export function AquaDialog({
     if (!dialog) return;
 
     if (inline) {
+      delete dialog.dataset.modal;
       if (dialog.matches(":modal")) dialog.close();
       // Inline panels do not move focus when they open.
       if (open) dialog.setAttribute("open", "");
@@ -46,12 +50,21 @@ export function AquaDialog({
     if (dialog.matches(":modal")) return;
     if (dialog.open) dialog.removeAttribute("open");
 
+    // A responsive panel can become modal while a child dialog is already on the top layer.
+    // Reopen the children in nesting order so the active one stays interactive.
+    const children = Array.from(dialog.querySelectorAll<HTMLDialogElement>("dialog:modal"));
+    const focused = document.activeElement;
+    for (const child of [...children].reverse()) child.close();
     dialog.showModal();
-    if (safeFocus) dialog.querySelector<HTMLElement>("[data-safe-focus]")?.focus();
+    dialog.dataset.modal = "";
+    for (const child of children) child.showModal();
+    if (children.length && focused instanceof HTMLElement) focused.focus({preventScroll: true});
+    else if (safeFocus) dialog.querySelector<HTMLElement>("[data-safe-focus]")?.focus();
   }, [inline, open, safeFocus]);
 
   return <dialog ref={ref} id={panelId} role={inline ? "complementary" : undefined} className={className ? `aqua-dialog ${className}` : "aqua-dialog"}
     data-inline={inline ? "" : undefined} aria-labelledby={id} onCancel={event => {
+      if (event.target !== event.currentTarget) return;
       event.preventDefault();
       onClose();
     }}>

@@ -1,0 +1,139 @@
+{
+ "duplicate_3500000": {
+  "matched": 0,
+  "top": [],
+  "sources": [
+   {
+    "name": "HelpRent Da Nang",
+    "status": "PARTIAL",
+    "read": 2
+   }
+  ],
+  "assessed": 0,
+  "incomplete": true
+ },
+ "duplicate_8200000": {
+  "matched": 0,
+  "top": [],
+  "sources": [
+   {
+    "name": "HelpRent Da Nang",
+    "status": "PARTIAL",
+    "read": 2
+   }
+  ],
+  "assessed": 0,
+  "incomplete": true
+ },
+ "bad_json": {
+  "matched": 0,
+  "top": [],
+  "sources": [
+   {
+    "name": "HelpRent Da Nang",
+    "status": "PARTIAL",
+    "read": 1
+   }
+  ],
+  "assessed": 0,
+  "incomplete": true
+ },
+ "baseline_changed_price": {
+  "matched": 0,
+  "top": [],
+  "sources": [
+   {
+    "name": "eno.vn",
+    "status": "PARTIAL",
+    "read": 1
+   }
+  ],
+  "assessed": 1,
+  "incomplete": true
+ },
+ "baseline_changed_period": {
+  "matched": 0,
+  "top": [],
+  "sources": [
+   {
+    "name": "eno.vn",
+    "status": "PARTIAL",
+    "read": 1
+   }
+  ],
+  "assessed": 0,
+  "incomplete": true
+ },
+ "normalized_changed_price": {
+  "matched": 0,
+  "top": [],
+  "sources": [
+   {
+    "name": "eno.vn",
+    "status": "PARTIAL",
+    "read": 1
+   }
+  ],
+  "assessed": 1,
+  "incomplete": true
+ },
+ "normalized_changed_period": {
+  "matched": 0,
+  "top": [],
+  "sources": [
+   {
+    "name": "eno.vn",
+    "status": "PARTIAL",
+    "read": 1
+   }
+  ],
+  "assessed": 0,
+  "incomplete": true
+ },
+ "unverified_fee_claim": "NEEDS_VERIFICATION",
+ "substring_screen": null,
+ "single_timeout": {
+  "attempts": 3,
+  "second": "RENT_ONLY"
+ },
+ "same_url_different_evidence": [
+  [
+   "Whole unit",
+   "Bed only"
+  ],
+  [
+   "Bed only",
+   "Whole unit"
+  ]
+ ],
+ "privacy_guard": [
+  true,
+  false
+ ],
+ "different_wards": [
+  [
+   "location.area",
+   "query.area"
+  ],
+  [
+   "location.area",
+   "query.area"
+  ],
+  [
+   "location.area",
+   "query.area"
+  ],
+  [
+   "location.area",
+   "query.area"
+  ],
+  [
+   "location.area",
+   "query.area"
+  ],
+  [
+   "location.area",
+   "query.area"
+  ]
+ ]
+}

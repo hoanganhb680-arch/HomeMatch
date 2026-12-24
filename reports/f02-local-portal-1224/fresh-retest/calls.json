@@ -1,0 +1,38 @@
+[
+  {
+    "task": "local_rent",
+    "status": "OK",
+    "tokens": 651,
+    "elapsed_ms": 1641
+  },
+  {
+    "task": "local_rent",
+    "status": "OK",
+    "tokens": 682,
+    "elapsed_ms": 1593
+  },
+  {
+    "task": "local_rent",
+    "status": "OK",
+    "tokens": 621,
+    "elapsed_ms": 1406
+  },
+  {
+    "task": "local_rent",
+    "status": "OK",
+    "tokens": 508,
+    "elapsed_ms": 1547
+  },
+  {
+    "task": "local_rent",
+    "status": "OK",
+    "tokens": 499,
+    "elapsed_ms": 1610
+  },
+  {
+    "task": "local_rent",
+    "status": "OK",
+    "tokens": 718,
+    "elapsed_ms": 1532
+  }
+]

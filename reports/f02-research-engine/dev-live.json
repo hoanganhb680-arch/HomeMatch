@@ -1,0 +1,283 @@
+{
+  "checked_at": "2026-12-10 08:49:36.980268+00:00",
+  "need": {
+    "items": {
+      "location.area": {
+        "value": "Đống Đa",
+        "state": "KNOWN",
+        "strength": "HARD"
+      },
+      "budget.max": {
+        "value": 4500000,
+        "state": "KNOWN",
+        "strength": "HARD",
+        "cost_scope": "RENT_ONLY"
+      }
+    },
+    "unresolved_notes": []
+  },
+  "arms": {
+    "frozen": {
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 0
+        }
+      ],
+      "top": [
+        "https://trohanoi.com/ha-noi/dong-da/phong-3-3-trieu-tai-ngo-1194-duong-lang-co-ban-cong-va-dieu-hoa.537393507adb",
+        "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-full-do-tai-159-phao-dai-lang-gia-3-4-trieu-duoc-nuoi-pet.ba8956ed707c",
+        "https://trohanoi.com/ha-noi/dong-da/phong-full-do-co-cua-so-thoang-tai-242-duong-lang-gia-4-5-trieu.54d09bb31e3e",
+        "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-15m2-tai-ngo-1194-duong-lang-gan-chua-lang.20bd0252224c",
+        "https://trohanoi.com/ha-noi/dong-da/cho-thue-phong-tai-ngo-157-phao-dai-lang-gia-4-5-trieu-gio-giac-tu-do.4cdf70bcfa5d"
+      ],
+      "uncertain": 5,
+      "usage": {
+        "discovery": 4,
+        "detail": 14
+      },
+      "seconds_including_replay": 2.25,
+      "blocked_by_budget": 0
+    },
+    "web_trial": {
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "SearXNG · Mwmbl",
+          "query": "phòng trọ Đống Đa Hà Nội",
+          "read": null,
+          "hits": 6,
+          "admitted": 0,
+          "status": "OK",
+          "detail_attempts": 0,
+          "new_listings": 0,
+          "detail_errors": 0
+        }
+      ],
+      "top": [
+        "https://trohanoi.com/ha-noi/dong-da/phong-3-3-trieu-tai-ngo-1194-duong-lang-co-ban-cong-va-dieu-hoa.537393507adb",
+        "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-full-do-tai-159-phao-dai-lang-gia-3-4-trieu-duoc-nuoi-pet.ba8956ed707c",
+        "https://trohanoi.com/ha-noi/dong-da/phong-full-do-co-cua-so-thoang-tai-242-duong-lang-gia-4-5-trieu.54d09bb31e3e",
+        "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-15m2-tai-ngo-1194-duong-lang-gan-chua-lang.20bd0252224c",
+        "https://trohanoi.com/ha-noi/dong-da/cho-thue-phong-tai-ngo-157-phao-dai-lang-gia-4-5-trieu-gio-giac-tu-do.4cdf70bcfa5d"
+      ],
+      "uncertain": 5,
+      "usage": {
+        "discovery": 5,
+        "detail": 14
+      },
+      "seconds_including_replay": 1.52,
+      "blocked_by_budget": 0,
+      "publisher_actions": [
+        {
+          "sequence": 1,
+          "url": "https://eno.vn/api/mcp/search",
+          "kind": "discovery",
+          "operation": "search_listings",
+          "arguments": {
+            "category": "rentals",
+            "subcategory": "room-rental",
+            "type": "rent",
+            "province": "Ha Noi",
+            "q": "Đống Đa",
+            "price_max": 4500000,
+            "limit": 20
+          },
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 2,
+          "url": "https://trohanoi.com/khu-vuc",
+          "kind": "discovery",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 3,
+          "url": "https://trohanoi.com/ha-noi/dong-da",
+          "kind": "discovery",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 4,
+          "url": "https://trohanoi.com/ha-noi/dong-da?page=2",
+          "kind": "discovery",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 5,
+          "url": "https://trohanoi.com/ha-noi/dong-da/chung-cu-mini-157-chua-lang-co-thang-may-ban-cong-ve-sinh-khep-kin.c4f5356501f9",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 6,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-3-3-trieu-tai-ngo-1194-duong-lang-co-ban-cong-va-dieu-hoa.537393507adb",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 7,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-full-do-tai-159-phao-dai-lang-gia-3-4-trieu-duoc-nuoi-pet.ba8956ed707c",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 8,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-tro-ban-cong-ngo-10-lang-ha-gia-3-5-trieu-co-dieu-hoa.50be6ceddc48",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 9,
+          "url": "https://trohanoi.com/ha-noi/dong-da/khai-truong-toa-moi-ngo-151-lang-ha-co-gac-va-giuong-tang.b24195d26ee9",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 10,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-full-do-co-cua-so-thoang-tai-242-duong-lang-gia-4-5-trieu.54d09bb31e3e",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 11,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-15m2-tai-ngo-1194-duong-lang-gan-chua-lang.20bd0252224c",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 12,
+          "url": "https://trohanoi.com/ha-noi/dong-da/tim-ban-o-ghep-phong-30m2-tai-57-ngach-1-ngo-178-thai-ha.d738b401f187",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 13,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-o-ghep-gia-tiet-kiem-1-2-trieu-tai-21-pham-ngoc-thach-dong-da.0710c272ce6b",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 14,
+          "url": "https://trohanoi.com/ha-noi/dong-da/tong-hop-homestay-sleepbox-phong-ghep-gia-re-day-du-noi-that-tai-ha-noi.00a077758fbb",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 15,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-tro-full-do-co-thang-may-va-gac-xep-tai-ngo-133-thai-ha-dong-da.b854c11e7e85",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 16,
+          "url": "https://trohanoi.com/ha-noi/dong-da/cho-thue-phong-khep-kin-full-do-co-thang-may-ngo-103-phao-dai-lang.7c3647a22961",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 17,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-co-thang-may-tai-ngo-26-nguyen-hong-dong-da.92b02b49bffd",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        },
+        {
+          "sequence": 18,
+          "url": "https://trohanoi.com/ha-noi/dong-da/cho-thue-phong-tai-ngo-157-phao-dai-lang-gia-4-5-trieu-gio-giac-tu-do.4cdf70bcfa5d",
+          "kind": "detail",
+          "operation": "GET",
+          "arguments": {},
+          "status": 200,
+          "elapsed_ms": 0
+        }
+      ],
+      "sample_evidence": [
+        {
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-3-3-trieu-tai-ngo-1194-duong-lang-co-ban-cong-va-dieu-hoa.537393507adb",
+          "source": "Trọ Hà Nội",
+          "observed_at": "2026-12-10 08:49:36.612340+00:00",
+          "findings": [
+            {
+              "field": "location.area",
+              "status": "PASS",
+              "observed": "Đống Đa",
+              "locator": "about.address"
+            },
+            {
+              "field": "budget.max",
+              "status": "PASS",
+              "observed": 3300000,
+              "locator": "description + price"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "new_top_urls": 0,
+  "physical_room_count": null
+}

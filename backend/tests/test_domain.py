@@ -195,6 +195,28 @@ def test_unresolved_condition_preserves_text_provenance_and_processing_state():
     assert apply(current, patch, now=SECOND_UPDATE) == current
 
 
+@pytest.mark.parametrize("levels", [("HARD", "SOFT"), ("SOFT", "HARD")])
+def test_one_batch_cannot_assign_two_severities_to_the_same_note(levels):
+    with pytest.raises(ValueError, match="conflicting strengths"):
+        mutation(unresolved_notes=[{"text": "one clause", "strength": v} for v in levels])
+
+
+def test_restating_note_with_new_strength_updates_only_its_scope():
+    text = "Same conditional preference"
+    old = apply(EMPTY, mutation(unresolved_notes=[{"text": text}]))
+    patch = mutation(unresolved_notes=[{"text": text, "strength": "SOFT"}])
+    softened = apply(old, patch)
+    assert len(softened["unresolved_notes"]) == 1
+    assert softened["unresolved_notes"][0]["strength"] == "SOFT"
+    assert apply(softened, patch, now=SECOND_UPDATE) == softened
+    assert apply(softened, mutation(unresolved_notes=[{"text": text}])) == softened
+    hardened = apply(
+        softened, mutation(unresolved_notes=[{"text": text, "strength": "HARD"}]), now=SECOND_UPDATE
+    )
+    assert hardened["unresolved_notes"][0]["strength"] == "HARD"
+    assert softened["unresolved_notes"][0]["strength"] == "SOFT"
+
+
 def test_public_catalog_serializes_and_covers_all_twelve_groups():
     definitions = json.loads(json.dumps(catalog()))
 
@@ -237,3 +259,29 @@ def test_unsorted_and_repeated_property_types_normalize_to_same_selection():
 def test_rejects_nonfinite_or_coerced_area(value):
     with pytest.raises(ValueError):
         mutation(set_value("floor_area.target", value))
+
+
+def test_independent_cost_preference_survives_reset_and_cross_scope_target_keeps_basis():
+    defaults = apply(
+        EMPTY,
+        mutation(
+            set_value("budget.target", 5_000_000),
+            set_value("budget.cost_scope", "TOTAL_COST"),
+            scope="PERSISTENT",
+        ),
+    )
+    independent = apply(EMPTY, mutation(set_value("budget.cost_scope", "RENT_ONLY")))
+    standalone = apply(independent, mutation(set_value("budget.max", 4_000_000)))
+    assert (
+        apply(standalone, mutation({"op": "RESET_TO_DEFAULT", "field": "budget.max"}))
+        == independent
+    )
+    local = apply(
+        EMPTY,
+        mutation(set_value("budget.max", 4_000_000), set_value("budget.cost_scope", "RENT_ONLY")),
+        base_document=defaults,
+    )
+    effective = merge_profiles(defaults, local)["items"]
+    assert effective["budget.target"]["cost_scope"] == "TOTAL_COST"
+    assert effective["budget.cost_scope"]["value"] == "RENT_ONLY"
+    assert "cost_scope" not in defaults["items"]["budget.target"]

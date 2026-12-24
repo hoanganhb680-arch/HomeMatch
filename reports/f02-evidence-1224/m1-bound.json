@@ -1,0 +1,218 @@
+[
+  {
+    "id": 1,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "events": [
+      "OK",
+      "OK"
+    ]
+  },
+  {
+    "id": 2,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "PASS",
+        "UNKNOWN"
+      ]
+    ],
+    "events": [
+      "OK",
+      "OK"
+    ]
+  },
+  {
+    "id": 3,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "events": []
+  },
+  {
+    "id": 4,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "events": [
+      "OK",
+      "OK"
+    ]
+  },
+  {
+    "id": 5,
+    "results": [
+      [
+        "RENT_ONLY",
+        "DIFFERS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "events": [
+      "OK",
+      "OK"
+    ]
+  },
+  {
+    "id": 6,
+    "results": [
+      [
+        "RENT_ONLY",
+        "UNKNOWN",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "events": []
+  },
+  {
+    "id": 7,
+    "results": [
+      [
+        "RENT_ONLY",
+        "UNKNOWN",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "events": [
+      "OK",
+      "OK"
+    ]
+  },
+  {
+    "id": 8,
+    "results": [
+      [
+        "RENT_ONLY",
+        "DIFFERS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "events": [
+      "OK",
+      "OK"
+    ]
+  },
+  {
+    "id": 9,
+    "results": [
+      [
+        "RENT_ONLY",
+        "DIFFERS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "events": [
+      "OK",
+      "OK"
+    ]
+  },
+  {
+    "id": 10,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "PASS",
+        "UNKNOWN"
+      ]
+    ],
+    "events": []
+  },
+  {
+    "id": 11,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "PASS",
+        "UNKNOWN"
+      ]
+    ],
+    "events": [
+      "OK",
+      "OK"
+    ]
+  },
+  {
+    "id": 12,
+    "results": [
+      [
+        "RENT_ONLY",
+        "UNKNOWN",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "events": []
+  }
+]

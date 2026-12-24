@@ -1,0 +1,36 @@
+{
+  "input": "Giá thuê nguyên căn 4,6 triệu/tháng. Phí dịch vụ bắt buộc 120 nghìn/người/tháng. Đặt cọc một tháng.",
+  "actual_model_response": {
+    "claims": [
+      {
+        "kind": "rent",
+        "subject": "",
+        "quote": "Giá thuê nguyên căn 4,6 triệu/tháng",
+        "number": "4,6",
+        "scale": 1000000
+      },
+      {
+        "kind": "person_fee",
+        "subject": "",
+        "quote": "Phí dịch vụ bắt buộc 120 nghìn/người/tháng",
+        "number": "120",
+        "scale": 1000
+      }
+    ]
+  },
+  "replayed_on_final_reader": {
+    "claims": [
+      {
+        "kind": "rent",
+        "quote": "Giá thuê nguyên căn 4,6 triệu/tháng",
+        "amount": 4600000
+      },
+      {
+        "kind": "person_fee",
+        "quote": "Phí dịch vụ bắt buộc 120 nghìn/người/tháng",
+        "amount": 120000
+      }
+    ],
+    "basis": "UNCERTAIN_DETAIL"
+  }
+}

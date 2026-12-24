@@ -1,0 +1,85 @@
+{
+ "distinct_publication_codes": 32,
+ "extra_only": 9,
+ "mask_sha256": "aee0ca437f58f2accf3a6783eaa80a564cebc8a2ddb9061efe0e69c953ea6b88",
+ "overlap_previous": 7,
+ "packets": 45,
+ "stats": {
+  "baseline": {
+   "calls": 0,
+   "empty": 2,
+   "errors": 0,
+   "false_pass": 1,
+   "model_status": {},
+   "p50": 1328,
+   "p95": 3937,
+   "pending": 19,
+   "possible": 0,
+   "reads": 56,
+   "requests": 6,
+   "served": 0,
+   "source_steps": {
+    "OK": 49,
+    "UNAVAILABLE": 1
+   },
+   "tokens": 0,
+   "unjudged": 0,
+   "verified": 0,
+   "violations": 0
+  },
+  "evidence": {
+   "calls": 14,
+   "empty": 2,
+   "errors": 0,
+   "false_pass": 1,
+   "model_status": {
+    "OK": 13,
+    "UNAVAILABLE": 1
+   },
+   "p50": 7812,
+   "p95": 9843,
+   "pending": 20,
+   "possible": 0,
+   "reads": 61,
+   "requests": 6,
+   "served": 0,
+   "source_steps": {
+    "OK": 54,
+    "UNAVAILABLE": 1
+   },
+   "tokens": 6535,
+   "unjudged": 0,
+   "verified": 0,
+   "violations": 0
+  },
+  "no_route": {
+   "calls": 8,
+   "empty": 2,
+   "errors": 0,
+   "false_pass": 1,
+   "model_status": {
+    "OK": 6,
+    "UNAVAILABLE": 2
+   },
+   "p50": 6218,
+   "p95": 9015,
+   "pending": 20,
+   "possible": 0,
+   "reads": 59,
+   "requests": 6,
+   "served": 0,
+   "source_steps": {
+    "OK": 52,
+    "UNAVAILABLE": 1
+   },
+   "tokens": 3722,
+   "unjudged": 0,
+   "verified": 0,
+   "violations": 0
+  }
+ },
+ "wire": {
+  "limited": [],
+  "requests": 88
+ }
+}

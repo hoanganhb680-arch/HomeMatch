@@ -1,3 +1,5 @@
+from contextlib import closing
+from dataclasses import replace
 from uuid import uuid4
 
 import pytest
@@ -36,6 +38,37 @@ def clients(tmp_path):
         alice.close()
         bob.close()
         engine.dispose()
+
+
+def test_note_replay_from_pre_strength_receipt_and_payload_collision(clients):
+    from app.db import Receipt
+    from app.preferences import fingerprint
+
+    client, _, engine = clients
+    search = create_conversation(client, "Note replay")["search_id"]
+    key = str(uuid4())
+    body = {
+        "scope": "CURRENT_SEARCH",
+        "expected_versions": {"current_search": 0, "persistent": 0},
+        "operation_id": key,
+        "operations": [],
+        "unresolved_notes": [{"text": "Conditional preference"}],
+    }
+    path = "/v1/preferences"
+    params = {"search_id": search}
+    response = client.patch(path, params=params, json=body)
+    assert response.status_code == 200
+    legacy = dict(
+        body, unresolved_notes=[{"text": "Conditional preference", "evidence_text": None}]
+    )
+    with Session(engine) as db:
+        saved = db.get(Receipt, ("an", key))
+        assert saved.fingerprint == fingerprint(
+            {"type": "update", "search_id": search, "mutation": legacy}
+        )
+    assert client.patch(path, params=params, json=body).json() == response.json()
+    body["unresolved_notes"][0]["strength"] = "HARD"
+    assert client.patch(path, params=params, json=body).json()["status"] == "INVALID_INPUT"
 
 
 def create_conversation(client, title, **kwargs):
@@ -301,13 +334,13 @@ def test_ptit_pilot_caps_at_owned_hard_budget_before_contacting_sources(clients,
     search = create_conversation(alice, "Pilot")["search_id"]
     calls = []
 
-    async def record(ceiling, area, *, document):
+    async def record(ceiling, area, *, document, on_source=None, **options):
         from app.listing_evidence import hard_floor_area
 
         calls.append((ceiling, area, hard_floor_area(document)))
         return {"max_rent_vnd": ceiling, "sources": [], "leads": [], "uncertain": []}
 
-    monkeypatch.setattr("app.main.discover", record)
+    monkeypatch.setattr("app.chat_research.discover", record)
     path = f"/v1/research/pilots/ptit-ha-dong?search_id={search}"
     patch_profile(
         alice,
@@ -317,6 +350,7 @@ def test_ptit_pilot_caps_at_owned_hard_budget_before_contacting_sources(clients,
         "CURRENT_SEARCH",
         {"op": "SET", "field": "budget.max", "value": 3_178_000, "strength": "HARD"},
         {"op": "SET", "field": "floor_area.min", "value": 21.5, "strength": "HARD"},
+        {"op": "SET", "field": "location.area", "value": "Đà Nẵng", "strength": "HARD"},
     )
     assert bob.post(path, json={"max_rent_vnd": 6_000_000}).status_code == 403
     assert alice.post(path, json={"max_rent_vnd": 0}).status_code == 422
@@ -325,7 +359,11 @@ def test_ptit_pilot_caps_at_owned_hard_budget_before_contacting_sources(clients,
     assert bob.post(city, json={"max_rent_vnd": 6_000_000}).status_code == 403
     assert alice.post(city, json={"max_rent_vnd": 6_000_000, "area": " Tây Hồ "}).status_code == 200
     assert alice.post(city, json={}).json()["max_rent_vnd"] == 3_178_000
-    assert calls == [(3_178_000, None, 21.5), (3_178_000, "Tây Hồ", 21.5), (3_178_000, "", 21.5)]
+    assert calls == [
+        (3_178_000, "Đà Nẵng", 21.5),
+        (3_178_000, "Tây Hồ", 21.5),
+        (3_178_000, "Đà Nẵng", 21.5),
+    ]
     other_search = create_conversation(bob, "Không đặt trần")["search_id"]
     unbounded = bob.post(f"/v1/research/hanoi?search_id={other_search}", json={})
     assert unbounded.status_code == 200 and unbounded.json()["max_rent_vnd"] is None
@@ -340,7 +378,7 @@ def test_ptit_pilot_discards_results_after_concurrent_budget_edit(clients, monke
     search = create_conversation(alice, "Pilot")["search_id"]
     service = PreferenceService(alice.app.state.sessions)
 
-    async def change_during_discovery(ceiling, area, *, document):
+    async def change_during_discovery(ceiling, area, *, document, on_source=None, **options):
         saved = service.update(
             "an",
             search,
@@ -358,7 +396,7 @@ def test_ptit_pilot_discards_results_after_concurrent_budget_edit(clients, monke
         assert saved.status == "SUCCESS"
         return {"max_rent_vnd": ceiling, "sources": [], "leads": [], "uncertain": []}
 
-    monkeypatch.setattr("app.main.discover", change_during_discovery)
+    monkeypatch.setattr("app.chat_research.discover", change_during_discovery)
     result = alice.post(
         f"/v1/research/pilots/ptit-ha-dong?search_id={search}", json={"max_rent_vnd": 4_000_000}
     )
@@ -425,3 +463,54 @@ def test_preview_assesses_a_manual_listing_against_owned_current_profile(clients
     conflict = alice.post(path, json=body)
     assert conflict.status_code == 409
     assert conflict.json()["status"] == "VERSION_CONFLICT"
+
+
+def test_configured_demo_sign_in_replaces_old_logins_and_keeps_existing_data(tmp_path):
+    default = Settings(database_url=f"sqlite:///{tmp_path / 'login.sqlite'}", secure_cookie=False)
+    old_app = create_app(default)
+    sessions = old_app.state.sessions
+    engine = sessions.kw["bind"]
+    Base.metadata.create_all(engine)
+    seed(sessions, "old-demo-password")
+    with closing(TestClient(old_app)) as old_primary, closing(TestClient(old_app)) as old_other:
+        assert (
+            old_primary.post(
+                "/v1/auth/login", json={"account": "an", "password": "old-demo-password"}
+            ).status_code
+            == 200
+        )
+        assert (
+            old_other.post(
+                "/v1/auth/login", json={"account": "binh", "password": "old-demo-password"}
+            ).status_code
+            == 200
+        )
+        existing = create_conversation(old_primary, "Hồ sơ nghiệm thu cũ")
+
+        demo = replace(default, demo_username="tester1", demo_password="tester1")
+        seed(sessions, demo.demo_password, rotate_primary=True)
+        with closing(TestClient(create_app(demo))) as browser:
+            browser.cookies.update(old_primary.cookies)
+            assert browser.get("/v1/auth/session").status_code == 401
+            browser.cookies.clear()
+            browser.cookies.update(old_other.cookies)
+            assert browser.get("/v1/auth/session").status_code == 401
+            for account, password in (
+                ("an", "tester1"),
+                ("binh", "old-demo-password"),
+                ("tester1", "old-demo-password"),
+            ):
+                response = browser.post(
+                    "/v1/auth/login", json={"account": account, "password": password}
+                )
+                assert response.status_code == 401
+            response = browser.post(
+                "/v1/auth/login", json={"account": "tester1", "password": "tester1"}
+            )
+            assert response.status_code == 200
+            assert response.json()["account"] == "an"
+            assert browser.get("/v1/auth/session").json()["display_name"] == "tester1"
+            assert browser.get(f"/v1/conversations/{existing['id']}").status_code == 200
+            seed(sessions, demo.demo_password, rotate_primary=True)
+            assert browser.get("/v1/auth/session").status_code == 200
+    engine.dispose()

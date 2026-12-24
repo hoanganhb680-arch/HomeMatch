@@ -11,9 +11,12 @@ from .domain import (
     ShortText,
     Strength,
     Versions,
+    budget_basis,
     contains_quote,
+    open_conditions,
+    pending_required_condition,
 )
-from .rent_evidence import supports_bounds
+from .rent_evidence import maximum_verdict, supports_bounds
 
 PriceAmount = Annotated[int, Field(strict=True, gt=0)]
 SourceText = Annotated[
@@ -122,19 +125,20 @@ class Assessment(InputModel):
 def assess_price(items: dict, field: str, price: PriceObservation | None) -> tuple[Verdict, Reason]:
     if price is None:
         return "UNKNOWN", "PRICE_MISSING"
-    scope = items.get("budget.cost_scope", {})
-    if scope.get("state") != "KNOWN":
+    scope = budget_basis(items, field)
+    if not scope:
         return "UNKNOWN", "COST_SCOPE_REQUIRED"
-    if price.period != "MONTH" or price.basis != "WHOLE_UNIT" or price.cost_scope != scope["value"]:
+    if price.period != "MONTH" or price.basis != "WHOLE_UNIT" or price.cost_scope != scope:
         return "UNKNOWN", "PRICE_NOT_COMPARABLE"
     if field == "budget.cost_scope":
         return "PASS", "COST_SCOPE_MATCHES"
     maximum = items[field]["value"]
-    if price.lower_vnd > maximum:
+    verdict = maximum_verdict(price.lower_vnd, price.upper_vnd, maximum)
+    if verdict == "FAIL":
         return "FAIL", "ABOVE_BUDGET"
     if price.upper_vnd is None:
         return "UNKNOWN", "PRICE_UPPER_BOUND_UNKNOWN"
-    if price.upper_vnd <= maximum:
+    if verdict == "PASS":
         return "PASS", "WITHIN_BUDGET"
     return "UNKNOWN", "PRICE_RANGE_CROSSES_LIMIT"
 
@@ -177,13 +181,13 @@ def assess_listing(profile: dict, listing: ManualListing) -> Assessment:
             )
         )
 
-    open_notes = sum(note.get("state") != "RESOLVED" for note in document["unresolved_notes"])
+    conditions = open_conditions(document)
     hard = {criterion.verdict for criterion in criteria if criterion.strength == Strength.HARD}
     if listing.availability:
         group = "LISTING_UNAVAILABLE"
     elif "FAIL" in hard:
         group = "DOES_NOT_MATCH"
-    elif "UNKNOWN" in hard or open_notes:
+    elif "UNKNOWN" in hard or pending_required_condition(conditions):
         group = "NEEDS_VERIFICATION"
     elif hard:
         group = "MATCHES_PROVIDED_DATA"
@@ -195,5 +199,5 @@ def assess_listing(profile: dict, listing: ManualListing) -> Assessment:
         group=group,
         availability=listing.availability,
         criteria=criteria,
-        unresolved_note_count=open_notes,
+        unresolved_note_count=len(conditions),
     )

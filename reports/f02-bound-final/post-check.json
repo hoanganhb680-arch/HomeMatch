@@ -1,0 +1,103 @@
+{
+  "case": 2,
+  "gemini_attempts": 0,
+  "observed_at": "2026-12-24T08:57:40.770238+00:00",
+  "runs": [
+    {
+      "arm": "before-baseline",
+      "usage": {
+        "attempted": 6,
+        "completed": 6,
+        "discovery": 1,
+        "detail": 5
+      },
+      "sources": [
+        {
+          "name": "eno.vn",
+          "status": "PARTIAL",
+          "read": 20
+        }
+      ],
+      "order": [
+        "ebb8b987ac",
+        "4c95d5bdaa",
+        "d18c84a2cd",
+        "d4b7781e5e",
+        "be52d6d3fa"
+      ],
+      "all_hard": 0
+    },
+    {
+      "arm": "after-baseline",
+      "usage": {
+        "attempted": 6,
+        "completed": 6,
+        "discovery": 1,
+        "detail": 5
+      },
+      "sources": [
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ],
+      "order": [
+        "ebb8b987ac",
+        "4c95d5bdaa",
+        "d18c84a2cd",
+        "d4b7781e5e",
+        "be52d6d3fa"
+      ],
+      "all_hard": 0
+    },
+    {
+      "arm": "after-adaptive",
+      "usage": {
+        "attempted": 6,
+        "completed": 6,
+        "discovery": 1,
+        "detail": 5
+      },
+      "sources": [
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ],
+      "order": [
+        "d0838b5866",
+        "ebb8b987ac",
+        "4c95d5bdaa",
+        "ccd14f06bf",
+        "be52d6d3fa"
+      ],
+      "all_hard": 1
+    },
+    {
+      "arm": "after-verified",
+      "usage": {
+        "attempted": 6,
+        "completed": 6,
+        "discovery": 1,
+        "detail": 5
+      },
+      "sources": [
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ],
+      "order": [
+        "d18c84a2cd",
+        "d0838b5866",
+        "d4b7781e5e",
+        "ebb8b987ac",
+        "4c95d5bdaa"
+      ],
+      "all_hard": 0
+    }
+  ]
+}

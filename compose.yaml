@@ -4,6 +4,7 @@ x-backend: &backend
   build: ./backend
   environment: &backend-env
     DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-homematch}:${POSTGRES_PASSWORD:-homematch-local-only}@db:5432/${POSTGRES_DB:-homematch}
+    DEMO_USERNAME: ${DEMO_USERNAME:-}
     DEMO_PASSWORD: ${DEMO_PASSWORD:-homematch-demo}
     AUTH_ORIGIN: ${AUTH_ORIGIN:-http://localhost:${WEB_PORT:-3030}}
     MCP_INTERNAL_KEY: ${MCP_INTERNAL_KEY:-homematch-compose-local-development}
@@ -15,7 +16,21 @@ x-backend: &backend
     OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     OPENAI_MODEL: ${OPENAI_MODEL:-gpt-5.4-mini-2026-03-17}
     OPENAI_STRATEGY: ${OPENAI_STRATEGY:-provider}
+    MEMORY_PROVIDER: ${MEMORY_PROVIDER:-}
     ZEP_API_KEY: ${ZEP_API_KEY:-}
+    F02_RESEARCH_ENGINE: ${F02_RESEARCH_ENGINE:-normalized}
+    F02_MODEL_SOURCES: ${F02_MODEL_SOURCES:-}
+    F02_MODEL_PLANNER: ${F02_MODEL_PLANNER:-0}
+    F02_WEB_ENGINES: ${F02_WEB_ENGINES:-mwmbl}
+    F02_MODEL_REVIEW: ${F02_MODEL_REVIEW:-0}
+    F02_READER_NETWORK: ${F02_READER_NETWORK:-loopback}
+    F02_PORTAL_LOCAL_PORT: ${F02_PORTAL_LOCAL_PORT:-}
+    F02_INVENTORY_WORKSPACE: ${F02_INVENTORY_WORKSPACE:-}
+    F02_INVENTORY_PUBLIC_URL: ${F02_INVENTORY_PUBLIC_URL:-}
+    GIAYTONHA_API_KEY: ${GIAYTONHA_API_KEY:-}
+    F02_PHOTON_URL: ${F02_PHOTON_URL:-https://photon.komoot.io}
+    F02_CANTHOLAND_LOCAL_REFERENCES: ${F02_CANTHOLAND_LOCAL_REFERENCES:-0}
+    F02_VALHALLA_URL: ${F02_VALHALLA_URL:-https://valhalla1.openstreetmap.de}
 
 services:
   db:
@@ -62,6 +77,7 @@ services:
     build: ./web
     environment:
       API_INTERNAL_URL: http://api:8000
+      DEMO_USERNAME: ${DEMO_USERNAME:-}
       NEXT_TELEMETRY_DISABLED: "1"
     ports:
       - "127.0.0.1:${WEB_PORT:-3030}:3000"

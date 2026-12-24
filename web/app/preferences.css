@@ -12,6 +12,7 @@
   height: 100%;
   overflow: auto;
   scrollbar-width: thin;
+  padding: 16px;
 }
 
 .preferences-review.profile-panel,
@@ -43,15 +44,22 @@
 .preference-heading p { margin-top: 4px; color: var(--muted); font-size: .82rem; }
 .preference-heading .icon-button { flex-shrink: 0; }
 .preferences-sheet .preference-heading h2 { font-size: .95rem; }
+.preferences-summary .preference-heading { margin-bottom: 7px; }
+.preferences-summary .preference-heading .icon-button {
+  background: transparent;
+  color: var(--primary-dark);
+  border-color: transparent;
+}
+.preferences-summary .preference-heading .icon-button:hover:not(:disabled) { background: var(--soft); }
 
 .profile-section-title {
-  padding: 9px 4px 6px;
-  border-top: 1px solid var(--border);
+  padding: 4px 0 6px;
   color: var(--muted);
   font-size: .77rem;
   font-weight: 600;
 }
 .profile-list { display: grid; }
+.preferences-summary .profile-list:not(:has(.preference-empty)) { border-top: 1px solid var(--border); }
 .profile-row {
   width: 100%;
   min-height: 58px;
@@ -77,6 +85,21 @@
   overflow-wrap: anywhere;
   font-size: .9rem;
   line-height: 1.4;
+}
+.preferences-summary .profile-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 57px;
+  padding: 10px 4px;
+}
+.preferences-summary .preference-row-copy strong {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.preferences-summary .row-status {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
 }
 .row-status { flex-shrink: 0; }
 .preference-badges {
@@ -108,6 +131,8 @@
   font-size: .86rem;
 }
 .preference-panel-actions { flex-wrap: wrap; justify-content: flex-start; margin-top: 15px; }
+.preferences-summary .preference-panel-actions { gap: 4px 8px; margin-top: 10px; }
+.preferences-summary .preference-panel-actions > button { font-size: .8rem; }
 .preference-resume { margin-bottom: 12px; }
 .preference-review-actions { margin: 12px 0; }
 .profile-version { color: var(--muted); font-size: .78rem; }

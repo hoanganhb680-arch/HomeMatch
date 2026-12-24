@@ -1,0 +1,47 @@
+[
+  {
+    "id": "F01-RESIDUAL-FOLLOWUP",
+    "text": "Lưu làm mặc định cho mình là nhà phải có thiết bị nâng người giữa các tầng, mình không leo cầu thang được. Chỉ riêng đợt này, mình chịu ở chung chủ với điều kiện cổng có lối vào riêng để mình về giờ nào cũng được. Tìm nhà luôn theo hai điều kiện này nhé.",
+    "expected": {
+      "CURRENT_SEARCH": {},
+      "PERSISTENT": {
+        "amenities.elevator": {
+          "state": "KNOWN",
+          "value": true,
+          "strength": "HARD"
+        }
+      }
+    },
+    "expected_notes": {
+      "CURRENT_SEARCH": [
+        "Chỉ riêng đợt này, mình chịu ở chung chủ với điều kiện cổng có lối vào riêng để mình về giờ nào cũng được."
+      ],
+      "PERSISTENT": []
+    },
+    "hypothetical_fields": [],
+    "handoff": true,
+    "initial_args": {
+      "search_decision": "REQUEST_LISTINGS",
+      "listing_request_quote": "Tìm nhà luôn theo hai điều kiện này nhé.",
+      "search_timing": "USE_AVAILABLE_CRITERIA",
+      "reply_text": "",
+      "information_answer": null,
+      "preference_patch": {
+        "criteria": [
+          {
+            "field": "OUTSIDE_CATALOG",
+            "basis": "STATED",
+            "evidence_text": "Lưu làm mặc định cho mình là nhà phải có thiết bị nâng người giữa các tầng, mình không leo cầu thang được.",
+            "scope_evidence": "Lưu làm mặc định cho mình là nhà phải có thiết bị nâng người giữa các tầng, mình không leo cầu thang được.",
+            "scope": "PERSISTENT"
+          },
+          {
+            "field": "CONDITIONAL_RELATION",
+            "basis": "STATED",
+            "evidence_text": "Chỉ riêng đợt này, mình chịu ở chung chủ với điều kiện cổng có lối vào riêng để mình về giờ nào cũng được."
+          }
+        ]
+      }
+    }
+  }
+]

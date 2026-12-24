@@ -1,0 +1,4 @@
+5c7c05523d33c708e3f15ef696e16d262cc39b96e5a3fff8c8fb663793007e12  reports/f02-evidence-1224/before.sha256
+27f9e1b6afe4ad78bac68efd1ac5ae4b7d1880c7a8d450ab9739d23ccfa66467  reports/f02-evidence-1224/cases.json
+59ccd707dc8c4fab5f0a2e1bf810ba2b82dacd1c67ec6d4fee089ad121fdf607  reports/f02-evidence-1224/historical.json
+8a7b8add9ad62b3098266f2b7a0b88fa690444560b46e01344eacdcbeebce912  tools/f02_evidence_score.py

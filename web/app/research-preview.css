@@ -119,6 +119,42 @@
   -webkit-text-stroke: 3px #fffdf4;
 }
 .research-map-note { color: var(--muted); font-size: .73rem; }
+.map-detail-toggle, .map-layer-message {
+  position: absolute; z-index: 600; left: 10px; bottom: 23px; border-radius: 8px;
+  background: white; color: #472858; border: 1px solid #c9bcd0; font-size: .78rem; padding: 7px 11px;
+}
+.map-layer-message { bottom: 62px; }
+.aqua-dialog.journey-dialog { width: min(750px, calc(100vw - 20px)); max-height: 93dvh; }
+.journey-planner { display: grid; gap: 12px; min-width: 0; }
+.journey-frame { height: clamp(215px, 37dvh, 400px); }
+.map-explorer[data-expanded=true] .journey-frame { height: 61dvh; }
+.map-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 5px; }
+.map-actions button {
+  display: inline-flex; gap: 5px; align-items: center; justify-content: center;
+  color: var(--primary-dark); background: transparent; font-size: .77rem;
+  border: none; border-radius: 12px; font-weight: 550; padding-inline: 7px;
+}
+.map-actions button:last-child { margin-left: auto; }
+.map-actions button:hover, .map-actions button[aria-expanded=true] { background: var(--soft); }
+.journey-frame[data-picking=true] .leaflet-container { cursor: crosshair; }
+.journey-listing-pin { display: grid; place-items: center; }
+.journey-listing-pin > span { padding: 2px 7px; white-space: nowrap; border: 2px solid white; border-radius: 20px;
+  background: #553366; color: white; font-weight: 700; box-shadow: 0 2px 6px #30173d45; }
+.journey-address, .journey-selected span, .journey-estimate { display: grid; gap: 4px; margin: 0; }
+.journey-planner small { display: block; color: var(--muted); font-size: .77rem; }
+.journey-place { min-width: 0; margin: 0; padding: 7px 12px; border: 1px solid var(--border); border-radius: 12px; }
+.journey-place legend { padding: 0 5px; font-weight: 650; font-size: .87rem; }
+.journey-input, .journey-selected { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.journey-input input { flex: 1; width: 0; min-width: 0; }
+.journey-selected .text-button { flex-shrink: 0; white-space: nowrap; }
+.journey-selected span { min-width: 0; overflow-wrap: anywhere; }
+.journey-planner input, .journey-planner select { padding: 6px 9px; min-height: 38px; max-width: 100%; }
+.journey-mode, .journey-listing { display: grid; gap: 5px; font-size: .87rem; }
+.journey-options { list-style: none; padding: 0; }
+.journey-options button { width: 100%; text-align: left; padding: 7px; background: transparent; border: 0; }
+.journey-options button:is(:hover,:focus-visible) { background: #f2ebf6; }
+.journey-estimate { border-inline-start: 3px solid #7539a3; padding: 8px 12px; background: #f3edf6; color: #432054; }
+
 .research-map-pin { display: grid; place-items: center; }
 .research-map-pin > span {
   border: 2px solid #fff;

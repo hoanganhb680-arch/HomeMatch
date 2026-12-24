@@ -252,6 +252,51 @@ def search_state_matches(expected, state, result):
             bool(result.get("handoff_requested"))) == wanted
 
 
+def note_labels(expected):
+    return expected.get("notes", [
+        {"scope": SCOPES[0], "terms": expected["notes_terms"]}
+    ] if expected.get("notes_terms") else [])
+
+
+def note_changes_match(expected, actual):
+    wanted = note_labels(expected)
+    if len(wanted) != len(actual):
+        return False
+
+    def matches(labels, notes):
+        if not labels:
+            return True
+        label, *rest = labels
+        return any(
+            scope == label["scope"] and note["state"] == "UNRESOLVED"
+            and all(normalized(term) in normalized(note["text"]) for term in label["terms"])
+            and matches(rest, notes[:index] + notes[index + 1:])
+            for index, (scope, note) in enumerate(notes)
+        )
+
+    return matches(wanted, actual)
+
+
+def search_job_issues(expected, result, before, after):
+    added = {key: row for key, row in after.items() if key not in before}
+    job_id = result.get("research_job_id")
+    count = expected.get("jobs")
+    if count is None:
+        search_state = expected.get("search_state")
+        count = int(search_state == "DISPATCHED") if search_state else int(bool(job_id))
+    issues = []
+    if len(added) != count:
+        issues.append(f"persisted new jobs {len(added)}; expected {count}")
+    if job_id and (
+        job_id not in added or added[job_id]["origin"] != "CHAT"
+        or added[job_id]["versions"] != result["versions"]
+    ):
+        issues.append("job ID, origin or profile versions disagree with committed turn")
+    if bool(added) != bool(job_id):
+        issues.append("persisted jobs and terminal job reference disagree")
+    return issues
+
+
 def check_turn(expected, before, after, events, run, state, revisions, score, seen_questions):
     issues = []
 
@@ -281,12 +326,8 @@ def check_turn(expected, before, after, events, run, state, revisions, score, se
     for scope in SCOPES:
         old, new = (snapshot[scope]["profile"]["unresolved_notes"] for snapshot in (before, after))
         new_notes.extend((scope, note) for note in new if note not in old)
-    terms = expected.get("notes_terms", [])
-    check(len(new_notes) == int(bool(terms)), f"new unresolved notes {len(new_notes)}; expected {int(bool(terms))}")
-    if terms:
-        check(any(scope == SCOPES[0] and note["state"] == "UNRESOLVED"
-                  and all(normalized(term) in normalized(note["text"]) for term in terms)
-                  for scope, note in new_notes), "unresolved note missing labeled meaning/scope")
+    notes = note_labels(expected)
+    check(note_changes_match(expected, new_notes), "unresolved notes differ in count, meaning or scope")
 
     receipts = result["receipts"]
     violations = score.fixture_strength_violations(actual, receipts)
@@ -317,7 +358,8 @@ def check_turn(expected, before, after, events, run, state, revisions, score, se
     check(success_ids == revision_ids, "successful receipt and database revisions disagree")
     check(sum(profile_versions[key] - previous_versions[key] for key in profile_versions)
           == len(success_ids), "profile version increments and successful receipts disagree")
-    default_commits = int(bool(expected["changes"] or terms))
+    default_commits = len({item.get("scope", SCOPES[0]) for item in expected["changes"]}
+                          | {note["scope"] for note in notes})
     check(len(success_ids) == expected.get("commits", default_commits),
           f"successful receipts {len(success_ids)}; expected {expected.get('commits', default_commits)}")
     if expected.get("no_receipts"):
@@ -374,6 +416,20 @@ def history(api, search_id):
     return api.json(f"/preferences/revisions?search_id={search_id}")["revisions"]
 
 
+def research_history(api, search_id):
+    jobs, cursor = {}, None
+    while True:
+        query = {"search_id": search_id}
+        if cursor:
+            query["before"] = cursor
+        page = api.json("/research/jobs?" + urlencode(query))
+        for job in page["jobs"]:
+            jobs[job["id"]] = job
+        cursor = page["next"]
+        if not cursor:
+            return jobs
+
+
 def evaluate_case(api, case, score):
     thread = api.json("/conversations", "POST", {"title": f"F01 eval {case['id']}"})
     search_id = thread["search_id"]
@@ -394,6 +450,7 @@ def evaluate_case(api, case, score):
             if seed["status"] != "SUCCESS":
                 raise ValueError(f"Fixture seed returned {seed['status']}")
             before = api.scoped(search_id)
+        jobs_before = research_history(api, search_id)
         useful_core, skipped = None, False
         for i, expected in enumerate(case["turns"], 1):
             events, run = api.turn(thread["id"], expected["text"])
@@ -404,6 +461,11 @@ def evaluate_case(api, case, score):
                 expected, before, after, events, run, state, history(api, search_id), score,
                 seen_questions,
             ))
+            jobs_after = research_history(api, search_id)
+            failures.extend(f"turn {i}: {issue}" for issue in search_job_issues(
+                expected, run["result"], jobs_before, jobs_after
+            ))
+            jobs_before = jobs_after
             if run["status"] != "COMPLETED":
                 break
             effective = api.json(f"/preferences?search_id={search_id}")["profile"]["items"]

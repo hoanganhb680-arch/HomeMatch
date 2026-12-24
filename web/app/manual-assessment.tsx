@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import {tabStorage} from "./tab-storage";
+import { useRef, useState, type FormEvent } from "react";
 import { ApiError, api, type Field, type Profile, type Versions } from "./contracts";
 import { optionLabels } from "./preference-model";
 import { HanoiSearch } from "./hanoi-search";
@@ -41,13 +42,19 @@ type Assessment = {
     reason: string; quote: string | null }[];
 };
 
-export function ManualAssessmentPanel({ account, searchId, profile, fields, onProfileChanged }: {
-  account: string; searchId: string; profile?: Profile; fields: Field[]; onProfileChanged: () => Promise<unknown>;
+export function ManualAssessmentPanel({ account, searchId, profile, fields, onProfileChanged, initialJob }: {
+  account: string; searchId: string; initialJob?: string; profile?: Profile; fields: Field[]; onProfileChanged: () => Promise<unknown>;
 }) {
   const versions = profile?.versions;
-  const [priceKind, setPriceKind] = useState("NONE");
-  const [propertyType, setPropertyType] = useState("");
-  const [availability, setAvailability] = useState("");
+  const draftKey = "homematch-assessment:" + account + "/" + searchId;
+  const [initialDraft] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(tabStorage.getItem(draftKey) ?? "{}"); }
+    catch { return {}; }
+  });
+  const draft = useRef(initialDraft);
+  const [priceKind, setPriceKind] = useState(initialDraft.price_kind ?? "NONE");
+  const [propertyType, setPropertyType] = useState(initialDraft.property_type ?? "");
+  const [availability, setAvailability] = useState(initialDraft.availability ?? "");
   const [result, setResult] = useState<Assessment>();
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
@@ -55,6 +62,13 @@ export function ManualAssessmentPanel({ account, searchId, profile, fields, onPr
     result.versions.current_search !== versions.current_search || result.versions.persistent !== versions.persistent
   );
   const propertyTypes = fields.find(field => field.key === "property_type")?.options ?? [];
+
+  function updateDraft(event: FormEvent<HTMLFormElement>) {
+    Object.assign(draft.current, Object.fromEntries(new FormData(event.currentTarget)));
+    tabStorage.setItem(draftKey, JSON.stringify(draft.current));
+    setResult(undefined);
+    setProblem("");
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -97,19 +111,19 @@ export function ManualAssessmentPanel({ account, searchId, profile, fields, onPr
   }
 
   return <section className="preferences profile-panel manual-assessment">
-    <HanoiSearch account={account} searchId={searchId} profile={profile} onProfileChanged={onProfileChanged} />
+    <HanoiSearch key={JSON.stringify([account, searchId, initialJob])} initialJob={initialJob} account={account} searchId={searchId} profile={profile} onProfileChanged={onProfileChanged} />
     <h2>Đối chiếu tin thuê</h2>
     <p className="subdued">Dán tin và chọn thông tin ghi rõ trong đó để so với hồ sơ hiện tại.</p>
-    <form onSubmit={submit} onChange={() => setResult(undefined)} aria-busy={busy}>
+    <form onSubmit={submit} onChange={updateDraft} aria-busy={busy}>
       <fieldset disabled={busy}>
-        <label>Nội dung tin đăng<textarea name="source" rows={4} maxLength={12000} required /></label>
-        <label>Liên kết tham chiếu (tùy chọn)<input name="url" type="url" maxLength={2083} /></label>
-        <label>Tình trạng theo tin<select value={availability} onChange={event => setAvailability(event.target.value)}>
+        <label>Nội dung tin đăng<textarea name="source" defaultValue={draft.current.source} rows={4} maxLength={12000} required /></label>
+        <label>Liên kết tham chiếu (tùy chọn)<input name="url" defaultValue={draft.current.url} type="url" maxLength={2083} /></label>
+        <label>Tình trạng theo tin<select name="availability" value={availability} onChange={event => setAvailability(event.target.value)}>
           <option value="">Chưa xác minh</option>
           {Object.entries(availabilityLabels).map(([status, label]) => <option value={status} key={status}>{label}</option>)}
         </select></label>
-        {availability && <label>Trích tình trạng từ tin<input name="availability_quote" maxLength={2000} required /></label>}
-        <label>Dạng giá<select value={priceKind} onChange={event => setPriceKind(event.target.value)}>
+        {availability && <label>Trích tình trạng từ tin<input name="availability_quote" defaultValue={draft.current.availability_quote} maxLength={2000} required /></label>}
+        <label>Dạng giá<select name="price_kind" value={priceKind} onChange={event => setPriceKind(event.target.value)}>
           <option value="NONE">Chưa rõ</option>
           <option value="EXACT">Một mức giá</option>
           <option value="FROM">Giá từ</option>
@@ -117,28 +131,28 @@ export function ManualAssessmentPanel({ account, searchId, profile, fields, onPr
         </select></label>
         {priceKind !== "NONE" && <>
           <label>{priceKind === "EXACT" ? "Giá (VNĐ)" : "Giá thấp nhất (VNĐ)"}
-            <input name="lower" type="number" step={1} min={1} max={Number.MAX_SAFE_INTEGER} required /></label>
+            <input name="lower" defaultValue={draft.current.lower} type="number" step={1} min={1} max={Number.MAX_SAFE_INTEGER} required /></label>
           {priceKind === "RANGE" && <label>Giá cao nhất (VNĐ)
-            <input name="upper" type="number" step={1} min={1} max={Number.MAX_SAFE_INTEGER} required /></label>}
-          <label>Kỳ tính giá<select name="period" defaultValue="UNSPECIFIED">
+            <input name="upper" defaultValue={draft.current.upper} type="number" step={1} min={1} max={Number.MAX_SAFE_INTEGER} required /></label>}
+          <label>Kỳ tính giá<select name="period" defaultValue={draft.current.period ?? "UNSPECIFIED"}>
             <option value="UNSPECIFIED">Chưa rõ</option><option value="MONTH">Tháng</option>
             <option value="WEEK">Tuần</option><option value="DAY">Ngày</option><option value="YEAR">Năm</option>
           </select></label>
-          <label>Giá tính cho<select name="basis" defaultValue="UNSPECIFIED">
+          <label>Giá tính cho<select name="basis" defaultValue={draft.current.basis ?? "UNSPECIFIED"}>
             <option value="UNSPECIFIED">Chưa rõ</option><option value="WHOLE_UNIT">Cả phòng hoặc căn</option>
             <option value="PER_PERSON">Mỗi người</option>
           </select></label>
-          <label>Khoản chi phí<select name="cost_scope" defaultValue="UNSPECIFIED">
+          <label>Khoản chi phí<select name="cost_scope" defaultValue={draft.current.cost_scope ?? "UNSPECIFIED"}>
             <option value="UNSPECIFIED">Chưa rõ</option><option value="RENT_ONLY">Tiền thuê</option>
             <option value="TOTAL_COST">Tổng chi phí tháng</option>
           </select></label>
-          <label>Trích giá từ tin<input name="price_quote" maxLength={2000} required /></label>
+          <label>Trích giá từ tin<input name="price_quote" defaultValue={draft.current.price_quote} maxLength={2000} required /></label>
         </>}
-        <label>Loại nhà<select value={propertyType} onChange={event => setPropertyType(event.target.value)}>
+        <label>Loại nhà<select name="property_type" value={propertyType} onChange={event => setPropertyType(event.target.value)}>
           <option value="">Chưa rõ</option>
           {propertyTypes.map(item => <option value={item} key={item}>{optionLabels[item] ?? item}</option>)}
         </select></label>
-        {propertyType && <label>Trích loại nhà từ tin<input name="type_quote" maxLength={2000} required /></label>}
+        {propertyType && <label>Trích loại nhà từ tin<input name="type_quote" defaultValue={draft.current.type_quote} maxLength={2000} required /></label>}
       </fieldset>
       {problem && <p className="alert" role="alert">{problem}</p>}
       <button type="submit" className="button primary" disabled={!versions || busy}>

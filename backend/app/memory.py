@@ -22,6 +22,10 @@ ACTIVE_DELETION = {"WAITING", "SUBMITTING", "DELETING", "NEEDS_RECONCILIATION", 
 ACTIVE_INGESTION = {"QUEUED", "DISPATCHING", "ACCEPTED", "UNKNOWN"}
 
 
+class IngestionRejected(RuntimeError):
+    """The provider stopped before writing any data from this event."""
+
+
 class MemoryConflict(RuntimeError):
     pass
 
@@ -74,14 +78,16 @@ class MemoryService:
     def __init__(self, sessions, engine, settings, *, provider=None, poll_interval=2.0):
         self.sessions = sessions
         self.engine = engine
-        if provider is None and settings.graphiti_host:
+        choice = settings.selected_memory_provider() if provider is None else None
+        if choice == "graphiti":
             # Load the local provider before the first timed retrieval.
             from .graphiti_memory import GraphitiProvider
 
             provider = GraphitiProvider(settings)
-        elif provider is None and settings.zep_key:
+        elif choice == "zep":
             provider = ZepProvider(settings.zep_key)
         self.provider = provider
+        self.provider_name = getattr(provider, "name", "zep") if provider is not None else "offline"
         self.poll_interval = poll_interval
 
     def status(self, owner) -> dict:
@@ -89,7 +95,8 @@ class MemoryService:
             privacy = db.get(Privacy, owner)
             return {
                 "memory_enabled": bool(privacy and privacy.memory_enabled),
-                "provider": getattr(self.provider, "name", "zep") if self.provider else "offline",
+                "provider": self.provider_name,
+                "bound_provider": privacy.memory_provider if privacy else None,
                 "memory_epoch": privacy.memory_epoch if privacy else 0,
                 "deletion": public_deletion(privacy.deletion)
                 if privacy and privacy.deletion
@@ -102,12 +109,33 @@ class MemoryService:
             privacy = db.get(Privacy, owner)
             if enabled and privacy.deletion.get("status") in ACTIVE_DELETION:
                 raise MemoryConflict("Chờ đối soát hoặc hoàn tất xóa trước khi bật bộ nhớ.")
+            if enabled:
+                if privacy.memory_provider not in (None, self.provider_name):
+                    raise MemoryConflict("Cần xử lý bộ nhớ đã liên kết trước khi đổi dịch vụ.")
+                privacy.memory_provider = self.provider_name
             if privacy.memory_enabled != enabled:
                 privacy.consent_revision += 1
                 privacy.memory_enabled = enabled
             if not enabled:
                 self.cancel_queued(db, owner)
+                if not privacy.zep_user_id and not self.has_inflight(db, owner):
+                    privacy.memory_provider = None
         return self.status(owner)
+
+    @staticmethod
+    def has_inflight(db, owner):
+        return (
+            db.scalar(
+                select(Outbox.id)
+                .where(
+                    Outbox.owner_id == owner,
+                    Outbox.kind == "ZEP_INGEST",
+                    Outbox.state.in_(("DISPATCHING", "ACCEPTED", "UNKNOWN")),
+                )
+                .limit(1)
+            )
+            is not None
+        )
 
     def cancel_queued(self, db, owner):
         for event in db.scalars(
@@ -128,19 +156,16 @@ class MemoryService:
             privacy.memory_epoch += 1
             privacy.consent_revision += 1
             self.cancel_queued(db, owner)
-            exists = db.scalar(
-                select(Outbox.id)
-                .where(
-                    Outbox.owner_id == owner,
-                    Outbox.kind == "ZEP_INGEST",
-                    Outbox.state.in_(("DISPATCHING", "ACCEPTED", "UNKNOWN")),
-                )
-                .limit(1)
-            )
-            pending = bool(exists or privacy.zep_user_id)
+            pending = bool(privacy.zep_user_id or self.has_inflight(db, owner))
+            if not pending:
+                privacy.memory_provider = None
             privacy.deletion = {
                 "id": uid(),
-                "status": "WAITING" if pending else "COMPLETED",
+                "status": (
+                    "NEEDS_RECONCILIATION" if privacy.memory_provider == "unresolved" else "WAITING"
+                )
+                if pending
+                else "COMPLETED",
                 "requested_at": time.time(),
             }
             return public_deletion(privacy.deletion)
@@ -153,6 +178,7 @@ class MemoryService:
             not self.provider
             or not privacy
             or not privacy.memory_enabled
+            or privacy.memory_provider != self.provider_name
             or privacy.consent_revision != accepted_revision
             or privacy.deletion.get("status") in ACTIVE_DELETION
         ):
@@ -198,6 +224,7 @@ class MemoryService:
                     or thread.owner_id != owner
                     or not privacy
                     or not privacy.memory_enabled
+                    or privacy.memory_provider != self.provider_name
                     or privacy.consent_revision != accepted_revision
                     or not privacy.zep_user_id
                     or privacy.zep_user_epoch != privacy.memory_epoch
@@ -226,6 +253,8 @@ class MemoryService:
     def _step_owner(self, owner):
         with self.sessions() as db:
             privacy = db.get(Privacy, owner)
+            if privacy.memory_provider != self.provider_name:
+                return False
             deletion = dict(privacy.deletion)
             event = db.scalar(
                 select(Outbox)
@@ -300,7 +329,9 @@ class MemoryService:
                 "memory_ingestion_error event_id=%s error_class=%s", event.id, type(error).__name__
             )
             code = getattr(error, "status_code", None)
-            definite_rejection = isinstance(code, int) and 400 <= code < 500 and code != 408
+            definite_rejection = isinstance(error, IngestionRejected) or (
+                isinstance(code, int) and 400 <= code < 500 and code != 408
+            )
             self._event(event.id, "FAILED" if definite_rejection else "UNKNOWN")
         return True
 
@@ -320,6 +351,7 @@ class MemoryService:
             privacy = db.get(Privacy, owner)
             privacy.deletion = {**deletion, **updates, "status": status}
             if status == "COMPLETED":
+                privacy.memory_provider = None
                 privacy.zep_user_id = None
                 privacy.zep_user_epoch = None
                 for thread in db.scalars(select(Thread).where(Thread.owner_id == owner)):

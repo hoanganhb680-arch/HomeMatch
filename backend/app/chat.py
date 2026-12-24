@@ -13,6 +13,7 @@ from .db import (
     Message,
     Privacy,
     Receipt,
+    ResearchJob,
     Run,
     RunEvent,
     Search,
@@ -22,8 +23,10 @@ from .db import (
     uid,
 )
 from .elicitation import (
+    SEARCH_QUESTION_DIRECTIVES,
     Envelope,
     advance,
+    begin_turn_state,
     control,
     current_dialogue_state,
     fresh_state,
@@ -35,6 +38,7 @@ from .fixture_agent import fixture_patch, fixture_reply
 from .gemini_wire import GeminiReply, message_segments
 from .mcp_tools import McpTools, ReadInput, UpdateInput
 from .preferences import fingerprint
+from .research_a2a import ResearchA2A
 
 logger = logging.getLogger("homematch.chat")
 DEADLINE_SECONDS = 10
@@ -82,7 +86,7 @@ class Turn:
         self.run_id, self.owner, self.deadline = run.id, run.owner_id, run.deadline
         self.message, self.thread, self.profile = message, thread, profile
         self.counters = dict(run.counters)
-        self.state = thread.state or fresh_state()
+        self.state = begin_turn_state(thread.state)
         self.seen = set()
         self.write_lock = asyncio.Lock()
         self.receipts = []
@@ -209,6 +213,7 @@ class ChatRuntime:
         self.capacity = asyncio.Semaphore(12)
         self.model = None
         self.research = ChatResearch(sessions, preferences)
+        self.research_a2a = ResearchA2A(self.research)
 
     def mount_mcp(self, app):
         app.mount("/mcp", self.mcp.app)
@@ -384,10 +389,10 @@ class ChatRuntime:
                     )
                     .exists()
                     .label("profile_written"),
-                    Run.result["research"].label("research"),
-                    Run.result["versions"].label("versions"),
+                    ResearchJob,
                 )
                 .join(Run, Run.id == Message.run_id)
+                .outerjoin(ResearchJob, ResearchJob.run_id == Run.id)
                 .where(Message.thread_id == thread.id, Run.owner_id == owner)
                 .order_by(Message.created_at, Message.id)
             )
@@ -407,12 +412,17 @@ class ChatRuntime:
                         "created_at": m.created_at,
                         **({"profile_written": written} if m.role == "assistant" else {}),
                         **(
-                            {"research": visible_research(research, versions, profile["versions"])}
+                            {
+                                "research": visible_research(research, profile["versions"]),
+                                "research_job_id": research.id,
+                                "research_expires_at": research.expires_at,
+                                "research_versions": research.versions,
+                            }
                             if m.role == "assistant" and research
                             else {}
                         ),
                     }
-                    for m, written, research, versions in messages
+                    for m, written, research in messages
                 ],
                 "active_run_id": db.scalar(
                     select(Run.id).where(Run.thread_id == thread_id, Run.status == "RUNNING")
@@ -421,14 +431,13 @@ class ChatRuntime:
 
     def view(self, db, run):
         result = dict(run.result)
-        if report := result.get("research"):
+        if job_id := result.get("research_job_id"):
+            job = self.research.owned(db, run.owner_id, job_id)
             thread = self.owned_thread(db, run.owner_id, run.thread_id)
             profile = self.preferences.snapshot(
                 self.preferences.rows(db, run.owner_id, thread.search_id)
             )
-            result["research"] = visible_research(
-                report, result.get("versions"), profile["versions"]
-            )
+            result["research"] = visible_research(job, profile["versions"])
         if run.status == "RUNNING":
             result["receipts"] = self.receipts(db, run)
         return {
@@ -528,17 +537,28 @@ class ChatRuntime:
         )
         db.add(snapshot)
         counters = dict(counters or run.counters)
-        state = thread.state or fresh_state()
+        state = (
+            begin_turn_state(thread.state)
+            if status == "COMPLETED"
+            else (thread.state or fresh_state())
+        )
         answer = Message(id=uid(), thread_id=thread.id, run_id=run.id, role="assistant")
         blocked_handoff = False
         search_origin = None
         if status == "COMPLETED":
+            phase = "provider_envelope"
+            question_proposed = False
             try:
                 if isinstance(reply, GeminiReply):
                     provider_reply, reply = reply, None
+                    question_proposed = bool(
+                        provider_reply.questions or provider_reply.rejected_questions
+                    )
                     segments = message_segments(source.text)
                     reply = provider_reply.envelope(segments)
-                    resolved = resolved_fields(profile)
+                    directive = reply.user_directive
+                    asking_for_search = directive and directive.kind in SEARCH_QUESTION_DIRECTIVES
+                    resolved = resolved_fields(profile, include_defaults=not asking_for_search)
                     if resolved.intersection(reply.question_fields):
                         # A form edit can resolve even a first question during the model call.
                         questions = [q for q in provider_reply.questions if q.field not in resolved]
@@ -547,6 +567,7 @@ class ChatRuntime:
                         )
                 if reply is None:
                     raise ValueError("missing or invalid structured reply")
+                phase = "directive"
                 if reply.question_control:
                     if reply.user_directive is None or reply.user_directive.kind not in {
                         "REQUEST_SEARCH",
@@ -555,7 +576,7 @@ class ChatRuntime:
                         "HANDOFF",
                     }:
                         raise ValueError("a separate question control requires a search directive")
-                    # Apply before F02 checks whether it may ask for a missing field.
+                    # Apply question permissions before rendering the model's decision.
                     state = control(state, source.text, reply.question_control)
                 if unconfirmed_write:
                     directive = reply.user_directive
@@ -576,12 +597,17 @@ class ChatRuntime:
                     )
                 pending = state.get("pending_search")
                 dispatch = None
+                phase = "search_intent"
                 if not unconfirmed_write or (
                     reply.user_directive and reply.user_directive.kind == "DEFER_SEARCH"
                 ):
-                    reply, pending, dispatch = resolve_search_turn(state, reply, profile, run.id)
+                    reply, pending, dispatch = resolve_search_turn(
+                        state, reply, profile, run.id, question_proposed=question_proposed
+                    )
+                phase = "write_claim"
                 if reply.claims_profile_write:
                     raise ValueError("only the runtime may report persistence")
+                phase = "dialogue_policy"
                 state = advance(state, source.text, profile, reply, run.id, answer.id)
                 if pending:
                     state["pending_search"] = pending
@@ -596,7 +622,14 @@ class ChatRuntime:
                     f"{recap(receipts)} {reply.reply_text}" if receipts else reply.reply_text
                 )
             except ValueError:
-                counters.update(fallback=True, envelope_errors=counters["envelope_errors"] + 1)
+                counters.update(
+                    fallback=True,
+                    envelope_errors=counters["envelope_errors"] + 1,
+                    fallback_stage=counters.get("structured_error_stage", phase),
+                    fallback_committed_writes=sum(
+                        receipt["status"] == "SUCCESS" for receipt in receipts
+                    ),
+                )
                 state = interrupt_search(state)
                 directive = reply.user_directive if reply is not None else None
                 if directive and directive.kind in {"STOP_QUESTIONS", "SKIP_REMAINDER"}:
@@ -606,7 +639,7 @@ class ChatRuntime:
                         pass
                 reply = Envelope(reply_text=recap(receipts))
                 state = control(state, source.text)
-                if state["mode"] != "PAUSED":
+                if state["mode"] == "ACTIVE":
                     state.update(mode="PAUSED", stop_reason="ENVELOPE_INVALID")
                 state.update(
                     last_applied_turn_id=run.id,
@@ -656,8 +689,9 @@ class ChatRuntime:
         if blocked_handoff:
             run.result = dict(run.result, handoff_blocked_reason="UNCONFIRMED_PROFILE_WRITE")
         if run.result["handoff_requested"]:
+            self.research_a2a.enqueue_chat(db, run, snapshot)
             run.result = dict(
-                run.result, search_request_run_id=search_origin, research={"status": "QUEUED"}
+                run.result, search_request_run_id=search_origin, research_job_id=run.id
             )
         if error:
             run.result = dict(run.result, error=error)

@@ -1,0 +1,36 @@
+{"id":"dev-01","split":"dev","family":"rent_area","need":"Đống Đa, tiền phòng tối đa 4,5 triệu chưa tính phí."}
+{"id":"dev-02","split":"dev","family":"rent_area","need":"Ở Long Biên, tiền thuê nguyên phòng từ 5 triệu trở xuống."}
+{"id":"dev-03","split":"dev","family":"floor_min","need":"Ở Hà Đông, cần diện tích sử dụng từ 22 m²."}
+{"id":"dev-04","split":"dev","family":"floor_min","need":"Muốn thuê ở Thanh Xuân, phòng ít nhất 18 m² trước khi tính gác."}
+{"id":"dev-05","split":"dev","family":"bathroom","need":"Mình cần vệ sinh riêng ở Ba Đình. Có ban công thì tốt."}
+{"id":"dev-06","split":"dev","family":"bathroom","need":"Gia Lâm, chỉ xem phòng có nhà vệ sinh riêng."}
+{"id":"dev-07","split":"dev","family":"lift","need":"Ở Tây Hồ, thang máy là bắt buộc. Có điều hòa thì ưu tiên."}
+{"id":"dev-08","split":"dev","family":"lift","need":"Cần phòng trọ có thang máy ở Hoàng Mai."}
+{"id":"dev-09","split":"dev","family":"ac","need":"Cầu Giấy, phòng bắt buộc có điều hòa, muốn xem cả tin chưa ghi diện tích."}
+{"id":"dev-10","split":"dev","family":"ac","need":"Hai Bà Trưng, cần điều hòa, ban công chỉ là ưu tiên."}
+{"id":"dev-11","split":"dev","family":"budget_unknown_fees","need":"Mình ở Nam Từ Liêm, cả điện nước và gửi xe không vượt 5 triệu."}
+{"id":"dev-12","split":"dev","family":"budget_unknown_fees","need":"Bắc Từ Liêm, mình có 4 triệu cho cả tiền thuê và mọi phí mỗi tháng."}
+{"id":"holdout-01","split":"holdout","family":"pets_conditional","need":"Ở Thanh Xuân, phải cho một mèo trong nhà, nếu chung sân thì phải có lưới."}
+{"id":"holdout-02","split":"holdout","family":"pets_conditional","need":"Quanh Yên Hòa, cần cho ở với chó nhỏ, có phụ phí thì muốn biết trước."}
+{"id":"holdout-03","split":"holdout","family":"parking_vehicle","need":"Hai Bà Trưng, bắt buộc có chỗ gửi xe máy qua đêm ở cùng nhà."}
+{"id":"holdout-04","split":"holdout","family":"parking_vehicle","need":"Long Biên, có nơi sạc xe điện được chủ nhà cho phép mới thuê."}
+{"id":"holdout-05","split":"holdout","family":"share_owner","need":"Đống Đa, bắt buộc không chung chủ, gần công viên chỉ là ưu tiên."}
+{"id":"holdout-06","split":"holdout","family":"share_owner","need":"Tây Hồ, không ở chung chủ, ưu tiên nhà có sân."}
+{"id":"holdout-07","split":"holdout","family":"couple_quote","need":"Hai người thuê chung ở Hà Đông, tổng tiền phòng cho cả hai tối đa 4 triệu."}
+{"id":"holdout-08","split":"holdout","family":"couple_quote","need":"Ở Bắc Từ Liêm, cần nơi cho hai người và báo giá cả phòng dưới 5 triệu."}
+{"id":"holdout-09","split":"holdout","family":"road_access","need":"Hoài Đức, cần ngõ đủ rộng cho ô tô tới cửa. Có thang máy càng tốt."}
+{"id":"holdout-10","split":"holdout","family":"road_access","need":"Ở Ba Đình, lối vào phải đi được xe ba bánh."}
+{"id":"holdout-11","split":"holdout","family":"directional_commute","need":"Đi làm tới ga Cát Linh bằng xe máy trong 20 phút giờ cao điểm là bắt buộc."}
+{"id":"holdout-12","split":"holdout","family":"directional_commute","need":"Cần tới Bệnh viện Bạch Mai lúc 7h30 mỗi sáng trong 15 phút bằng xe đạp."}
+{"id":"holdout-13","split":"holdout","family":"lease_term","need":"Thuê ở Hoàng Mai đúng ba tháng, có hợp đồng ngắn hạn mới phù hợp."}
+{"id":"holdout-14","split":"holdout","family":"lease_term","need":"Ở Đống Đa sáu tháng, chủ nhà phải đồng ý ghi thời hạn đó vào hợp đồng."}
+{"id":"holdout-15","split":"holdout","family":"move_window","need":"Tại Cầu Giấy, cần phòng xác nhận vào được từ ngày 5 tháng tới."}
+{"id":"holdout-16","split":"holdout","family":"move_window","need":"Ở Gia Lâm, có thể nhận chìa khóa trước cuối tuần này mới thuê."}
+{"id":"holdout-17","split":"holdout","family":"deposit_cap","need":"Quanh Nam Từ Liêm, chỉ thuê nếu tiền đặt cọc không quá một tháng."}
+{"id":"holdout-18","split":"holdout","family":"deposit_cap","need":"Ở Thanh Trì, có tối đa hai triệu tiền cọc, tiền thuê trả hàng tháng."}
+{"id":"holdout-19","split":"holdout","family":"kitchen","need":"Tìm ở Long Biên, cần bếp riêng cho phép nấu ăn ngay trong phòng."}
+{"id":"holdout-20","split":"holdout","family":"kitchen","need":"Tại Hoàn Kiếm, cần có bếp tách chỗ ngủ. Ưu tiên có tủ lạnh."}
+{"id":"holdout-21","split":"holdout","family":"step_free","need":"Ở Tây Hồ, cần từ đường vào phòng không phải vượt bậc nào."}
+{"id":"holdout-22","split":"holdout","family":"step_free","need":"Ba Đình, phải có lối xe lăn vào tận cửa phòng, kể cả đoạn từ ngõ."}
+{"id":"holdout-23","split":"holdout","family":"night_access","need":"Ở Cầu Giấy, mình trực đêm nên cần vào được nhà sau 1 giờ sáng."}
+{"id":"holdout-24","split":"holdout","family":"night_access","need":"Ở Thanh Xuân, bắt buộc được tự mở cửa sau nửa đêm."}

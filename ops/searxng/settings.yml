@@ -1,0 +1,16 @@
+use_default_settings:
+  engines:
+    keep_only:
+      - mwmbl
+search:
+  formats:
+    - html
+    - json
+server:
+  limiter: false
+  image_proxy: false
+engines:
+  - name: mwmbl
+    engine: mwmbl
+    disabled: false
+    super_search: false

@@ -76,17 +76,40 @@
 
 .listing-search, .listing-search-results { min-width: 0; display: grid; gap: 10px; }
 .listing-search-results :where(p, li, q), .chat-listings :where(p, li, q) { overflow-wrap: anywhere; }
-.listing-search-results > ol, .chat-listings > ol {
+.listing-search-results > ol {
   margin: 0;
   padding-inline-start: 1.5rem;
 }
-.listing-search-results > ol > li, .chat-listings > ol > li {
+.listing-search-results > ol > li {
   padding: 10px 0 10px 4px;
   border-bottom: 1px solid var(--border);
 }
 :where(.listing-search-results, .chat-listings) a { color: var(--primary); text-underline-offset: .17em; }
-.chat-listings { width: min(100%, 560px); }
-.chat-listings p { padding: 0; border: 0; background: none; font-size: .84rem; }
+.chat-research-result { min-width: 0; display: grid; gap: 8px; }
+.chat-research-actions { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.chat-listings, .chat-research-progress {
+  width: min(100%, 560px);
+  display: grid;
+  gap: 9px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--paper);
+}
+.message.assistant:has(.chat-listings) { width: min(100%, 704px); max-width: 100%; }
+.chat-listings {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.chat-listings h3, .chat-research-progress h3 { margin: 0; font-size: 1rem; }
+.chat-result-heading p { color: var(--muted); }
+.chat-listings p, .chat-research-progress p { padding: 0; border: 0; background: none; font-size: .84rem; }
+.chat-research-progress ul { padding-inline-start: 1.1rem; font-size: .84rem; }
+.chat-listings small { color: var(--muted); }
 .chat-listings ul { padding-inline-start: 1.1rem; }
 :where(.listing-search-results, .chat-listings, .research-activity) summary {
   cursor: pointer;
@@ -154,10 +177,82 @@
 
   @supports (overlay: auto) and (transition-behavior: allow-discrete) {
     /* Retain the top layer for the exit while native close restores focus. */
-    .aqua-dialog:not([data-inline]), .aqua-dialog::backdrop {
+    .aqua-dialog[data-modal], .aqua-dialog::backdrop {
       transition-property: opacity, translate, display, overlay;
       transition-duration: var(--motion-reveal), var(--motion-panel), var(--motion-panel), var(--motion-panel);
       transition-behavior: normal, normal, allow-discrete, allow-discrete;
     }
+  }
+}
+
+/* Animate only the surface that changed. Search polling, price updates and
+   keystrokes must never replay entrance animations or resize the feed. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes arrive-surface {
+    from { opacity: .35; transform: translateY(7px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes sketch-arrival {
+    from { opacity: 0; transform: translateY(8px) scale(.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes coast {
+    from { translate: -11px 0; }
+    to { translate: 12px 0; }
+  }
+  @keyframes fly {
+    from { translate: -22px 5px; }
+    to { translate: 7px 0; }
+  }
+  .welcome-panel, .workspace .chat-empty h2, .comparison-view,
+  .preferences-review, .preferences-defaults, .settings-view,
+  .listing-actions details[open] > :not(summary) {
+    animation: arrive-surface 230ms var(--motion-arrive);
+  }
+  .neighborhood { animation: sketch-arrival 420ms var(--motion-arrive); transform-origin: 50% 90%; }
+  .drifting-clouds { animation: coast 4.8s ease-in-out both; }
+  .swifts { animation: fly 3.8s var(--motion-arrive) both; }
+  .neighborhood :is(.day-orb,.night-orb), .appearance-button svg {
+    transition: opacity 220ms, transform 360ms var(--motion-arrive);
+  }
+  .neighborhood :is(path,rect,circle,stop) { transition: fill 340ms, stroke 340ms, stop-color 340ms; }
+  .neighborhood .drifting-clouds { transition: opacity 340ms; }
+  .workspace .topbar, .workspace .profile-shell, .workspace .main-panel .composer {
+    transition: background-color 200ms, border-color 180ms, box-shadow 200ms;
+  }
+  .listing-actions > details > summary svg, .profile-row .field-icon, .thread-link > svg,
+  .thread-search > button svg, .compare-picks button, .login-submit svg {
+    transition: transform 190ms var(--motion-arrive), rotate 200ms var(--motion-arrive),
+      color 160ms, background-color 160ms;
+  }
+  .thread-link.selected > svg { transform: scale(1.1); }
+  .thread-search:focus-within > button svg { transform: scale(1.14); color: var(--ink); }
+  .main-panel .composer-send { transition: background-color 160ms, color 160ms, scale 150ms var(--motion-arrive); }
+  .main-panel .composer-send:enabled svg, .compare-picks button[aria-pressed=true] svg {
+    animation: sketch-arrival 210ms var(--motion-arrive);
+  }
+  .chat-listing { transition: box-shadow 180ms, border-color 180ms; }
+  .chat-listing-rank > li { animation: arrive-surface 200ms var(--motion-arrive) backwards; }
+  .chat-listing-rank > li:nth-child(2) { animation-delay: 30ms; }
+  .chat-listing-rank > li:nth-child(3) { animation-delay: 60ms; }
+  .chat-listing-rank > li:nth-child(n+4) { animation-delay: 90ms; }
+  .main-panel > .chat-feed .message:last-child { animation: arrive-surface 190ms var(--motion-arrive); }
+  .aqua-dialog[data-inline][open] > .aqua-dialog-body { animation: arrive-surface 190ms var(--motion-arrive); }
+  @media (hover:hover) and (pointer:fine) {
+    .profile-row:hover:not(:disabled) .field-icon { transform: translateX(2px); }
+    .chat-listing:hover { border-color: var(--control-border); box-shadow: var(--shadow); }
+    .login-submit:hover:not(:disabled) svg { transform: translateX(4px); }
+    .composer-send:hover:not(:disabled) svg { translate: 0 -2px; }
+  }
+}
+
+/* Animate the backdrop behind the live DOM. Document snapshot transitions
+   can intercept the next pointer event during their capture phase. */
+@media (prefers-reduced-motion: no-preference) {
+  .workspace[style*="--light-origin"]::before {
+    transition: clip-path 380ms cubic-bezier(.3,.65,.26,1);
+  }
+  .workspace .chat-listing, .workspace .rent-comparison, .workspace .settings-card {
+    transition: background-color 180ms, border-color 160ms, box-shadow 180ms;
   }
 }

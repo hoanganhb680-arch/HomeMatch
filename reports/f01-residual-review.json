@@ -1,0 +1,247 @@
+[
+  {
+    "gold_sha256": "21d02d88f37cd01d74aa361b70abdf633f27bd2b20c7dc9854871409f890744c",
+    "model": "gemini-3.1-flash-lite",
+    "cases": [
+      {
+        "id": "F01-RESIDUAL-REVIEW",
+        "status": "COMPLETED",
+        "run_id": "b0853300-3e76-499c-be1d-02c7b80e941d",
+        "issues": [
+          "NOTE_CONTENT_MISMATCH_CURRENT_SEARCH",
+          "PROFILE_MISMATCH_PERSISTENT",
+          "RECEIPT_CONTENT_MISMATCH_PERSISTENT",
+          "MISSING_OR_UNSUCCESSFUL_RECEIPT",
+          "PROFILE_VERSIONS",
+          "HANDOFF_DECISION",
+          "P02_JOB_COUNT_OR_ID"
+        ],
+        "diagnostic_code": null,
+        "reply_text": "Có mục chưa cập nhật được trong hồ sơ.",
+        "receipts": {
+          "CURRENT_SEARCH": {},
+          "PERSISTENT": {}
+        },
+        "profiles": {
+          "CURRENT_SEARCH": {},
+          "PERSISTENT": {}
+        },
+        "profile_notes": {
+          "CURRENT_SEARCH": [],
+          "PERSISTENT": []
+        },
+        "receipt_count": 0,
+        "revision_count": 0,
+        "profile_versions": {
+          "persistent": 0,
+          "current_search": 0
+        },
+        "counters": {
+          "model_decisions": 2,
+          "model_http_trace": [
+            {
+              "status": 200,
+              "duration_ms": 15
+            },
+            {
+              "status": 200,
+              "duration_ms": 2078
+            }
+          ],
+          "logical_tool_calls": 0,
+          "update_preferences": 0,
+          "fallback": false,
+          "envelope_errors": 0,
+          "residual_review_calls": 1,
+          "residual_review_failed": true
+        },
+        "thread_id": "7bcfbc4b-7219-40c9-9b94-1ecab1af13cc",
+        "started_at": "2026-12-09T12:34:27.738+07:00",
+        "finished_at": "2026-12-09T12:34:30.137+07:00"
+      }
+    ],
+    "requests": [
+      {
+        "case": "F01-RESIDUAL-REVIEW",
+        "sent_at": "2026-12-09T12:34:28.005+07:00",
+        "http_status": 200,
+        "calls": [
+          {
+            "name": "ResolveResiduals",
+            "args": {
+              "decisions": [
+                {
+                  "disposition": "MAP",
+                  "operation": {
+                    "field": "amenities.elevator",
+                    "strength": "HARD",
+                    "value": true,
+                    "op": "SET"
+                  },
+                  "index": 0
+                },
+                {
+                  "disposition": "UNCERTAIN",
+                  "index": 1
+                }
+              ]
+            }
+          }
+        ],
+        "headers_or_error_at": "2026-12-09T12:34:30.081+07:00"
+      }
+    ],
+    "blocked_by_cap": 0
+  },
+  {
+    "gold_sha256": "0fed8bb73b98a97af3d26f592b0cd1d8ae7d22de44ae0b2c309e339f83dcaec8",
+    "model": "gemini-3.1-flash-lite",
+    "cases": [
+      {
+        "id": "F01-RESIDUAL-FOLLOWUP",
+        "status": "COMPLETED",
+        "run_id": "98402887-4c7b-45e4-9915-1b29dfd618f9",
+        "issues": [],
+        "diagnostic_code": null,
+        "reply_text": "Đã lưu thang máy, ghi chú về điều kiện thuê. Mình bắt đầu tìm phòng ở Hà Nội.",
+        "receipts": {
+          "CURRENT_SEARCH": {
+            "unresolved_notes": [
+              {
+                "text": "Chỉ riêng đợt này, mình chịu ở chung chủ với điều kiện cổng có lối vào riêng để mình về giờ nào cũng được.",
+                "scope": "CURRENT_SEARCH",
+                "state": "UNRESOLVED",
+                "source": "USER_MESSAGE",
+                "updated_at": "2026-12-09T12:35:05.580519+07:00",
+                "evidence_ref": "0f4d6e59-a620-48cf-af4f-5bdb9819112e"
+              }
+            ]
+          },
+          "PERSISTENT": {
+            "amenities.elevator": {
+              "state": "KNOWN",
+              "value": true,
+              "strength": "HARD"
+            }
+          }
+        },
+        "profiles": {
+          "CURRENT_SEARCH": {},
+          "PERSISTENT": {
+            "amenities.elevator": {
+              "state": "KNOWN",
+              "value": true,
+              "strength": "HARD"
+            }
+          }
+        },
+        "profile_notes": {
+          "CURRENT_SEARCH": [
+            {
+              "text": "Chỉ riêng đợt này, mình chịu ở chung chủ với điều kiện cổng có lối vào riêng để mình về giờ nào cũng được.",
+              "scope": "CURRENT_SEARCH",
+              "state": "UNRESOLVED",
+              "source": "USER_MESSAGE",
+              "updated_at": "2026-12-09T12:35:05.580519+07:00",
+              "evidence_ref": "0f4d6e59-a620-48cf-af4f-5bdb9819112e"
+            }
+          ],
+          "PERSISTENT": []
+        },
+        "receipt_count": 2,
+        "revision_count": 2,
+        "profile_versions": {
+          "persistent": 1,
+          "current_search": 1
+        },
+        "counters": {
+          "model_decisions": 2,
+          "model_http_trace": [
+            {
+              "status": 200,
+              "duration_ms": 16
+            },
+            {
+              "status": 200,
+              "duration_ms": 3422
+            }
+          ],
+          "logical_tool_calls": 2,
+          "update_preferences": 2,
+          "fallback": false,
+          "envelope_errors": 0,
+          "residual_review_calls": 1
+        },
+        "p02": {
+          "job_id": "98402887-4c7b-45e4-9915-1b29dfd618f9",
+          "snapshot_id": "6853611f-d6b5-4f21-902f-9d9a040f36ec",
+          "versions": {
+            "persistent": 1,
+            "current_search": 1
+          },
+          "document": {
+            "items": {
+              "amenities.elevator": {
+                "unit": null,
+                "basis": "EXPLICIT",
+                "scope": "PERSISTENT",
+                "state": "KNOWN",
+                "value": true,
+                "source": "USER_MESSAGE",
+                "strength": "HARD",
+                "updated_at": "2026-12-09T12:35:05.721715+07:00",
+                "evidence_ref": "0f4d6e59-a620-48cf-af4f-5bdb9819112e"
+              }
+            },
+            "schema_version": 1,
+            "unresolved_notes": [
+              {
+                "text": "Chỉ riêng đợt này, mình chịu ở chung chủ với điều kiện cổng có lối vào riêng để mình về giờ nào cũng được.",
+                "scope": "CURRENT_SEARCH",
+                "state": "UNRESOLVED",
+                "source": "USER_MESSAGE",
+                "updated_at": "2026-12-09T12:35:05.580519+07:00",
+                "evidence_ref": "0f4d6e59-a620-48cf-af4f-5bdb9819112e"
+              }
+            ]
+          }
+        },
+        "thread_id": "8601bb20-55b3-4d1b-99f5-b3391a096dca",
+        "started_at": "2026-12-09T12:35:01.97+07:00",
+        "finished_at": "2026-12-09T12:35:05.844+07:00"
+      }
+    ],
+    "requests": [
+      {
+        "case": "F01-RESIDUAL-FOLLOWUP",
+        "sent_at": "2026-12-09T12:35:02.11+07:00",
+        "http_status": 200,
+        "calls": [
+          {
+            "name": "ResolveResiduals",
+            "args": {
+              "decisions": [
+                {
+                  "disposition": "MAP",
+                  "operation": {
+                    "op": "SET",
+                    "strength": "HARD",
+                    "field": "amenities.elevator",
+                    "value": true
+                  },
+                  "index": 0
+                },
+                {
+                  "disposition": "KEEP",
+                  "index": 1
+                }
+              ]
+            }
+          }
+        ],
+        "headers_or_error_at": "2026-12-09T12:35:05.524+07:00"
+      }
+    ],
+    "blocked_by_cap": 0
+  }
+]

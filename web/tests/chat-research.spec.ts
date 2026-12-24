@@ -27,7 +27,13 @@ for (const scenario of cases) test(scenario.title, async ({ page }) => {
   await expect(page.getByRole("button",{name:"Chat mới",exact:true})).toBeVisible();
   const session = await page.evaluate(async () => (await fetch("/api/v1/auth/session")).json());
   expect(session.model_mode).toBe(replay ? "replay" : "live");
+  const created = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/api/v1/conversations"));
   await page.getByRole("button",{name:"Chat mới",exact:true}).click();
+  const {search_id} = await (await created).json();
+  const getProfile = async (scope: string) => (await page.request.get(
+    "/api/v1/preferences?search_id=" + search_id + "&scope=" + scope,
+  )).json();
+  const defaults = !replay && await getProfile("PERSISTENT");
   const box = page.getByRole("textbox",{name:"Nhu cầu thuê nhà"});
   await box.fill(scenario.text);
   const response = page.waitForResponse(r => r.url().includes("/messages:stream"));
@@ -51,6 +57,26 @@ for (const scenario of cases) test(scenario.title, async ({ page }) => {
     expect(status.result.research).toBeUndefined();
     await expect(report).toHaveCount(0);
   }
+  if (!replay) {
+    const jobs = await (await page.request.get("/api/v1/research/jobs?search_id=" + search_id)).json();
+    expect(jobs.jobs).toHaveLength(scenario.search ? 1 : 0);
+    expect((await getProfile("PERSISTENT")).profile).toEqual(defaults.profile);
+    expect(status.result.versions.persistent).toEqual(defaults.versions.persistent);
+    if (scenario.search) {
+      const job = jobs.jobs[0];
+      expect(job.origin).toBe("CHAT");
+      expect(job.versions).toEqual(status.result.versions);
+      expect(job.id).toBe(terminal.run_id);
+      const current = await getProfile("CURRENT_SEARCH");
+      expect(current.profile.items["budget.max"].value).toBe(4_000_000);
+      expect(current.profile.items["location.area"].value).toBe("Tây Hồ");
+      expect(current.profile.items["budget.cost_scope"]?.value).toBe("RENT_ONLY");
+      expect(status.result.receipts).toHaveLength(1);
+      expect(status.result.receipts[0].versions).toEqual(job.versions);
+    } else {
+      expect(status.result.receipts).toHaveLength(0);
+    }
+  }
 });
 
 test("reopened chat shows gaps per listing and keeps uncertain rent outside its shortlist", async ({page}) => {
@@ -64,6 +90,7 @@ test("reopened chat shows gaps per listing and keeps uncertain rent outside its 
     const response = await route.fetch();
     const thread = await response.json();
     const lead = {url: "https://example.org/a", source: "Nguồn thử", title: "Phòng A", detail_price_quote: "3 triệu/tháng",
+      rent_vnd: 3_000_000, evidence: "MONTHLY_MENTION", street_address: "Ngõ 18, đường Văn Phú",
       criteria_gaps: [{field: "living_rules.pets", label: "Thú cưng", value: ["DOG"], strength: "HARD", status: "UNKNOWN"}]};
     thread.messages = [{id: "m", role: "assistant", text: "Đã đọc tin.", created_at: 1, research: {
       status: "COMPLETED", area: "Hà Đông", leads: [lead], uncertain: [
@@ -75,6 +102,19 @@ test("reopened chat shows gaps per listing and keeps uncertain rent outside its 
   await page.reload();
   const report = page.getByRole("region", {name: "Kết quả tìm phòng"});
   await expect(report.locator("ol > li")).toHaveCount(1);
+  const first = report.locator("ol > li").first();
+  const price = first.getByText("3.000.000 ₫/tháng", {exact: true});
+  const address = first.getByText("Ngõ 18, đường Văn Phú", {exact: true});
+  await expect(first).toContainText("Chưa có tọa độ phòng");
+  const title = first.getByRole("link", {name: "Phòng A", exact: true});
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({width, height: 900});
+    await expect(price).toBeVisible();
+    await expect(address).toBeVisible();
+    expect((await price.boundingBox())!.y).toBeLessThan((await title.boundingBox())!.y);
+    expect(await price.evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(20);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
   await expect(report.locator("ol")).toContainText("Thú cưng · Chó (bắt buộc) — chưa xác minh");
   await expect(report.locator("ol")).toContainText("Có sân hoặc ban công — chưa xác minh");
   await report.getByText("Giá thẻ tin cần kiểm tra (1)").click();
@@ -89,25 +129,37 @@ for (const following of [true, false]) test(`search result respects chat scroll 
   await page.getByRole("button", {name: "Đăng nhập", exact: true}).click();
   const created = page.waitForResponse(r => r.url().endsWith("/api/v1/conversations") && r.request().method() === "POST");
   await page.getByRole("button", {name: "Chat mới", exact: true}).click();
-  const {id} = await (await created).json();
+  const {id, search_id} = await (await created).json();
+  const jobId = "63d3341b-0f47-4336-bd6c-9ae4f10df6a1";
+  const leads = Array.from({length: 5}, (_, index) => ({
+    url: "https://example.org/room/" + index, source: "Nguồn thử", title: "Phòng " + index,
+    detail_price_quote: "3 triệu/tháng",
+    criteria_gaps: [{field: "floor_area.min", label: "Diện tích tối thiểu", value: 22, strength: "HARD", status: "UNKNOWN"}],
+  }));
   let finished = false;
+  let transcriptReads = 0;
+  const report = {area: "Long Biên", leads};
+  const progress = [{name: "Nguồn thử", status: "OK", read: 42}];
   await page.route("**/api/v1/conversations/" + id, async route => {
+    transcriptReads++;
     const response = await route.fetch();
     const thread = await response.json();
-    const leads = Array.from({length: 5}, (_, index) => ({
-      url: "https://example.org/room/" + index, source: "Nguồn thử", title: "Phòng " + index,
-      detail_price_quote: "3 triệu/tháng",
-      criteria_gaps: [{field: "floor_area.min", label: "Diện tích tối thiểu", value: 22, strength: "HARD", status: "UNKNOWN"}],
-    }));
     thread.messages = Array.from({length: 24}, (_, index) => ({
       id: "message-" + index, role: "assistant", text: "Nội dung cuộc trò chuyện " + index, created_at: index,
     }));
-    thread.messages.at(-1).research = finished ? {status: "COMPLETED", area: "Long Biên", leads} : {status: "READING"};
+    thread.messages.at(-1).research_job_id = jobId;
+    thread.messages.at(-1).research = finished ? {status: "COMPLETED", ...report} : {status: "READING"};
     await route.fulfill({json: thread});
   });
+  await page.route("**/api/v1/research/jobs/" + jobId, route => route.fulfill({json: finished
+    ? {id: jobId, search_id, status: "COMPLETED", expires_at: null, report: {...report, sources: progress, uncertain: []}}
+    : {id: jobId, search_id, status: "READING", expires_at: null, progress},
+  }));
   await page.reload();
   const feed = page.getByRole("region", {name: "Tin nhắn"});
   await expect(feed.getByText(/Đang tìm và đọc tin thuê/)).toBeVisible();
+  await expect(feed.getByText(/đã xét 42 thẻ tin/)).toBeVisible({timeout: 4_000});
+  expect(transcriptReads).toBe(1);
   const distanceFromEnd = () => feed.evaluate(element => element.scrollHeight - element.clientHeight - element.scrollTop);
   await expect.poll(distanceFromEnd).toBeLessThan(64);
   if (!following) {
@@ -118,6 +170,7 @@ for (const following of [true, false]) test(`search result respects chat scroll 
   }
   finished = true;
   await expect(feed.getByRole("link", {name: "Phòng 4", exact: true})).toBeAttached();
+  await expect(feed.getByRole("heading", {name: "Top 5 tin thuê", exact: true})).toBeAttached();
   const update = page.getByRole("button", {name: "Kết quả tìm đã cập nhật"});
   if (!following) {
     expect(await feed.evaluate(element => element.scrollTop)).toBeLessThan(64);

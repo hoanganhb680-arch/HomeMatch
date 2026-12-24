@@ -1,0 +1,7 @@
+# Phép đo trước khi mở nhãn
+
+Ngày 24/12/2026, khóa scorer, dữ liệu và mã cũ theo lock.sha256. Đợt dev chạy trong khi sửa reader nên chỉ dùng để kiểm tra kỹ thuật. Chốt trước khi mở nhãn holdout rằng tối thiểu đáng đầu tư là thêm 10 điểm phần trăm Success@5, không giảm tổng lựa chọn hợp lệ, cận dưới 95% theo cặp lớn hơn 0, không lỗi bắt buộc. Với 24 ca thăm dò, một họ yêu cầu, một lượt và chưa có hai người chấm, không cho phép thay mặc định. Ràng buộc này vẫn áp dụng nếu đạt mức cải thiện.
+
+Mỗi nhu cầu có 3 HARD, đúng địa bàn, tiền thuê cố định nguyên căn hoặc phòng mỗi tháng không vượt trần, diện tích thuê không dưới mức yêu cầu. Chỉ chấm chứng cứ trong gói đã che nhánh và hạng. Mức niêm yết theo tháng không chứng minh giá nguyên căn. Giá cọc, giá từ, giá theo người, thời hạn chưa rõ, thiếu bằng chứng giá hoặc diện tích đều chưa đủ. Bằng chứng rõ ràng ngược với một HARD là FAIL. Không lấy thời điểm đọc thay xác nhận còn trống. Dùng cùng mã công bố và phòng để khử lặp trong một nhánh, chưa suy danh tính vật lý. Không cộng thêm mẫu ngoài hạng vào chỉ số chính. Không đưa đáp án vào mã sản phẩm.
+
+Mỗi nhánh có trần 5 lượt khám phá, 6 lượt chi tiết, 45 giây, 3 lượt model local, 0 cloud. Xoay thứ tự. Cùng phản hồi nguồn trong RAM cho các thao tác giống nhau cùng ca. Chỉ dùng thời gian để kiểm chi phí replay, không suy ra độ trễ thực tế. Giữ pool đã che trong thư mục tạm, hủy dữ kiện tạm sau chấm, chỉ giữ ID băm, nhãn và số đo.

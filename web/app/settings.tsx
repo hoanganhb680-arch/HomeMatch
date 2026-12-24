@@ -1,7 +1,8 @@
+import {tabStorage} from "./tab-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { AquaDialog } from "./aqua-dialog";
-import { ApiError, api, type Change, type Field, type Privacy, type Receipt, type RestorePreview, type Revision, type Versions } from "./contracts";
+import { ApiError, api, formatCondition, type Change, type Field, type Privacy, type Receipt, type RestorePreview, type Revision, type Versions } from "./contracts";
 import { formatValue } from "./profile";
 
 const deletingStates = ["WAITING", "SUBMITTING", "DELETING"];
@@ -23,6 +24,7 @@ export function MemorySettings({ account }: { account: string }) {
     refetchInterval: query => deletingStates.includes(query.state.data?.deletion.status ?? "") ? 1500 : false,
   });
   const settings = privacy.data;
+  const boundElsewhere = settings?.bound_provider && settings.bound_provider !== settings.provider;
 
   async function change(enabled?: boolean) {
     if (changing.current) return;
@@ -56,9 +58,10 @@ export function MemorySettings({ account }: { account: string }) {
           zep: "Bộ nhớ lưu tại dịch vụ Zep khi bạn bật bộ nhớ.",
           offline: "Ứng dụng đang ở chế độ offline. Dữ liệu hội thoại không được gửi tới dịch vụ bộ nhớ.",
         }[settings.provider]}</p>
+        {boundElsewhere && <p className="notice">{settings.bound_provider === "unresolved" ? "Một yêu cầu bộ nhớ cũ cần đối soát trước khi bật lại dịch vụ." : `Bộ nhớ hiện gắn với ${settings.bound_provider}. Để xử lý dữ liệu đã lưu, cần chạy lại dịch vụ đã liên kết.`}</p>}
         <label className="check">
           <input type="checkbox" role="switch" className="memory-switch" checked={settings.memory_enabled}
-            disabled={busy || !["NOT_REQUESTED", "COMPLETED"].includes(settings.deletion.status)}
+            disabled={busy || Boolean(boundElsewhere && !settings.memory_enabled) || !["NOT_REQUESTED", "COMPLETED"].includes(settings.deletion.status)}
             onChange={event => void change(event.target.checked)} />
           Bật bộ nhớ dài hạn
         </label>
@@ -66,14 +69,14 @@ export function MemorySettings({ account }: { account: string }) {
       </>}
     </section>
     {settings && <section className="settings-card">
-      <h2>{settings.provider === "graphiti" ? "Xóa bộ nhớ trên máy này" : "Xóa dữ liệu bộ nhớ"}</h2>
+      <h2>{(settings.bound_provider ?? settings.provider) === "graphiti" ? "Xóa bộ nhớ trên máy này" : "Xóa dữ liệu bộ nhớ"}</h2>
       <p>Xóa bộ nhớ cũng tắt tính năng này. Hồ sơ nhu cầu và lịch sử trò chuyện vẫn được giữ trong HomeMatch.</p>
       <p role="status" className={deletingStates.includes(settings.deletion.status) ? "work-status" : undefined}>{deletionLabels[settings.deletion.status] ?? "Chưa xác định được trạng thái xóa."}</p>
       <button className="button danger"
         disabled={busy || !["NOT_REQUESTED", "COMPLETED", "FAILED"].includes(settings.deletion.status)}
         onClick={() => { setProblem(""); setConfirmDelete(true); }}>Xóa bộ nhớ dài hạn</button>
       <AquaDialog open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Xóa bộ nhớ dài hạn?" safeFocus>
-        <p>Bộ nhớ {settings.provider === "graphiti" ? "trên máy này" : settings.provider === "zep" ? "tại Zep" : "dài hạn"} sẽ bị xóa.
+        <p>Bộ nhớ {(settings.bound_provider ?? settings.provider) === "graphiti" ? "trên máy này" : (settings.bound_provider ?? settings.provider) === "zep" ? "tại Zep" : "dài hạn"} sẽ bị xóa.
           Hồ sơ nhu cầu và lịch sử trò chuyện vẫn còn.</p>
         {problem && <p className="alert" role="alert">{problem}</p>}
         <div className="panel-actions">
@@ -90,7 +93,7 @@ export function MemorySettings({ account }: { account: string }) {
 type RestoreDraft = { revision_id: string; operation_id: string; expected_versions: Versions };
 
 function changeValue(value: Change["new"], field: Field | undefined, fields: Field[]) {
-  if (Array.isArray(value)) return value.map(note => note.text).join(" · ") || "Không có ghi chú";
+  if (Array.isArray(value)) return value.map(formatCondition).join(" · ") || "Không có ghi chú";
   if (!value) return "Chưa đặt";
   return field ? formatValue(value, field, fields) : "Đã thay đổi";
 }
@@ -101,12 +104,12 @@ export function HistoryPanel({ account, search, fields, onSave }: {
   const [revision, setRevision] = useState<Revision | null>(null);
   const draftKey = "homematch-restore:" + account + "/" + search;
   const [draft, setDraft] = useState<RestoreDraft | null>(() => {
-    try { return JSON.parse(sessionStorage.getItem(draftKey) ?? "null"); }
+    try { return JSON.parse(tabStorage.getItem(draftKey) ?? "null"); }
     catch { return null; }
   });
   function saveDraft(value: RestoreDraft | null) {
-    if (value) sessionStorage.setItem(draftKey, JSON.stringify(value));
-    else sessionStorage.removeItem(draftKey);
+    if (value) tabStorage.setItem(draftKey, JSON.stringify(value));
+    else tabStorage.removeItem(draftKey);
     setDraft(value);
   }
   const [restoring, setRestoring] = useState(false);

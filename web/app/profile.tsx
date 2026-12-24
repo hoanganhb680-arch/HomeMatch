@@ -1,8 +1,11 @@
 "use client";
 
+import {tabStorage} from "./tab-storage";
+import { Icon } from "./interface-icon";
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useBackLayer } from "./workspace-history";
 import { AquaDialog } from "./aqua-dialog";
-import { ApiError, api, type Field, type Item, type Operation, type Profile, type Receipt,
+import { ApiError, api, formatCondition, type Field, type Item, type Operation, type Profile, type Receipt,
   type Scope, type Strength, type ViewScope } from "./contracts";
 import { editGroups, ValueControls } from "./preference-controls";
 import { createDraft, formatValue, prepareEdit, summaryFields, type Draft, type PendingEdit } from "./preference-model";
@@ -21,7 +24,6 @@ const affectedScope: Record<Operation, string> = {
   RESET_TO_DEFAULT: "Hiện tại sẽ dùng giá trị trong hồ sơ mặc định nếu có.",
 };
 
-const runtimeStorage = new Map<string, string | null>();
 const saving = new Set<string>();
 const listeners = new Set<() => void>();
 
@@ -34,15 +36,7 @@ function notifyEdits() {
   listeners.forEach(listener => listener());
 }
 
-function readRaw(key: string): string | null {
-  if (typeof window === "undefined") return null;
-  if (runtimeStorage.has(key)) return runtimeStorage.get(key) ?? null;
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
+const readRaw = tabStorage.getItem;
 
 function readStored<T>(key: string): T | null {
   try {
@@ -53,14 +47,8 @@ function readStored<T>(key: string): T | null {
 }
 
 function store(key: string, value: unknown) {
-  const raw = value === null ? null : JSON.stringify(value);
-  try {
-    if (raw === null) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key, raw);
-    runtimeStorage.delete(key);
-  } catch {
-    runtimeStorage.set(key, raw);
-  }
+  if (value === null) tabStorage.removeItem(key);
+  else tabStorage.setItem(key, JSON.stringify(value));
 }
 
 function draftKey(prefix: string, field: string, scope: Scope) {
@@ -111,7 +99,7 @@ export default function ProfilePanel({
   const items = profile?.profile.items ?? {};
   const activeFields = summaryFields(fields, items);
   const availableGroups = editGroups(fields);
-  const notes = profile?.profile.unresolved_notes.filter(note => note.status !== "RESOLVED") ?? [];
+  const notes = profile?.profile.unresolved_notes.filter(note => (note.state ?? note.status) !== "RESOLVED") ?? [];
   const filterOptions: [ViewScope, string][] = [["EFFECTIVE", "Đang dùng"],
     ["CURRENT_SEARCH", scopes.CURRENT_SEARCH], ["PERSISTENT", scopes.PERSISTENT]];
   const ready = Boolean(profile && search && fields.length);
@@ -133,12 +121,16 @@ export default function ProfilePanel({
     });
   }
 
+  useBackLayer(inSheet && open, close);
+
   function start(entry?: Field, trigger?: HTMLButtonElement) {
     if (!profile || !search) return;
     lastControl.current = trigger ?? lastControl.current;
     const key = pending?.field ?? entry?.key;
-    const target = key ? pending?.scope ?? (defaults ? "PERSISTENT"
-      : readStored<Scope>(recentKey(prefix, key)) ?? "CURRENT_SEARCH") : "CURRENT_SEARCH";
+    // Only resume a default draft when looking at defaults. A pending receipt
+    // always keeps its original scope and operation key, even after navigation.
+    const resumeDefault = key && scope === "PERSISTENT" && readStored<Scope>(recentKey(prefix, key)) === "PERSISTENT";
+    const target = pending?.scope ?? (defaults || resumeDefault ? "PERSISTENT" : "CURRENT_SEARCH");
     setProblem("");
     setConfirmation("");
     setEditor({ prefix, draft: key ? readStored<Draft>(draftKey(prefix, key, target)) ?? createDraft(key, target, profile) : null });
@@ -263,6 +255,8 @@ export default function ProfilePanel({
       <h3 ref={editorHeading} tabIndex={-1}>{field.label}</h3>
       <p>{field.description}</p>
     </div>
+    {scope === "PERSISTENT" && draft.scope === "CURRENT_SEARCH" &&
+      <p className="notice">Bạn đang xem mặc định. Lần sửa này chỉ áp dụng cho hồ sơ hiện tại. Chọn “Mặc định lâu dài” để lưu cho những lần sau.</p>}
     <fieldset className="preference-editable" disabled={busy || Boolean(pending)}>
       <div className="preference-form-grid">
         <label>Phạm vi
@@ -280,6 +274,9 @@ export default function ProfilePanel({
           </select>
         </label>
       </div>
+      {draft.operation === "RESET_TO_DEFAULT" && items["budget.cost_scope"]?.bound_amounts?.length === 1 &&
+        items["budget.cost_scope"].bound_amounts?.includes(field.key) &&
+        <p className="notice">Phạm vi chi phí đã lưu cùng mức này cũng sẽ trở về mặc định.</p>}
       {draft.operation === "SET" ? <>
         <ValueControls field={field} draft={draft} fields={fields} change={change} />
         <label>Mức cần thiết
@@ -312,10 +309,16 @@ export default function ProfilePanel({
     const hasDraft = search && (readRaw(draftKey(prefix, entry.key, "CURRENT_SEARCH"))
       || readRaw(draftKey(prefix, entry.key, "PERSISTENT")));
     return <button className="profile-row" key={entry.key} onClick={event => start(entry, event.currentTarget)} disabled={!ready || !!pending}>
+      {summary && <span className="field-icon" aria-hidden="true">
+        <Icon name={entry.group === "budget" ? "wallet" : entry.group === "location" ? "pin" :
+          entry.key === "property_type" ? "house" : "settings"} size={17} />
+      </span>}
       <span className="preference-row-copy">
         <small>{entry.label}</small>
         <strong className={!item || item.state === "UNKNOWN" ? "subdued" : undefined}>
           {formatValue(item, entry, fields)}
+          {item && "cost_scope" in item && <small> · {item.cost_scope === "TOTAL_COST" ? "Tổng cả phí"
+            : item.cost_scope === "RENT_ONLY" ? "Riêng tiền thuê" : "Chưa rõ phạm vi chi phí"}</small>}
         </strong>
       </span>
       <span className="row-status">
@@ -334,10 +337,18 @@ export default function ProfilePanel({
   const title = defaults ? "Mặc định lâu dài" : "Hồ sơ nhu cầu";
   const editorTitle = draft ? "Sửa hồ sơ" : "Thêm tiêu chí";
 
-  return <aside className={`preferences profile-panel preferences-${mode}${inSheet ? " preferences-sheet" : ""}`}>
+  return <aside className={`preferences profile-panel preferences-${mode}${inSheet ? " preferences-sheet" : ""}`}
+    onKeyDown={event => {
+      if (inSheet && open && event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }
+    }}>
     <div hidden={inSheet && open}>
       <header className="preference-heading">
         <div>{!inSheet && <h2>{title}</h2>}
+          {inSheet && summary && ready && activeFields.length > 0 && <h3 className="profile-section-title">Đang áp dụng</h3>}
           {defaults && <p>Dùng lại tiêu chí cho các cuộc chat sau.</p>}</div>
         <button ref={historyControl} className="icon-button" type="button" aria-label="Xem lịch sử thay đổi" title="Lịch sử thay đổi"
           onClick={onHistory} disabled={!search}>
@@ -357,7 +368,7 @@ export default function ProfilePanel({
         {busy ? "Xem lượt lưu đang xử lý" : "Xác nhận lại lượt lưu"}
       </button></div>}
       {summary ? <>
-        {ready && activeFields.length > 0 && <h3 className="profile-section-title">Đang áp dụng</h3>}
+        {!inSheet && ready && activeFields.length > 0 && <h3 className="profile-section-title">Đang áp dụng</h3>}
         <div className="profile-list">
           {activeFields.map(row)}
           {activeFields.length === 0 && <p className="preference-empty">{!search
@@ -369,8 +380,8 @@ export default function ProfilePanel({
             disabled={!ready || !!pending || !fields.some(entry => !items[entry.key] || items[entry.key].state === "UNKNOWN")}>
             <span aria-hidden="true">＋ </span>Thêm tiêu chí
           </button>
-          {onReview && <button type="button" className="text-button" onClick={onReview} disabled={!search}>Xem lại nhu cầu</button>}
-          {onAssess && <button type="button" className="text-button" onClick={onAssess} disabled={!ready}>Đối chiếu tin thuê</button>}
+          {onReview && <button type="button" className="text-button" onClick={onReview} disabled={!search}><Icon name="list" size={16}/> Xem lại nhu cầu</button>}
+          {onAssess && <button type="button" className="text-button" onClick={onAssess} disabled={!ready}><Icon name="map" size={16}/> Đối chiếu tin thuê</button>}
         </div>
       </> : <>
         {profile && <p className="profile-version">{defaults ? `Mặc định v${profile.versions.persistent}`
@@ -391,7 +402,7 @@ export default function ProfilePanel({
       </>}
       {!!notes.length && <section className="preference-notes">
         <h3>Cần làm rõ</h3>
-        <ul>{notes.map((note, index) => <li key={index}>{note.text}</li>)}</ul>
+        <ul>{notes.map((note, index) => <li key={index}>{formatCondition(note)}</li>)}</ul>
       </section>}
     </div>
     {inSheet ? open && <section className="preference-sheet-editor" aria-label={editorTitle}>

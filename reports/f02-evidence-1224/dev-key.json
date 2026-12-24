@@ -1,0 +1,4277 @@
+[
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 37,
+  "case": "dev-01",
+  "extra": [
+   "59543061173d1816"
+  ],
+  "model": [],
+  "ms": 5063,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "602d7f14d808ef0b",
+   "a5c84ab8bda9b674",
+   "63de7f13b4f48b55",
+   "70e3c50cfe5ee480",
+   "1572e3165549f5b7"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [],
+  "calls": 0,
+  "cards": 27,
+  "case": "dev-01",
+  "extra": [
+   "70e3c50cfe5ee480"
+  ],
+  "model": [],
+  "ms": 1781,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "3a7e0ceda5f56a06",
+   "448ad84ad2aa07a9",
+   "602d7f14d808ef0b",
+   "a5c84ab8bda9b674",
+   "63de7f13b4f48b55"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [],
+  "calls": 0,
+  "cards": 12,
+  "case": "dev-01",
+  "extra": [
+   "70e3c50cfe5ee480"
+  ],
+  "model": [],
+  "ms": 3063,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "3a7e0ceda5f56a06",
+   "448ad84ad2aa07a9",
+   "602d7f14d808ef0b",
+   "a5c84ab8bda9b674",
+   "63de7f13b4f48b55"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 3,
+  "cards": 10,
+  "case": "dev-01",
+  "extra": [
+   "7b3010a04b60e910"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    456
+   ],
+   [
+    "local_terms",
+    "OK",
+    461
+   ],
+   [
+    "local_terms",
+    "OK",
+    438
+   ]
+  ],
+  "ms": 8687,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "9f7b9194be1441ab",
+   "754cb4ea79888e74",
+   "beae579ff8e8818d",
+   "fc137df8f1aaff54",
+   "32238fc4b3696b26"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 15,
+  "case": "dev-01",
+  "extra": [
+   "7b3010a04b60e910"
+  ],
+  "model": [],
+  "ms": 797,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "9b8b7bfa632b606a",
+   "aa651160df1ab302",
+   "23b9909096151fe4",
+   "beae579ff8e8818d",
+   "fc137df8f1aaff54"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [
+   "4a197da8de596a24"
+  ],
+  "calls": 3,
+  "cards": 15,
+  "case": "dev-01",
+  "extra": [
+   "7b3010a04b60e910"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    397
+   ],
+   [
+    "local_check",
+    "OK",
+    301
+   ],
+   [
+    "local_terms",
+    "OK",
+    575
+   ]
+  ],
+  "ms": 6812,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "4a197da8de596a24",
+   "aa651160df1ab302",
+   "23b9909096151fe4",
+   "beae579ff8e8818d",
+   "fc137df8f1aaff54"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [],
+  "calls": 0,
+  "cards": 27,
+  "case": "dev-02",
+  "extra": [
+   "1630de58b243e894"
+  ],
+  "model": [],
+  "ms": 3500,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "32da4cca6e5d7124",
+   "7cf8d4b520ea054a",
+   "9801b8284e35531d",
+   "59d0c1d95ebeb229",
+   "5c52b1062f08eff2"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [],
+  "calls": 0,
+  "cards": 8,
+  "case": "dev-02",
+  "extra": [
+   "1630de58b243e894"
+  ],
+  "model": [],
+  "ms": 1063,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "32da4cca6e5d7124",
+   "7cf8d4b520ea054a",
+   "9801b8284e35531d",
+   "59d0c1d95ebeb229",
+   "5c52b1062f08eff2"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 3,
+  "cards": 34,
+  "case": "dev-02",
+  "extra": [
+   "feb87dd20cb0fd39",
+   "4519e3fbd63a5d4a"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    351
+   ],
+   [
+    "local_terms",
+    "OK",
+    395
+   ],
+   [
+    "local_check",
+    "OK",
+    299
+   ]
+  ],
+  "ms": 7093,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 30,
+  "case": "dev-02",
+  "extra": [
+   "f4b80a78b16e76bc"
+  ],
+  "model": [],
+  "ms": 657,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "940c3a820c1d4c13",
+   "e14034d802f91a31",
+   "a7f40a26fa60b8a0",
+   "8d4cd5d51482ba60",
+   "9fd1029782ce7811"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [
+   "88e31bec4742298f"
+  ],
+  "calls": 3,
+  "cards": 30,
+  "case": "dev-02",
+  "extra": [
+   "f4b80a78b16e76bc"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    353
+   ],
+   [
+    "local_check",
+    "OK",
+    290
+   ],
+   [
+    "local_terms",
+    "OK",
+    462
+   ]
+  ],
+  "ms": 5171,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "88e31bec4742298f",
+   "e14034d802f91a31",
+   "a7f40a26fa60b8a0",
+   "8d4cd5d51482ba60",
+   "9fd1029782ce7811"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 35,
+  "case": "dev-02",
+  "extra": [
+   "1630de58b243e894"
+  ],
+  "model": [],
+  "ms": 1110,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "32da4cca6e5d7124",
+   "7cf8d4b520ea054a",
+   "9801b8284e35531d",
+   "59d0c1d95ebeb229",
+   "5c52b1062f08eff2"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [],
+  "calls": 0,
+  "cards": 13,
+  "case": "dev-03",
+  "extra": [
+   "5eaa9cf55c50e480"
+  ],
+  "model": [],
+  "ms": 2875,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "ac53c4e92869e21b",
+   "5ea47d1f78d20723",
+   "e6dbe1a29e834858",
+   "e400e8e260856b9f",
+   "9856a204c2fbeb60"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 1,
+  "cards": 15,
+  "case": "dev-03",
+  "extra": [
+   "66c2e04e67734332"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "UNAVAILABLE",
+    null
+   ]
+  ],
+  "ms": 9297,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "03a00fd60fa37547",
+   "d6751edf31bcc43d",
+   "4865f0820d97d2f9",
+   "abe6c0c519d3354a",
+   "a4816b3dba1d7b3d"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 15,
+  "case": "dev-03",
+  "extra": [
+   "66c2e04e67734332"
+  ],
+  "model": [],
+  "ms": 391,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "03a00fd60fa37547",
+   "4865f0820d97d2f9",
+   "908b9d37c4317751",
+   "7ba09f6d083e778a",
+   "9c7094eeb1af0b93"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [],
+  "calls": 3,
+  "cards": 15,
+  "case": "dev-03",
+  "extra": [
+   "66c2e04e67734332"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    494
+   ],
+   [
+    "local_check",
+    "OK",
+    441
+   ],
+   [
+    "local_terms",
+    "OK",
+    444
+   ]
+  ],
+  "ms": 4875,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "03a00fd60fa37547",
+   "4865f0820d97d2f9",
+   "908b9d37c4317751",
+   "7ba09f6d083e778a",
+   "9c7094eeb1af0b93"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 45,
+  "case": "dev-03",
+  "extra": [
+   "f59c006d23916991"
+  ],
+  "model": [],
+  "ms": 2031,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "ac53c4e92869e21b",
+   "5ea47d1f78d20723",
+   "e6dbe1a29e834858",
+   "994f1c80eff3cae0",
+   "df0334e47aec97b7"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [],
+  "calls": 0,
+  "cards": 35,
+  "case": "dev-03",
+  "extra": [
+   "5eaa9cf55c50e480"
+  ],
+  "model": [],
+  "ms": 750,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "ac53c4e92869e21b",
+   "5ea47d1f78d20723",
+   "e6dbe1a29e834858",
+   "e400e8e260856b9f",
+   "9856a204c2fbeb60"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 3,
+  "cards": 10,
+  "case": "dev-04",
+  "extra": [],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    408
+   ],
+   [
+    "local_terms",
+    "OK",
+    416
+   ],
+   [
+    "local_check",
+    "OK",
+    329
+   ]
+  ],
+  "ms": 9562,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 8,
+  "case": "dev-04",
+  "extra": [
+   "8b7d64edd330e8b2",
+   "e506e2721762f0cf"
+  ],
+  "model": [],
+  "ms": 1641,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "fd311b0c2597d6d7",
+   "053e7819f2713ab4",
+   "04a572fd407db02e",
+   "0622c0190d13e87f"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [],
+  "calls": 3,
+  "cards": 8,
+  "case": "dev-04",
+  "extra": [
+   "e7029ed1c6208728",
+   "e506e2721762f0cf"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    393
+   ],
+   [
+    "local_terms",
+    "OK",
+    396
+   ],
+   [
+    "local_check",
+    "OK",
+    311
+   ]
+  ],
+  "ms": 5859,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "fd311b0c2597d6d7",
+   "053e7819f2713ab4",
+   "04a572fd407db02e",
+   "0622c0190d13e87f"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 3,
+  "case": "dev-04",
+  "extra": [
+   "f2d6f2fbf88763d7",
+   "6fc84624aec50d6d"
+  ],
+  "model": [],
+  "ms": 672,
+  "reads": 6,
+  "stop": "NO_MORE_ACTIONS",
+  "top": [
+   "bd2af3bb22c2fa07"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [],
+  "calls": 0,
+  "cards": 3,
+  "case": "dev-04",
+  "extra": [
+   "f2d6f2fbf88763d7",
+   "6fc84624aec50d6d"
+  ],
+  "model": [],
+  "ms": 203,
+  "reads": 6,
+  "stop": "NO_MORE_ACTIONS",
+  "top": [
+   "bd2af3bb22c2fa07"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [],
+  "calls": 0,
+  "cards": 3,
+  "case": "dev-04",
+  "extra": [
+   "f2d6f2fbf88763d7",
+   "6fc84624aec50d6d"
+  ],
+  "model": [],
+  "ms": 500,
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "bd2af3bb22c2fa07"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 12,
+  "case": "dev-05",
+  "extra": [
+   "393803af49f00a12"
+  ],
+  "model": [],
+  "ms": 4516,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "2e192485bee1ed88",
+   "f142ca0a68fd9511",
+   "ab352a116617bcf8",
+   "72cc7dc029e07563",
+   "a9c98c5c221c4d64"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [
+   "431c1f98d2561f65"
+  ],
+  "calls": 3,
+  "cards": 12,
+  "case": "dev-05",
+  "extra": [
+   "393803af49f00a12"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    460
+   ],
+   [
+    "local_check",
+    "OK",
+    392
+   ],
+   [
+    "local_terms",
+    "OK",
+    621
+   ]
+  ],
+  "ms": 9390,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "431c1f98d2561f65",
+   "f142ca0a68fd9511",
+   "ab352a116617bcf8",
+   "72cc7dc029e07563",
+   "a9c98c5c221c4d64"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 12,
+  "case": "dev-05",
+  "extra": [
+   "f94e19c2a7ba3346"
+  ],
+  "model": [],
+  "ms": 1281,
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "1555209eaa101dba",
+   "f9f3441a25f4b262",
+   "3542d600307491ff",
+   "680eb88b23d70f0c",
+   "7a0f10c4bb8b80ba"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [],
+  "calls": 0,
+  "cards": 12,
+  "case": "dev-05",
+  "extra": [
+   "680eb88b23d70f0c"
+  ],
+  "model": [],
+  "ms": 407,
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "1a8d3ff57cb3cef6",
+   "7d220349cac72f50",
+   "1555209eaa101dba",
+   "f9f3441a25f4b262",
+   "3542d600307491ff"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [],
+  "calls": 0,
+  "cards": 12,
+  "case": "dev-05",
+  "extra": [
+   "680eb88b23d70f0c"
+  ],
+  "model": [],
+  "ms": 797,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "1a8d3ff57cb3cef6",
+   "7d220349cac72f50",
+   "1555209eaa101dba",
+   "f9f3441a25f4b262",
+   "3542d600307491ff"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 3,
+  "cards": 2,
+  "case": "dev-05",
+  "extra": [],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    462
+   ],
+   [
+    "local_check",
+    "OK",
+    402
+   ],
+   [
+    "local_terms",
+    "OK",
+    360
+   ]
+  ],
+  "ms": 7187,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [
+   "a3bfc2be8d9de537"
+  ],
+  "calls": 3,
+  "cards": 27,
+  "case": "dev-06",
+  "extra": [
+   "ac27714bcd3ca007"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    429
+   ],
+   [
+    "local_check",
+    "OK",
+    367
+   ],
+   [
+    "local_terms",
+    "OK",
+    412
+   ]
+  ],
+  "ms": 8922,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "a3bfc2be8d9de537",
+   "a8ad4009fcd98dc1",
+   "e6e66e25c5d8715d",
+   "950cd27e79caeffb",
+   "ba7b434ad7dfca01"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 57,
+  "case": "dev-06",
+  "extra": [
+   "a785a587c165a944"
+  ],
+  "model": [],
+  "ms": 2734,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "333530632f2c8e3c",
+   "bead2ddad140687f",
+   "3f24492b96658d9c",
+   "7c8baef72573547a",
+   "3e5d5f1243b00e06"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [],
+  "calls": 0,
+  "cards": 40,
+  "case": "dev-06",
+  "extra": [
+   "7c8baef72573547a"
+  ],
+  "model": [],
+  "ms": 1203,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "1641231b31a8e65f",
+   "e5d406606661e567",
+   "333530632f2c8e3c",
+   "bead2ddad140687f",
+   "3f24492b96658d9c"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [],
+  "calls": 0,
+  "cards": 14,
+  "case": "dev-06",
+  "extra": [
+   "7c8baef72573547a"
+  ],
+  "model": [],
+  "ms": 766,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "1641231b31a8e65f",
+   "e5d406606661e567",
+   "333530632f2c8e3c",
+   "bead2ddad140687f",
+   "3f24492b96658d9c"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 3,
+  "cards": 23,
+  "case": "dev-06",
+  "extra": [
+   "ac27714bcd3ca007",
+   "97019286e3db3011"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    351
+   ],
+   [
+    "local_terms",
+    "OK",
+    395
+   ],
+   [
+    "local_check",
+    "OK",
+    299
+   ]
+  ],
+  "ms": 6125,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "950cd27e79caeffb",
+   "dbbded052868dd23",
+   "56be7f87568ba5dd"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 27,
+  "case": "dev-06",
+  "extra": [
+   "ac27714bcd3ca007"
+  ],
+  "model": [],
+  "ms": 469,
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "83d36b84f8eecd56",
+   "a8ad4009fcd98dc1",
+   "e6e66e25c5d8715d",
+   "950cd27e79caeffb",
+   "ba7b434ad7dfca01"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "helprent",
+    "OK",
+    7
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [
+   "e4d7bfb00475485c"
+  ],
+  "calls": 0,
+  "cards": 6,
+  "case": "dev-07",
+  "extra": [
+   "45e913d83782f434"
+  ],
+  "model": [],
+  "ms": 1860,
+  "reads": 8,
+  "stop": "NO_MORE_ACTIONS",
+  "top": [
+   "e4d7bfb00475485c",
+   "c405902fc9f13f01",
+   "e5c7c70f3b87d038",
+   "a8a47bd6fd83887d",
+   "a03aaa0473cd57d6"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "helprent",
+    "OK",
+    7
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [
+   "e4d7bfb00475485c"
+  ],
+  "calls": 0,
+  "cards": 6,
+  "case": "dev-07",
+  "extra": [
+   "45e913d83782f434"
+  ],
+  "model": [],
+  "ms": 0,
+  "reads": 8,
+  "stop": "NO_MORE_ACTIONS",
+  "top": [
+   "e4d7bfb00475485c",
+   "c405902fc9f13f01",
+   "e5c7c70f3b87d038",
+   "a8a47bd6fd83887d",
+   "a03aaa0473cd57d6"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [
+   "e4d7bfb00475485c"
+  ],
+  "calls": 0,
+  "cards": 6,
+  "case": "dev-07",
+  "extra": [
+   "45e913d83782f434"
+  ],
+  "model": [],
+  "ms": 828,
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "e4d7bfb00475485c",
+   "c405902fc9f13f01",
+   "e5c7c70f3b87d038",
+   "a8a47bd6fd83887d",
+   "a03aaa0473cd57d6"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 0,
+  "cards": 6,
+  "case": "dev-07",
+  "extra": [
+   "fe05096351809fc9"
+  ],
+  "model": [],
+  "ms": 0,
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "dfe9e035e9e1bd89",
+   "6ecfe6bccbe30359",
+   "3687f402df2b9998",
+   "3debaf000ab699e4",
+   "b96d42142f5cebea"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 6,
+  "case": "dev-07",
+  "extra": [
+   "fe05096351809fc9"
+  ],
+  "model": [],
+  "ms": 0,
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "dfe9e035e9e1bd89",
+   "6ecfe6bccbe30359",
+   "3687f402df2b9998",
+   "3debaf000ab699e4",
+   "b96d42142f5cebea"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [],
+  "calls": 0,
+  "cards": 6,
+  "case": "dev-07",
+  "extra": [
+   "fe05096351809fc9"
+  ],
+  "model": [],
+  "ms": 16,
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "dfe9e035e9e1bd89",
+   "6ecfe6bccbe30359",
+   "3687f402df2b9998",
+   "3debaf000ab699e4",
+   "b96d42142f5cebea"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [],
+  "calls": 0,
+  "cards": 7,
+  "case": "dev-08",
+  "extra": [
+   "6a32c0276119526c"
+  ],
+  "model": [],
+  "ms": 1250,
+  "reads": 7,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "375e89c5c7bf1099",
+   "1307a369cca1b45c",
+   "987f8369ccfe8eb4",
+   "c6d4b00e475be654",
+   "8165bff66701afaf"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [],
+  "calls": 0,
+  "cards": 27,
+  "case": "dev-08",
+  "extra": [
+   "6a32c0276119526c"
+  ],
+  "model": [],
+  "ms": 2625,
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "375e89c5c7bf1099",
+   "38bbeb174a32a9ee",
+   "c44f2234d21de1b4",
+   "effad990e285ed11",
+   "8165bff66701afaf"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 0,
+  "cards": 26,
+  "case": "dev-08",
+  "extra": [
+   "55e9ce0a7d900868"
+  ],
+  "model": [],
+  "ms": 1359,
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "8062cacd871c09dc",
+   "b882c9f2aca26cfc",
+   "c11394470058d8f2",
+   "1307a369cca1b45c",
+   "c6d4b00e475be654"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 26,
+  "case": "dev-08",
+  "extra": [
+   "6a32c0276119526c"
+  ],
+  "model": [],
+  "ms": 31,
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "8062cacd871c09dc",
+   "b882c9f2aca26cfc",
+   "c11394470058d8f2",
+   "375e89c5c7bf1099",
+   "8165bff66701afaf"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [],
+  "calls": 0,
+  "cards": 26,
+  "case": "dev-08",
+  "extra": [
+   "6a32c0276119526c"
+  ],
+  "model": [],
+  "ms": 16,
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "8062cacd871c09dc",
+   "b882c9f2aca26cfc",
+   "c11394470058d8f2",
+   "375e89c5c7bf1099",
+   "8165bff66701afaf"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 7,
+  "case": "dev-08",
+  "extra": [
+   "6a32c0276119526c"
+  ],
+  "model": [],
+  "ms": 156,
+  "reads": 7,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "c0df7a3a222d2f9f",
+   "375e89c5c7bf1099",
+   "1307a369cca1b45c",
+   "987f8369ccfe8eb4",
+   "c6d4b00e475be654"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [
+   "2d00addb8e78e0a5"
+  ],
+  "calls": 0,
+  "cards": 14,
+  "case": "dev-09",
+  "extra": [
+   "c9138f4da5849463"
+  ],
+  "model": [],
+  "ms": 2375,
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "2d00addb8e78e0a5",
+   "040735fae1baa371",
+   "02ac37b8716f6857",
+   "9a972f03a6759a03",
+   "cad3ba4a5cd6fd35"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 0,
+  "cards": 15,
+  "case": "dev-09",
+  "extra": [
+   "3a0e9e87195962d6",
+   "ba3645081f78d72c"
+  ],
+  "model": [],
+  "ms": 906,
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "040735fae1baa371",
+   "02ac37b8716f6857",
+   "f3e0edd2da0b2767"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 15,
+  "case": "dev-09",
+  "extra": [
+   "75bbdb5f9145b1bd"
+  ],
+  "model": [],
+  "ms": 281,
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "040735fae1baa371",
+   "a70701a2a8fea2be",
+   "02ac37b8716f6857",
+   "f3e0edd2da0b2767",
+   "8088c767273b03f3"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [],
+  "calls": 0,
+  "cards": 15,
+  "case": "dev-09",
+  "extra": [
+   "75bbdb5f9145b1bd"
+  ],
+  "model": [],
+  "ms": 31,
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "040735fae1baa371",
+   "a70701a2a8fea2be",
+   "02ac37b8716f6857",
+   "f3e0edd2da0b2767",
+   "8088c767273b03f3"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 14,
+  "case": "dev-09",
+  "extra": [
+   "b48abffd2b4e228f"
+  ],
+  "model": [],
+  "ms": 141,
+  "reads": 7,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "9e1663942601a016",
+   "040735fae1baa371",
+   "02ac37b8716f6857",
+   "9a972f03a6759a03",
+   "9373cf31155edbb7"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [
+   "2d00addb8e78e0a5"
+  ],
+  "calls": 0,
+  "cards": 14,
+  "case": "dev-09",
+  "extra": [
+   "c9138f4da5849463"
+  ],
+  "model": [],
+  "ms": 16,
+  "reads": 7,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "2d00addb8e78e0a5",
+   "040735fae1baa371",
+   "02ac37b8716f6857",
+   "9a972f03a6759a03",
+   "cad3ba4a5cd6fd35"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-10",
+  "extra": [],
+  "model": [],
+  "ms": 750,
+  "reads": 3,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-10",
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "reads": 3,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-10",
+  "extra": [],
+  "model": [],
+  "ms": 16,
+  "reads": 3,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-10",
+  "extra": [],
+  "model": [],
+  "ms": 266,
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-10",
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-10",
+  "extra": [],
+  "model": [],
+  "ms": 359,
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-11",
+  "extra": [],
+  "model": [],
+  "ms": 563,
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-11",
+  "extra": [],
+  "model": [],
+  "ms": 15,
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-11",
+  "extra": [],
+  "model": [],
+  "ms": 250,
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-11",
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-11",
+  "extra": [],
+  "model": [],
+  "ms": 328,
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-11",
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "evidence",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-12",
+  "extra": [],
+  "model": [],
+  "ms": 656,
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-12",
+  "extra": [],
+  "model": [],
+  "ms": 235,
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "adaptive",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-12",
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "federated",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-12",
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-12",
+  "extra": [],
+  "model": [],
+  "ms": 15,
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "no_model",
+  "asserted": [],
+  "calls": 0,
+  "cards": 0,
+  "case": "dev-12",
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ }
+]

@@ -1,0 +1,203 @@
+.budget-context { color: var(--primary-dark); font-size: .86rem; }
+
+.chat-result-heading, .listing-head, .listing-actions, .listing-byline {
+  display: flex;
+  align-items: center;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.chat-result-heading { justify-content: space-between; padding: 2px; }
+.chat-result-heading > div { flex: 1 1 190px; min-width: 0; }
+.chat-result-heading h3 { font-size: 1.24rem; letter-spacing: -.028em; margin-bottom: 3px; }
+.chat-result-heading small { color: var(--important-ink); }
+.result-views {
+  display: flex;
+  gap: 4px;
+  background: color-mix(in srgb, var(--soft) 78%, var(--border));
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 15px;
+}
+.result-views button, .map-offers button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 7px 14px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  color: var(--muted);
+  background: transparent;
+  font-size: .83rem;
+  font-weight: 500;
+}
+.result-views button:hover, .map-offers button:hover { color: var(--primary-dark); }
+.result-views button[aria-pressed=true] {
+  background: var(--paper);
+  color: var(--primary-dark);
+  box-shadow: 0 2px 6px #21133714;
+}
+.offers-map { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.offers-map .journey-frame, .offers-map .research-map-skeleton { height: clamp(225px,32dvh,370px); }
+.offers-map .journey-listing-pin { pointer-events: none; }
+.offers-map .journey-listing-pin::after {
+  content: ""; position: absolute; left: 50%; bottom: -4px;
+  transform: translate(-50%, 50%); width: 8px; height: 8px;
+  border-radius: 50%; border: 2px solid white; background: #514761;
+  box-shadow: 0 1px 4px #35215850;
+}
+.offers-map .journey-listing-pin.selected-pin::after { background: #633de9; }
+.offers-map .journey-listing-pin > span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #fff;
+  color: #2d253f;
+  border-color: #fff;
+  padding: 5px 8px;
+  cursor: pointer;
+  pointer-events: auto;
+  font: 600 .75rem/1.4 var(--font-be-vietnam-pro-latin),system-ui,sans-serif;
+  white-space: pre;
+}
+.offers-map .journey-listing-pin b {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-size: .68rem;
+  background: #ebe6ff;
+  color: #40288f;
+}
+.offers-map .journey-listing-pin.selected-pin > span { background: #5835bc; color: white; }
+.offers-map .map-closeup .pin-amount { display: none; }
+.offers-map .map-closeup .journey-listing-pin > span:has(.pin-amount) { padding: 5px; }
+.chat-listings .offers-map .map-caption { color: var(--muted); font-size: .76rem; }
+.map-offers { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.map-offers button { background: var(--paper); padding-inline: 10px; border-color: var(--border); }
+.map-offers button small { font-size: .72rem; }
+.map-offers button[aria-pressed=true] {
+  background: var(--soft);
+  color: var(--primary-dark);
+  border-color: currentColor;
+}
+.chat-listing .listing-address { display: flex; align-items: center; gap: 6px; }
+.chat-listing .listing-address svg { color: var(--primary-dark); flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .result-views button, .map-offers button { transition: background-color .16s, color .16s, box-shadow .16s; }
+  .offers-map .chat-listing { animation: ui-reveal var(--motion-reveal) var(--motion-arrive); }
+  .offers-map .journey-listing-pin.selected-pin > span { animation: ui-reveal var(--motion-reveal) var(--motion-arrive); }
+}
+@container (max-width: 465px) {
+  .result-views { width: 100%; gap: 2px; }
+  .result-views button { flex: 1 0 auto; padding-inline: 5px; gap: 4px; font-size: .79rem; }
+}
+@container (max-width: 346px) {
+  .result-views button svg { display: none; }
+}
+.chat-listing-rank { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.chat-listing, .rent-comparison {
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 3px 9px #442e8008;
+  padding: clamp(12px, 1.1vw, 18px);
+  font-size: .84rem;
+  line-height: 1.48;
+}
+.chat-listing:focus-within { border-color: var(--control-border); }
+.listing-head { gap: 7px; }
+.listing-rank {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: .85rem;
+  background: var(--soft);
+  color: var(--primary-dark);
+  font-weight: 700;
+}
+.chat-listing:first-child .listing-rank { background: #593cc3; color: white; }
+.chat-listing .listing-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
+.chat-listing .listing-price strong { font-size: clamp(1.25rem, 1.7vw, 1.43rem); line-height: 1.3; letter-spacing: -.03em; color: var(--price); }
+.chat-listings .listing-price small { font-size: .76rem; }
+.listing-size { margin-left: auto; font-weight: 600; color: var(--ink); }
+.chat-listing .listing-address { font-weight: 600; margin-top: 7px; color: var(--ink); font-size: .96rem; }
+.chat-listing .listing-title { margin: 3px 0; font-size: .84rem; font-weight: 500; }
+.chat-listing .listing-title a { color: var(--muted); text-decoration-color: #c6bfd3; }
+.chat-listing .listing-title a:hover { color: var(--primary-dark); }
+.listing-byline { color: var(--muted); font-size: .77rem; margin: 5px 0; }
+.match-label { color: var(--primary-dark); font-weight: 500; }
+.listing-byline .match-label::before { content: "·"; margin-right: 10px; }
+.chat-listings .basis-note { color: var(--important-ink); font-size: .8rem; }
+.chat-listing .listing-gaps {
+  color: var(--important-ink);
+  background: var(--important-bg);
+  padding: 7px 10px;
+  margin: 7px 0 0;
+  border-radius: 10px;
+  font-size: .8rem;
+}
+.chat-listing .listing-gaps > strong, .rent-comparison .listing-gaps > strong { display: none; }
+.chat-listings .listing-gaps ul { margin: 0; padding-inline-start: 1.1em; }
+.chat-listings .listing-gaps li::marker { color: #be7117; }
+.listing-actions { gap: 0 16px; margin: 3px 0 -7px; }
+.listing-actions > details[open] { width: 100%; padding-bottom: 10px; }
+.listing-actions > details > summary { cursor: pointer; padding-block: 11px; }
+.listing-actions > details > summary, .listing-actions > button.text-button { color: var(--primary-dark); font-weight: 600; font-size: .81rem; }
+.listing-actions details p { margin-bottom: 4px; }
+.rent-comparison { width: 100%; padding: 0; border-spacing: 0; table-layout: fixed; overflow-wrap: anywhere; }
+.rent-comparison caption {
+  color: var(--important-ink);
+  background: var(--important-bg);
+  border-radius: 13px;
+  padding: 9px 12px;
+  margin-bottom: 9px;
+  text-align: left;
+  font-size: .8rem;
+}
+.rent-comparison th, .rent-comparison td { padding: 12px 8px; text-align: left; vertical-align: top; font-size: .8rem; }
+.rent-comparison thead th { background: var(--soft); color: var(--ink); }
+.rent-comparison thead th:first-child { border-top-left-radius: 17px; width: 24%; }
+.rent-comparison thead th:last-child { border-top-right-radius: 17px; width: 36%; }
+.rent-comparison thead th:nth-child(3) { width: 14%; }
+.rent-comparison tbody tr + tr > * { border-top: 1px solid var(--border); }
+.rent-comparison small { display: block; font-size: .74rem; font-weight: 400; margin-top: 3px; }
+.rent-comparison .listing-gaps { color: var(--important-ink); }
+.rent-comparison .listing-price { font-variant-numeric: tabular-nums; }
+.chat-research-result { container-type: inline-size; }
+@container (max-width: 565px) {
+  .listing-head .listing-price { flex: 1 1 160px; }
+  .chat-listing .listing-price strong { font-size: 1.25rem; }
+  .rent-comparison, .rent-comparison caption, .rent-comparison tbody { display: block; }
+  .rent-comparison thead { position: absolute; height: 1px; width: 1px; clip-path: inset(50%); overflow: hidden; }
+  .rent-comparison tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, 27%); padding: 9px; }
+  .rent-comparison tr + tr { border-top: 1px solid var(--border); }
+  .rent-comparison tbody tr + tr > * { border: 0; }
+  .rent-comparison tr > * { padding: 3px; }
+  .rent-comparison caption {
+  color: var(--important-ink);
+  background: var(--important-bg);
+  border-radius: 13px;
+  padding: 9px 12px;
+  margin-bottom: 9px;
+  text-align: left;
+  font-size: .8rem;
+}
+.rent-comparison th, .rent-comparison td:last-child { grid-column: 1/-1; }
+}
+
+.chat-listings .price-basis { color: var(--primary-dark); }
+.chat-listings .fee-breakdown {
+  flex-basis: 100%; color: var(--ink); padding-top: 4px; font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1200px) {
+  .chat-listings:has(.result-views) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .chat-listings:has(.result-views) > :not(.chat-result-heading,.result-views) { grid-column: 1 / -1; }
+  .chat-listings .result-views { max-width: 100%; }
+}

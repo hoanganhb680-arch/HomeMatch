@@ -14,3 +14,9 @@ next-env.d.ts
 playwright-report/
 test-results/
 .superpowers/
+
+# Local per-listing evaluation data (addresses, prices and links to individual ads)
+reports/f02-research-engine/*/observations.jsonl
+reports/f02-research-engine/*/packet.jsonl
+reports/f02-research-engine/*/holdout-unseen.jsonl
+reports/f02-research-engine/*/review-sample.json

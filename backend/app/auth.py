@@ -2,11 +2,15 @@ import hashlib
 import secrets
 import time
 
+from sqlalchemy import delete
+
 from .db import Account, LoginSession, Privacy
 
 COOKIE_NAME = "homematch_session"
 SESSION_SECONDS = 12 * 60 * 60
-DEMO_ACCOUNTS = ("an", "binh")
+PRIMARY_DEMO_ACCOUNT = "an"
+DEMO_ACCOUNTS = (PRIMARY_DEMO_ACCOUNT, "binh")
+DUMMY_PASSWORD_HASH = f"{'00' * 16}:{'0' * 128}"
 
 
 def password_digest(password: str, salt: bytes) -> str:
@@ -18,31 +22,43 @@ def hash_password(password: str) -> str:
     return f"{salt.hex()}:{password_digest(password, salt)}"
 
 
+def password_matches(password: str, password_hash: str) -> bool:
+    salt, digest = password_hash.split(":")
+    return secrets.compare_digest(digest, password_digest(password, bytes.fromhex(salt)))
+
+
 def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def seed(sessions, password: str) -> None:
+def seed(sessions, password: str, *, rotate_primary: bool = False) -> None:
     with sessions.begin() as db:
         for handle in DEMO_ACCOUNTS:
-            if db.get(Account, handle) is None:
+            account = db.get(Account, handle, with_for_update=True)
+            if account is None:
                 db.add(Account(id=handle, password_hash=hash_password(password)))
                 db.flush()
                 db.add(Privacy(owner_id=handle))
+            elif (
+                rotate_primary
+                and handle == PRIMARY_DEMO_ACCOUNT
+                and not password_matches(password, account.password_hash)
+            ):
+                account.password_hash = hash_password(password)
+                db.execute(delete(LoginSession).where(LoginSession.owner_id == handle))
 
 
-def login(sessions, handle: str, password: str) -> str | None:
+def login(sessions, handle: str | None, password: str) -> str | None:
     with sessions.begin() as db:
-        account = db.get(Account, handle)
-        salt, stored = account.password_hash.split(":") if account else ("00" * 16, "0" * 128)
-        ok = secrets.compare_digest(stored, password_digest(password, bytes.fromhex(salt)))
+        account = db.get(Account, handle, with_for_update=True) if handle is not None else None
+        ok = password_matches(password, account.password_hash if account else DUMMY_PASSWORD_HASH)
         if account is None or not ok:
             return None
         token = secrets.token_urlsafe(32)
         db.add(
             LoginSession(
                 token_hash=token_hash(token),
-                owner_id=handle,
+                owner_id=account.id,
                 expires_at=time.time() + SESSION_SECONDS,
             )
         )

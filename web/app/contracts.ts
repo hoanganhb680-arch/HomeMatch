@@ -8,12 +8,19 @@ export type Field = {
   kind: string; options: string[] | null; unit: string | null;
   minimum: number | null; maximum: number | null;
 };
-export type Item = { value: unknown; state: string; strength: Strength | null; scope: Scope };
+export type Item = { bound_amounts?: string[]; cost_scope?: "RENT_ONLY" | "TOTAL_COST" | null; option_order?: string[]; value: unknown; state: string; strength: Strength | null; scope: Scope };
 export type Profile = {
   scope: ViewScope; versions: Versions;
-  profile: { items: Record<string, Item>; unresolved_notes: { text: string; status: string }[] };
+  profile: { items: Record<string, Item>; unresolved_notes: Note[] };
 };
-export type Note = { text: string; status: string };
+export type Condition = { text: string; strength?: Strength | null; scope?: Scope | null };
+export type Note = Condition & { state?: string; status?: string };
+
+export function formatCondition(note: Condition) {
+  if (note.strength === "HARD") return note.text + " (bắt buộc)";
+  if (note.strength === "SOFT") return note.text + " (ưu tiên)";
+  return note.text;
+}
 export type Change = { scope: Scope; field: string; old: Item | Note[] | null; new: Item | Note[] | null };
 export type RestorePreview = { scope: Scope; versions: Versions; changes: Change[]; effective_changes: Change[] };
 export type Receipt = {
@@ -27,30 +34,83 @@ export type Conversation = {
 };
 export type CriterionGap = {
   field: string; label: string; value: unknown; strength: Strength | null; status: "UNKNOWN" | "DIFFERS" | "OTHER_VALUE";
-  observed?: number | null;
-  reason?: "TOTAL_COST" | "COST_SCOPE" | null;
+  observed?: number | string | boolean | null;
+  reason?: "RENT_BASIS" | "TOTAL_COST" | "COST_SCOPE" | "CONFLICT" | null;
 };
+export type MapPoint = {lat: number; lon: number};
+export type MapPlace = MapPoint & {label: string; kind: string};
+export type MapJourney = {km: number; seconds: number; path: [number, number][]; origin_offset_m: number; destination_offset_m: number};
+export function offerKey(lead: Pick<RentalLead, "url" | "offer_id">) {
+  return lead.offer_id ?? lead.url;
+}
+
 export type RentalLead = {
-  url: string; title: string; source: string; price_quote: string;
+  offer_id?: string | null;
+  room_code?: string | null;
+  offer_excerpt?: string | null;
+  match_group?: "MATCHES_LISTING" | "NEEDS_VERIFICATION" | "SUGGESTION" | "EXCLUDED" | null;
+  monthly_min_vnd?: number | null;
+  room_fee_vnd?: number;
+  person_fee_vnd?: number;
+  fee_coverage_quote?: string | null;
+  conflicting_fields?: string[];
+  occupants_missing?: boolean;
+  reader_review?: boolean;
+  reader_notes?: {kind: string; quote: string; amount: number | null}[];
+  availability?: "PUBLISHED_VACANT" | "UNCONFIRMED";
+  published_point?: MapPoint | null;
+  url: string; title: string; source: string; price_quote: string; rent_vnd: number;
+  attribution?: string | null;
+  published_monthly_vnd?: number | null;
   detail_price_quote: string | null; evidence: string; publisher_origin?: string | null;
   posted_on?: string | null; street_address: string | null; floor_area_m2?: number | null;
+  published_ward?: string | null; published_district?: string | null;
+  published_locality?: string | null; published_region?: string | null;
   criteria_gaps?: CriterionGap[];
+  physical_unit?: {unit_id: string} | null; possible_duplicate_urls?: string[]; publication_urls?: string[];
+  observed_at?: string | null;
+  discovered_via?: string | null;
+  criteria_findings?: (Omit<CriterionGap, "status"> & {
+    option_rank?: number | null; status: CriterionGap["status"] | "PASS" | "CONFLICT"; locator?: string | null; excerpt?: string | null;
+  })[];
 };
+export type ResearchSource = {name: string; status: string; read: number | null; hits?: number; admitted?: number; new_listings?: number};
+export type ResearchActivity = { attempted: number; completed: number; discovery: number; detail: number };
 export type ChatResearch = {
-  status: "QUEUED" | "READING" | "FAILED" | "STALE" | "COMPLETED"; area?: string;
+  schema_version?: number;
+  stop_reason?: string;
+  summary?: { assessed: number; matched: number; published_vacant: number; identified_units: number };
+  partial?: SourceReport;
+  activity?: ResearchActivity;
+  incomplete?: boolean;
+  remaining_by_source?: Record<string, number>;
+  progress?: ResearchSource[];
+  status: "QUEUED" | "READING" | "FAILED" | "STALE" | "COMPLETED" | "CANCELLED" | "EXPIRED"; area?: string;
   max_rent_vnd?: number | null; checked_at?: string;
   min_floor_area_m2?: number | null;
-  leads?: RentalLead[]; uncertain?: RentalLead[]; unverified_conditions?: string[];
-  sources?: {name: string; status: string; read: number | null}[];
+  leads?: RentalLead[]; uncertain?: RentalLead[]; unverified_conditions?: string[]; condition_details?: Condition[];
+  sources?: ResearchSource[];
 };
-export type Message = { id: string; role: "user" | "assistant"; text: string; created_at: number; profile_written?: boolean; research?: ChatResearch };
+export type SourceReport = Omit<ChatResearch, "status" | "leads" | "uncertain" | "sources" | "partial"> & {
+  portal_pages?: string[]; leads: RentalLead[]; uncertain: RentalLead[];
+  sources: ResearchSource[];
+};
+export type ResearchJob = {
+  can_reassess?: boolean;
+  activity?: ResearchActivity; partial?: SourceReport; engine?: string;
+  id: string; origin: string; search_id: string; status: ChatResearch["status"]; created_at: number;
+  expires_at: number | null; versions: Versions; report?: SourceReport;
+  progress?: ResearchSource[];
+  inputs: {area?: string | null; max_rent_vnd?: number | null};
+};
+export type Message = { id: string; role: "user" | "assistant"; text: string; created_at: number; profile_written?: boolean; research?: ChatResearch; research_job_id?: string; research_versions?: Versions; research_expires_at?: number | null };
 export type Thread = Conversation & { messages: Message[]; active_run_id: string | null };
 export type Run = {
   id: string; run_id: string; request_id: string; status: string;
   result?: { receipts?: Receipt[]; text?: string; handoff_requested?: boolean };
 };
 export type Privacy = {
-  memory_enabled: boolean; provider: "zep" | "graphiti" | "offline"; deletion: { status: string };
+  memory_enabled: boolean; provider: "zep" | "graphiti" | "offline"; bound_provider?: "zep" | "graphiti" | "offline" | "unresolved" | null; deletion: { status: string };
 };
 export type ChatEvent = {
   type: string; run_id: string; event_id: string; sequence: number; timestamp: number;

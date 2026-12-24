@@ -34,6 +34,12 @@ def contains_quote(message: str, quote: str | None) -> bool:
     return bool(excerpt) and excerpt in source
 
 
+def has_chat_evidence(message: str, scope: Scope, item: "Operation | UnresolvedNote") -> bool:
+    return contains_quote(message, item.evidence_text) and (
+        scope != Scope.PERSISTENT or contains_quote(message, item.scope_evidence)
+    )
+
+
 class ReadScope(StrEnum):
     EFFECTIVE = "EFFECTIVE"
     CURRENT_SEARCH = "CURRENT_SEARCH"
@@ -228,7 +234,7 @@ FIELD_POLICIES: dict[str, FieldPolicy] = {
     ),
     "location.area": FieldPolicy(
         "Khu vực",
-        "Khu vực người dùng muốn thuê, theo tên do họ cung cấp",
+        "Địa bàn muốn thuê ở bất kỳ cấp nào, từ tỉnh hoặc thành phố đến quận, phường. Giữ tên và cấp đã nêu, kể cả khi chấp nhận mọi khu nhỏ hơn",
         "text",
         "CORE",
         "HIGH",
@@ -538,6 +544,12 @@ class Operation(InputModel):
     op: OperationName
     field: ShortText = Field(json_schema_extra={"enum": list(FIELD_POLICIES)})
     value: PreferenceValue | None = None
+    option_order: list[ShortText] | None = Field(
+        default=None,
+        min_length=1,
+        strict=True,
+        description="Only for explicitly ranked enum_list alternatives. Preferred codes first, unranked accepted choices tie last. Omit for equal alternatives.",
+    )
     strength: Strength | None = None
     evidence_text: ExactText | None = None
     scope_evidence: ExactText | None = None
@@ -559,6 +571,17 @@ class Operation(InputModel):
 
     @model_validator(mode="after")
     def validate_arguments(self) -> Self:
+        if self.option_order is not None:
+            ordered = set(self.option_order)
+            if (
+                self.op != OperationName.SET
+                or FIELD_POLICIES[self.field].kind != "enum_list"
+                or not isinstance(self.value, list)
+                or len(self.value) < 2
+                or len(ordered) != len(self.option_order)
+                or not ordered.issubset(self.value)
+            ):
+                raise ValueError("option_order must rank distinct selected alternatives")
         has_relative = self.relative_delta is not None or self.expected_base is not None
         if self.op != OperationName.SET:
             if self.value is not None or self.strength is not None or has_relative:
@@ -580,6 +603,7 @@ class Operation(InputModel):
 
 class UnresolvedNote(InputModel):
     text: ExactText
+    strength: Strength | None = None
     evidence_text: ExactText | None = None
     scope_evidence: ExactText | None = None
 
@@ -597,6 +621,13 @@ class Mutation(InputModel):
             raise ValueError("mutation must contain operations or unresolved notes")
         if len({operation.field for operation in self.operations}) != len(self.operations):
             raise ValueError("a batch may change each field only once")
+        levels = {}
+        for note in self.unresolved_notes:
+            if (
+                note.strength is not None
+                and levels.setdefault(note.text, note.strength) != note.strength
+            ):
+                raise ValueError("one note cannot have conflicting strengths in a single scope")
         if self.scope == Scope.PERSISTENT and any(
             operation.op == OperationName.RESET_TO_DEFAULT for operation in self.operations
         ):
@@ -608,11 +639,48 @@ class RelativeBaseMismatch(ValueError):
     pass
 
 
+def open_conditions(document: dict) -> list[dict]:
+    """Projection shared by the model, ranking and public reports, including pre-strength notes."""
+    keys = ("text", "strength", "scope")
+    distinct = dict.fromkeys(
+        tuple(note.get(key) for key in keys)
+        for note in document.get("unresolved_notes", [])
+        if note.get("state") != "RESOLVED"
+    )
+    return [dict(zip(keys, values, strict=True)) for values in distinct]
+
+
+def pending_required_condition(conditions: list[dict]) -> bool:
+    # An unclassified historical condition still needs clarification before certifying a match.
+    return any(condition["strength"] != Strength.SOFT for condition in conditions)
+
+
+BUDGET_AMOUNTS = {"budget.max", "budget.target"}
+COST_SCOPE = "budget.cost_scope"
+
+
+def budget_basis(items: dict, key: str):
+    return items.get(key, {}).get("cost_scope", _known_value(items, COST_SCOPE))
+
+
+def effective_items(defaults: dict, overrides: dict) -> dict:
+    merged = {**defaults, **overrides}
+    # A cost basis bundled with a local amount cannot redefine another
+    # amount inherited from a different scope.
+    if overrides.get(COST_SCOPE, {}).get("bound_amounts"):
+        for key in (BUDGET_AMOUNTS & defaults.keys()) - overrides.keys():
+            if defaults[key]["state"] == "KNOWN":
+                basis = budget_basis(defaults, key)
+                if basis != _known_value(overrides, COST_SCOPE):
+                    merged[key] = {**defaults[key], "cost_scope": basis}
+    return merged
+
+
 def merge_profiles(persistent: dict, current: dict) -> dict:
     return deepcopy(
         {
             "schema_version": 1,
-            "items": {**persistent["items"], **current["items"]},
+            "items": effective_items(persistent["items"], current["items"]),
             "unresolved_notes": [*persistent["unresolved_notes"], *current["unresolved_notes"]],
         }
     )
@@ -642,7 +710,13 @@ def validate_related_fields(items: dict, changed_fields: set[str]) -> None:
         ("commute.target", "commute.max"),
         ("floor_area.min", "floor_area.target"),
     ):
-        if lower not in changed_fields and higher not in changed_fields:
+        if lower in BUDGET_AMOUNTS and budget_basis(items, lower) != budget_basis(items, higher):
+            continue
+        if (
+            lower not in changed_fields
+            and higher not in changed_fields
+            and not (lower in BUDGET_AMOUNTS and COST_SCOPE in changed_fields)
+        ):
             continue
         low_value = _known_value(items, lower)
         high_value = _known_value(items, higher)
@@ -657,6 +731,39 @@ OPERATION_STATES = {
 }
 
 
+def update_budget_binding(items: dict, mutation: Mutation, changed: set[str]) -> None:
+    """A bundled basis follows its amounts across edits and the final reset.
+
+    A standalone cost preference is independent. Never guess a binding for
+    older records or remove an explicit operation from this batch.
+    """
+    basis = items.get(COST_SCOPE)
+    if not basis or basis["state"] != "KNOWN":
+        return
+    ops = {op.field: op.op for op in mutation.operations}
+    if COST_SCOPE in ops:
+        bound = sorted(k for k in BUDGET_AMOUNTS if ops.get(k) == OperationName.SET)
+        if (
+            bound
+            and (COST_SCOPE in changed or basis.get("bound_amounts"))
+            and basis.get("bound_amounts") != bound
+        ):
+            basis["bound_amounts"] = bound
+            changed.add(COST_SCOPE)
+        return
+    bound = basis.get("bound_amounts")
+    if not bound:
+        return
+    remaining = [key for key in bound if ops.get(key) != OperationName.RESET_TO_DEFAULT]
+    if remaining == bound:
+        return
+    if remaining:
+        basis["bound_amounts"] = remaining
+    else:
+        del items[COST_SCOPE]
+    changed.add(COST_SCOPE)
+
+
 def apply_mutation(
     document: dict,
     mutation: Mutation,
@@ -669,7 +776,7 @@ def apply_mutation(
     """Apply a patch to a copy of the target scope, optionally using persistent defaults."""
     original_items = document["items"]
     base_items = base_document["items"] if base_document is not None else {}
-    effective_items = {**base_items, **original_items}
+    previous = effective_items(base_items, original_items)
     result = deepcopy(document)
     items = result["items"]
     metadata = {
@@ -694,21 +801,33 @@ def apply_mutation(
             strength = operation.strength.value
         item = {
             "state": state,
-            "value": _value_for_set(operation, effective_items) if state == "KNOWN" else None,
+            "value": _value_for_set(operation, previous) if state == "KNOWN" else None,
             "unit": policy.unit,
             "strength": strength,
             "basis": "EXPLICIT",
         }
+        if operation.option_order:
+            item["option_order"] = operation.option_order.copy()
         old_item = original_items.get(field)
-        if old_item is None or any(old_item.get(key) != value for key, value in item.items()):
+        if (
+            old_item is None
+            or old_item.get("option_order") != item.get("option_order")
+            or any(old_item.get(key) != value for key, value in item.items())
+        ):
             items[field] = {**item, **metadata}
             changed_fields.add(field)
 
-    validate_related_fields({**base_items, **items}, changed_fields)
+    if mutation.scope == Scope.CURRENT_SEARCH:
+        update_budget_binding(items, mutation, changed_fields)
+    validate_related_fields(effective_items(base_items, items), changed_fields)
     notes = result["unresolved_notes"]
-    seen = {note["text"] for note in notes if note["state"] == "UNRESOLVED"}
+    active = {note["text"]: note for note in notes if note["state"] == "UNRESOLVED"}
     for note in mutation.unresolved_notes:
-        if note.text not in seen:
-            notes.append({"text": note.text, "state": "UNRESOLVED", **metadata})
-            seen.add(note.text)
+        stored = active.get(note.text)
+        if stored is None:
+            stored = {"text": note.text, "state": "UNRESOLVED", **metadata}
+            notes.append(stored)
+            active[note.text] = stored
+        if note.strength is not None and stored.get("strength") != note.strength:
+            stored.update(metadata, strength=note.strength.value)
     return result

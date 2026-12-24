@@ -105,7 +105,7 @@ export function ResearchMapPanel({ run, selectedId, focusRequest, onSelect, onSh
       <span>{mapCandidates.length} điểm</span>
     </header>
     <ResearchMap candidates={run.candidates} selectedId={selectedId} focusRequest={focusRequest} onSelect={onSelect} />
-    <p className="research-map-note">Bản đồ cục bộ khu vực trung tâm Hà Nội.</p>
+    <p className="research-map-note">Mở “Xem đường phố” để xem các ngõ và công trình đã được lập bản đồ.</p>
     <ul className="research-map-legend" aria-label="Chú giải bản đồ">
       <li data-status="checking">{count("checking")} đang xét</li>
       <li data-status="match">{count("match")} khớp</li>

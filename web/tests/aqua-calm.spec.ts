@@ -188,6 +188,9 @@ test("a stale dashboard cannot create a search under the cookie of another accou
   await expect(page.getByRole("complementary", { name: "Cuộc trò chuyện", exact: true })
     .getByText("Bình", { exact: false })).toBeVisible();
 
+  // Complete the second account's initial thread load before invalidating its
+  // cookie. Otherwise a pending GET can redirect to login before the click.
+  await expect(page.getByRole("textbox", {name: "Nhu cầu thuê nhà"})).toBeEnabled();
   await page.request.post("/api/v1/auth/logout");
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
@@ -329,3 +332,61 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 }
+
+test("the rent input only inherits an explicit rental ceiling, never an all-in amount", async ({page}) => {
+  await login(page);
+  for (const basis of ["TOTAL_COST", "RENT_ONLY"] as const) {
+    const {search_id} = await create(page);
+    const path = "/api/v1/preferences?search_id=" + search_id;
+    const {versions} = await (await page.request.get(path)).json();
+    const receipt = await page.request.patch(path, {data:{
+      operation_id: crypto.randomUUID(), scope:"CURRENT_SEARCH", expected_versions:versions,
+      operations:[{op:"SET", field:"budget.max", value:3780000},
+        {op:"SET", field:"budget.cost_scope", value:basis}],
+    }});
+    expect(receipt.ok()).toBeTruthy();
+    await page.reload();
+    await page.getByRole("button", {name:"Đối chiếu tin thuê", exact:true}).click();
+    const input = page.getByLabel("Trần tiền thuê cả phòng");
+    await expect(input).toHaveValue(basis === "TOTAL_COST" ? "" : "3780000");
+    if (basis === "TOTAL_COST") {
+      await input.fill("3120000");
+      await expect(page.locator(".budget-context")).toContainText("3.780.000");
+    }
+    await page.getByRole("button",{name:"Mở cuộc trò chuyện hiện tại"}).click();
+  }
+});
+
+
+test("resetting a bundled ceiling also restores its basis after a numeric edit", async ({page}) => {
+  await login(page);
+  const {search_id} = await create(page);
+  const path = "/api/v1/preferences?search_id=" + search_id;
+  const read = async () => (await page.request.get(path)).json();
+  const initial = await read();
+  const seed = await page.request.patch(path, {data:{
+    operation_id:crypto.randomUUID(),scope:"CURRENT_SEARCH",expected_versions:initial.versions,
+    operations:[{op:"SET",field:"budget.max",value:4280000,strength:"HARD"},
+      {op:"SET",field:"budget.cost_scope",value:"RENT_ONLY"}],
+  }});
+  expect(seed.ok()).toBeTruthy();
+  await page.reload();
+  const row = page.getByRole("button", {name:/Ngân sách tối đa.*Sửa/});
+  await row.click();
+  const form = page.getByRole("dialog", {name:"Sửa hồ sơ"});
+  await form.getByLabel("Giá trị", {exact:true}).fill("4370000");
+  await form.getByRole("button", {name:"Lưu thay đổi"}).click();
+  await expect(form).toBeHidden();
+  const edited = await read();
+  expect(edited.profile.items["budget.cost_scope"].value).toBe("RENT_ONLY");
+  expect(edited.profile.items["budget.max"].value).toBe(4370000);
+  await row.click();
+  await form.getByLabel("Thao tác").selectOption("RESET_TO_DEFAULT");
+  await expect(form.getByText(/Phạm vi chi phí đã lưu cùng mức này/)).toBeVisible();
+  await form.getByRole("button", {name:"Lưu thay đổi"}).click();
+  await expect(form).toBeHidden();
+  await page.reload();
+  const reset = await read();
+  expect(reset.versions.persistent).toBe(initial.versions.persistent);
+  expect(reset.profile.items).toEqual(initial.profile.items);
+});

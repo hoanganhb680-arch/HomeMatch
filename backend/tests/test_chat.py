@@ -32,7 +32,7 @@ class Memory:
 async def runtime(tmp_path, monkeypatch):
     from datetime import UTC, datetime
 
-    async def empty_source(ceiling, area, *, document):
+    async def empty_source(ceiling, area, *, document, on_source=None, **options):
         return {
             "area": area,
             "checked_at": datetime.now(UTC),
@@ -130,7 +130,7 @@ async def test_pending_search_consumed_once_or_deferred(
     defer = second_action == "DEFER_SEARCH"
     starts = second_action == "CONTINUE_SEARCH" and not reject_write
 
-    async def discover(ceiling, area, *, document):
+    async def discover(ceiling, area, *, document, on_source=None, **options):
         calls.append((ceiling, area))
         return {
             "area": area,
@@ -174,11 +174,16 @@ async def test_pending_search_consumed_once_or_deferred(
             directive = (
                 UserDirective(kind=action, evidence_text=current.message.text) if action else None
             )
-            return Envelope(
-                reply_text="Đã hiểu.",
-                user_directive=directive,
-                claims_profile_write=action == "REQUEST_SEARCH",
-            )
+            if action == "REQUEST_SEARCH":
+                from app.elicitation import Question
+
+                return Envelope(
+                    reply_text="Bạn muốn chi tối đa bao nhiêu?",
+                    user_directive=directive,
+                    questions=[Question(kind="CLARIFY", field="budget.max")],
+                    question_fields=["budget.max"],
+                )
+            return Envelope(reply_text="Đã hiểu.", user_directive=directive)
 
     runtime.model = Model()
     first, _ = await turn(runtime, "Mình muốn xem vài căn ở Long Biên.")
@@ -217,7 +222,7 @@ async def test_chat_handoff_searches_once_and_attaches_result_to_original_messag
     calls = []
     arrived, release = asyncio.Event(), asyncio.Event()
 
-    async def read(ceiling, area, *, document):
+    async def read(ceiling, area, *, document, on_source=None, **options):
         from app.listing_evidence import hard_floor_area
 
         calls.append((ceiling, area, hard_floor_area(document)))
@@ -331,7 +336,9 @@ def test_flexible_maximum_does_not_exclude_listings_or_trigger_a_repeated_questi
         }
     }
     request = Envelope(
-        reply_text="OK", user_directive=UserDirective(kind="REQUEST_SEARCH", evidence_text="Go")
+        reply_text="OK",
+        user_directive=UserDirective(kind="HANDOFF", evidence_text="Go"),
+        handoff_requested=True,
     )
     assert search_inputs(profile) == ("Ba Đình", None)
     answer, pending, dispatch = resolve_search_turn(fresh_state(), request, profile, "origin")
@@ -706,3 +713,15 @@ async def test_handoff_budget_scope_follows_effective_state(runtime, ops, needs_
         "alice", run["id"], expected_versions=run["result"]["versions"]
     )
     assert ("budget.cost_scope" in handoff["unresolved_fields"]) is needs_scope
+
+
+def test_recap_reports_both_field_and_note_from_confirmed_changes():
+    from app.elicitation import recap
+
+    receipts = [
+        {"status": "SUCCESS", "committed_changes": [{"field": "floor_area.min"}]},
+        {"status": "SUCCESS", "committed_changes": [{"field": "unresolved_notes"}]},
+    ]
+    text = recap(receipts)
+    assert "diện tích" in text and "ghi chú" in text
+    assert "ghi chú" not in recap(receipts[:1])

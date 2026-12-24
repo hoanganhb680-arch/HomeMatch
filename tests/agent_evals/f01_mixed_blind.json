@@ -1,0 +1,20 @@
+[
+  {
+    "id": "F01-MIX-BLIND-A",
+    "text": "Nhớ giúp mình cho cả những lần thuê sau nhé, chỗ nào nhỏ hơn 32 mét vuông là mình bỏ qua. Riêng lần này mình chỉ lấy căn có đầy đủ nội thất. Mình tò mò thôi, giả sử nuôi mèo thì người thuê thường phải đặt cọc thêm à?",
+    "expected": {
+      "PERSISTENT": {"floor_area.min": {"state": "KNOWN", "value": 32, "strength": "HARD"}},
+      "CURRENT_SEARCH": {"furnishing_level": {"state": "KNOWN", "value": "FULL", "strength": "HARD"}}
+    },
+    "hypothetical_fields": ["living_rules.pets"]
+  },
+  {
+    "id": "F01-MIX-BLIND-B",
+    "text": "Đợt này mình loại hết những chỗ đi làm mất quá 22 phút. Nếu mang ô tô thì thuê chỗ đậu riêng thường tính tiền thế nào nhỉ? Chuyện xe là mình hỏi thử thôi. Còn có một điều bạn lưu làm mặc định cho mình nhé, mình nhất định không ở chung chủ.",
+    "expected": {
+      "PERSISTENT": {"living_rules.owner_shared": {"state": "KNOWN", "value": false, "strength": "HARD"}},
+      "CURRENT_SEARCH": {"commute.max": {"state": "KNOWN", "value": 22, "strength": "HARD"}}
+    },
+    "hypothetical_fields": ["amenities.parking", "commute.mode"]
+  }
+]

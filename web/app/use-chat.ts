@@ -1,3 +1,4 @@
+import {tabStorage} from "./tab-storage";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api, consumeEvents, type Receipt, type Run, type Thread } from "./contracts";
@@ -47,10 +48,10 @@ export function useChat(account: string, threadId: string, searchId: string | un
   function forgetRequest(draft: Draft) {
     const key = storagePrefix + "/" + draft.threadId;
     try {
-      const raw = sessionStorage.getItem(key);
-      if (raw && JSON.parse(raw)?.requestId === draft.requestId) sessionStorage.removeItem(key);
+      const raw = tabStorage.getItem(key);
+      if (raw && JSON.parse(raw)?.requestId === draft.requestId) tabStorage.removeItem(key);
     } catch {
-      sessionStorage.removeItem(key);
+      tabStorage.removeItem(key);
     }
   }
 
@@ -61,20 +62,20 @@ export function useChat(account: string, threadId: string, searchId: string | un
     const key = storagePrefix + "/" + threadId;
     let draft: Draft | undefined;
     try {
-      const raw = sessionStorage.getItem(key);
+      const raw = tabStorage.getItem(key);
       if (raw) draft = JSON.parse(raw);
       else {
         // Migrate a request left in the earlier account-wide slot when its conversation opens.
-        const legacy = sessionStorage.getItem(storagePrefix);
+        const legacy = tabStorage.getItem(storagePrefix);
         const saved = legacy ? JSON.parse(legacy) as Draft : null;
         if (saved?.threadId === threadId) {
           draft = saved;
-          sessionStorage.setItem(key, legacy!);
-          sessionStorage.removeItem(storagePrefix);
+          tabStorage.setItem(key, legacy!);
+          tabStorage.removeItem(storagePrefix);
         }
       }
     } catch {
-      sessionStorage.removeItem(key);
+      tabStorage.removeItem(key);
     }
     if (!draft || draft.threadId !== threadId) { update(threadId, { hydrated: true }); return; }
     const stored = draft;
@@ -123,7 +124,7 @@ export function useChat(account: string, threadId: string, searchId: string | un
     const transport = new AbortController();
     transports.current.set(target, transport);
     update(target, { hydrated: true, turn: draft, run: null, retry: null, text: "", notice: "" });
-    sessionStorage.setItem(storagePrefix + "/" + target, JSON.stringify(draft));
+    tabStorage.setItem(storagePrefix + "/" + target, JSON.stringify(draft));
     let terminal = false;
     let saved = false;
     let acceptedId: string | undefined;
@@ -147,6 +148,7 @@ export function useChat(account: string, threadId: string, searchId: string | un
         if (!acceptedId) {
           acceptedId = event.run_id;
           update(target, { run: { draft, id: acceptedId } });
+          void client.invalidateQueries({ queryKey: ["conversations", account] });
         }
         if (event.type === "profile.updated" && event.receipt?.status === "SUCCESS") {
           applyReceipt(event.receipt);

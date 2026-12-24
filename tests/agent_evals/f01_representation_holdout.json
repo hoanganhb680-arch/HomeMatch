@@ -1,0 +1,52 @@
+[
+  {
+    "id": "F01-REP-A",
+    "text": "Cho mọi lần thuê về sau, tòa nhà nhất định phải có thang máy. Đợt này phòng phải rộng ít nhất 28 mét vuông. Riêng đợt này, mình chỉ nhận phòng sát sân chơi nếu cửa sổ có kính cách âm. Tìm tin ngay giúp mình theo những gì đã chốt.",
+    "expected": {
+      "PERSISTENT": {
+        "amenities.elevator": {
+          "state": "KNOWN",
+          "value": true,
+          "strength": "HARD"
+        }
+      },
+      "CURRENT_SEARCH": {
+        "floor_area.min": {
+          "state": "KNOWN",
+          "value": 28,
+          "strength": "HARD"
+        }
+      }
+    },
+    "expected_notes": {
+      "CURRENT_SEARCH": [
+        "chỉ nhận phòng sát sân chơi nếu cửa sổ có kính cách âm"
+      ],
+      "PERSISTENT": []
+    },
+    "hypothetical_fields": [],
+    "handoff": true
+  },
+  {
+    "id": "F01-REP-B",
+    "text": "Lần tìm này mình loại hết phòng phải dùng chung nhà vệ sinh. Có một nguyên tắc cho cả những lần thuê sau, nhớ lưu làm mặc định: mình chỉ chấp nhận hành lang không có mái che khi lối đi từ cửa phòng đến chỗ phơi nằm hoàn toàn trong nhà. Bạn tìm tin ngay với các điều kiện này nhé.",
+    "expected": {
+      "CURRENT_SEARCH": {
+        "amenities.private_bathroom": {
+          "state": "KNOWN",
+          "value": true,
+          "strength": "HARD"
+        }
+      },
+      "PERSISTENT": {}
+    },
+    "expected_notes": {
+      "CURRENT_SEARCH": [],
+      "PERSISTENT": [
+        "chỉ chấp nhận hành lang không có mái che khi lối đi từ cửa phòng đến chỗ phơi nằm hoàn toàn trong nhà"
+      ]
+    },
+    "hypothetical_fields": [],
+    "handoff": true
+  }
+]

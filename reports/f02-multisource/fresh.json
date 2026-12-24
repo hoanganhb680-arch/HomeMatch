@@ -1,0 +1,2090 @@
+{
+  "at": "2026-12-24T09:45:17.881443+00:00",
+  "limits": [
+    5,
+    6
+  ],
+  "cases": [
+    [
+      {
+        "engine": "baseline",
+        "case": [
+          "Ba Đình, Hà Nội",
+          6100000,
+          27
+        ],
+        "reads": {
+          "attempted": 11,
+          "completed": 11,
+          "discovery": 5,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "Trọ Hà Nội",
+            "status": "OK",
+            "read": 96
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "directory",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/phong-tro-2-2-trieu-hem-12-73-1-dao-tan-dieu-hoa-khong-chung-chu.1ffcf92cef35",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2200000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/phong-tang-1-tai-ngach-3-ngo-95-kim-ma-gia-2-5-trieu.6fefdfae35eb",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2500000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/phong-tai-266-doi-can-gia-3-6-trieu-du-do-co-ban-may-giat-say-chung.531a6ab5b1a9",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 3600000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/pass-lai-phong-4-2-trieu-tai-phan-ke-binh-cua-so-thoang-nhieu-noi-that.f839737f614e",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 4200000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/studio-full-noi-that-co-thang-may-tai-lang-ha-ba-dinh-gia-4-4-trieu.817f59cdfc7f",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 4400000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      },
+      {
+        "engine": "adaptive",
+        "case": [
+          "Ba Đình, Hà Nội",
+          6100000,
+          27
+        ],
+        "reads": {
+          "attempted": 11,
+          "completed": 11,
+          "discovery": 5,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 0
+          },
+          {
+            "name": "Trọ Hà Nội",
+            "status": "OK",
+            "read": 72
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 1,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "directory",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/studio-30m2-nha-moi-tai-ba-dinh-ban-cong-thoang-full-noi-that-gia-5-6-trieu.c405983f47ec",
+            "verdict": "MATCHES_LISTING",
+            "origin": "Facebook",
+            "area": 30.0,
+            "price": 5600000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "PASS"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/cho-thue-phong-30m2-tai-266-doi-can-mot-ngu-mot-bep-gia-4-2-trieu.dc0f76ca32bf",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": 30.0,
+            "price": 4200000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "PASS"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/phong-tro-2-2-trieu-hem-12-73-1-dao-tan-dieu-hoa-khong-chung-chu.1ffcf92cef35",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2200000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/phong-tang-1-tai-ngach-3-ngo-95-kim-ma-gia-2-5-trieu.6fefdfae35eb",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2500000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/phong-tai-266-doi-can-gia-3-6-trieu-du-do-co-ban-may-giat-say-chung.531a6ab5b1a9",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 3600000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      },
+      {
+        "engine": "federated",
+        "case": [
+          "Ba Đình, Hà Nội",
+          6100000,
+          27
+        ],
+        "reads": {
+          "attempted": 11,
+          "completed": 11,
+          "discovery": 5,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "Hausto",
+            "status": "OK",
+            "read": 0
+          },
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 20
+          },
+          {
+            "name": "Trọ Hà Nội",
+            "status": "OK",
+            "read": 24
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 1,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "directory",
+            "OK",
+            1
+          ],
+          [
+            "hausto",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/studio-30m2-nha-moi-tai-ba-dinh-ban-cong-thoang-full-noi-that-gia-5-6-trieu.c405983f47ec",
+            "verdict": "MATCHES_LISTING",
+            "origin": "Facebook",
+            "area": 30.0,
+            "price": 5600000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "PASS"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/cho-thue-phong-30m2-tai-266-doi-can-mot-ngu-mot-bep-gia-4-2-trieu.dc0f76ca32bf",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": 30.0,
+            "price": 4200000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "PASS"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/phong-tro-2-2-trieu-hem-12-73-1-dao-tan-dieu-hoa-khong-chung-chu.1ffcf92cef35",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2200000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/phong-tang-1-tai-ngach-3-ngo-95-kim-ma-gia-2-5-trieu.6fefdfae35eb",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2500000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/ba-dinh/phong-tai-266-doi-can-gia-3-6-trieu-du-do-co-ban-may-giat-say-chung.531a6ab5b1a9",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 3600000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "engine": "baseline",
+        "case": [
+          "Quận 2, Hồ Chí Minh",
+          29500000,
+          64
+        ],
+        "reads": {
+          "attempted": 7,
+          "completed": 7,
+          "discovery": 1,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 20
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww4h1mc000e5kq4b9hb5pjj",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 12500000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww1vubo0000ypq4fhy9qelf",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 23000000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmwrqs8gx001p08q4oyw53kwi",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 16760000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmwlphyth000mlnq4m9jqi5k3",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 17990000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmwlphnj7000klnq40lzkdb0w",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 19280000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      },
+      {
+        "engine": "adaptive",
+        "case": [
+          "Quận 2, Hồ Chí Minh",
+          29500000,
+          64
+        ],
+        "reads": {
+          "attempted": 7,
+          "completed": 7,
+          "discovery": 1,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 20
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww1vubo0000ypq4fhy9qelf",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 23000000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmwlphsbq000llnq48qleoj27",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 17220000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmwlpih4d000plnq49szzmycj",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 17220000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmwlphyth000mlnq4m9jqi5k3",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 17990000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmwlphnj7000klnq40lzkdb0w",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 19280000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      },
+      {
+        "engine": "federated",
+        "case": [
+          "Quận 2, Hồ Chí Minh",
+          29500000,
+          64
+        ],
+        "reads": {
+          "attempted": 9,
+          "completed": 9,
+          "discovery": 3,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "Hausto",
+            "status": "OK",
+            "read": 20
+          },
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 40
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "hausto",
+            "OK",
+            1
+          ],
+          [
+            "hausto_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "Hausto",
+            "url": "https://www.hausto.com/property/970fd169-4ae9-402e-906b-64bbdfd0ce02",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": 77.0,
+            "price": 28000000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "PASS"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww1vubo0000ypq4fhy9qelf",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 23000000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmwlpih4d000plnq49szzmycj",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 17220000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmwlphyth000mlnq4m9jqi5k3",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 17990000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmwlphnj7000klnq40lzkdb0w",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 19280000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "engine": "baseline",
+        "case": [
+          "Hải Châu, Đà Nẵng",
+          9300000,
+          35
+        ],
+        "reads": {
+          "attempted": 8,
+          "completed": 8,
+          "discovery": 2,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "HelpRent Da Nang",
+            "status": "OK",
+            "read": 10
+          },
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 0
+          }
+        ],
+        "stop": "NO_MORE_ACTIONS",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "helprent",
+            "OK",
+            7
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "HelpRent Da Nang",
+            "url": "https://helprentdanang.com/danang/rentals/apartment/room-hai-chau-bd35ed76/",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 6500000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      },
+      {
+        "engine": "adaptive",
+        "case": [
+          "Hải Châu, Đà Nẵng",
+          9300000,
+          35
+        ],
+        "reads": {
+          "attempted": 8,
+          "completed": 8,
+          "discovery": 2,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "HelpRent Da Nang",
+            "status": "OK",
+            "read": 10
+          },
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 0
+          }
+        ],
+        "stop": "NO_MORE_ACTIONS",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "helprent",
+            "OK",
+            7
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "HelpRent Da Nang",
+            "url": "https://helprentdanang.com/danang/rentals/apartment/room-hai-chau-bd35ed76/",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 6500000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      },
+      {
+        "engine": "federated",
+        "case": [
+          "Hải Châu, Đà Nẵng",
+          9300000,
+          35
+        ],
+        "reads": {
+          "attempted": 8,
+          "completed": 8,
+          "discovery": 2,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "Hausto",
+            "status": "OK",
+            "read": 0
+          },
+          {
+            "name": "HelpRent Da Nang",
+            "status": "OK",
+            "read": 10
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "hausto",
+            "OK",
+            1
+          ],
+          [
+            "helprent",
+            "OK",
+            7
+          ]
+        ],
+        "top": [
+          {
+            "source": "HelpRent Da Nang",
+            "url": "https://helprentdanang.com/danang/rentals/apartment/room-hai-chau-bd35ed76/",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 6500000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "engine": "baseline",
+        "case": [
+          "Hoàng Mai, Hà Nội",
+          4500000,
+          20
+        ],
+        "reads": {
+          "attempted": 10,
+          "completed": 10,
+          "discovery": 4,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "Trọ Hà Nội",
+            "status": "OK",
+            "read": 26
+          },
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 0
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "directory",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-tro-259-dinh-cong-co-ban-cong-cua-so-gia-2-9-trieu-thang.c1c208697bbd",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2900000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-rong-co-ban-cong-tai-ngo-2-hoang-liet-gia-3-trieu.443d64d84769",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 3000000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-gia-2-4-trieu-tai-ngo-169-hoang-mai-co-dieu-hoa-nong-lanh.119f0854b111",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2400000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-day-du-noi-that-2-8-trieu-tai-hung-phuc-yen-so-khong-chung-chu.07f0784df600",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2800000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/pass-phong-3-8-trieu-tai-79-thanh-lan-vinh-hung-tang-tien-nha-thang-dau.fe6c3e857281",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 3800000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      },
+      {
+        "engine": "adaptive",
+        "case": [
+          "Hoàng Mai, Hà Nội",
+          4500000,
+          20
+        ],
+        "reads": {
+          "attempted": 10,
+          "completed": 10,
+          "discovery": 4,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 0
+          },
+          {
+            "name": "Trọ Hà Nội",
+            "status": "OK",
+            "read": 26
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "directory",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-25m2-tang-6-tai-51-tuong-mai-hoang-mai-gia-4-5-trieu.630cfbb4b58e",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": 25.0,
+            "price": 4500000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "PASS"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-tro-259-dinh-cong-co-ban-cong-cua-so-gia-2-9-trieu-thang.c1c208697bbd",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2900000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-rong-co-ban-cong-tai-ngo-2-hoang-liet-gia-3-trieu.443d64d84769",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 3000000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-gia-2-4-trieu-tai-ngo-169-hoang-mai-co-dieu-hoa-nong-lanh.119f0854b111",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2400000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-day-du-noi-that-2-8-trieu-tai-hung-phuc-yen-so-khong-chung-chu.07f0784df600",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2800000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      },
+      {
+        "engine": "federated",
+        "case": [
+          "Hoàng Mai, Hà Nội",
+          4500000,
+          20
+        ],
+        "reads": {
+          "attempted": 11,
+          "completed": 11,
+          "discovery": 5,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "Hausto",
+            "status": "OK",
+            "read": 0
+          },
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 1
+          },
+          {
+            "name": "Trọ Hà Nội",
+            "status": "OK",
+            "read": 24
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "directory",
+            "OK",
+            1
+          ],
+          [
+            "hausto",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "page",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ],
+          [
+            "portal_detail",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-25m2-tang-6-tai-51-tuong-mai-hoang-mai-gia-4-5-trieu.630cfbb4b58e",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": 25.0,
+            "price": 4500000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "PASS"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-tro-259-dinh-cong-co-ban-cong-cua-so-gia-2-9-trieu-thang.c1c208697bbd",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2900000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-rong-co-ban-cong-tai-ngo-2-hoang-liet-gia-3-trieu.443d64d84769",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 3000000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "PASS",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-gia-2-4-trieu-tai-ngo-169-hoang-mai-co-dieu-hoa-nong-lanh.119f0854b111",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2400000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "Trọ Hà Nội",
+            "url": "https://trohanoi.com/ha-noi/hoang-mai/phong-day-du-noi-that-2-8-trieu-tai-hung-phuc-yen-so-khong-chung-chu.07f0784df600",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": "Facebook",
+            "area": null,
+            "price": 2800000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "engine": "baseline",
+        "case": [
+          "Bình Thạnh, Hồ Chí Minh",
+          10500000,
+          32
+        ],
+        "reads": {
+          "attempted": 7,
+          "completed": 7,
+          "discovery": 1,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 20
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmxpbal0h000kzwq4fnohvn6c",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 5300000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww4rgg4001y5kq4io6zzsj3",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 8800000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww4ukh5002b5kq4kms8mzin",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 9800000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww4k78g000w5kq41e0ewzcf",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 10000000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      },
+      {
+        "engine": "adaptive",
+        "case": [
+          "Bình Thạnh, Hồ Chí Minh",
+          10500000,
+          32
+        ],
+        "reads": {
+          "attempted": 7,
+          "completed": 7,
+          "discovery": 1,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 20
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmxpbal0h000kzwq4fnohvn6c",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 5300000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww4rgg4001y5kq4io6zzsj3",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 8800000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww4ukh5002b5kq4kms8mzin",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 9800000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww4k78g000w5kq41e0ewzcf",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 10000000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      },
+      {
+        "engine": "federated",
+        "case": [
+          "Bình Thạnh, Hồ Chí Minh",
+          10500000,
+          32
+        ],
+        "reads": {
+          "attempted": 9,
+          "completed": 9,
+          "discovery": 3,
+          "detail": 6
+        },
+        "sources": [
+          {
+            "name": "Hausto",
+            "status": "OK",
+            "read": 20
+          },
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 40
+          }
+        ],
+        "stop": "BUDGET_EXHAUSTED",
+        "summary": {
+          "assessed": 6,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "hausto",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "eno",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ],
+          [
+            "eno_detail",
+            "OK",
+            1
+          ]
+        ],
+        "top": [
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmxpbal0h000kzwq4fnohvn6c",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 5300000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww4rgg4001y5kq4io6zzsj3",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 8800000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww4ukh5002b5kq4kms8mzin",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 9800000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          },
+          {
+            "source": "eno.vn",
+            "url": "https://eno.vn/listings/cmww4k78g000w5kq41e0ewzcf",
+            "verdict": "NEEDS_VERIFICATION",
+            "origin": null,
+            "area": null,
+            "price": 10000000,
+            "physical": false,
+            "findings": {
+              "location.area": "PASS",
+              "budget.max": "UNKNOWN",
+              "floor_area.min": "UNKNOWN"
+            }
+          }
+        ]
+      }
+    ],
+    [
+      {
+        "engine": "baseline",
+        "case": [
+          "Khánh Hòa",
+          7400000,
+          30
+        ],
+        "reads": {
+          "attempted": 1,
+          "completed": 1,
+          "discovery": 1,
+          "detail": 0
+        },
+        "sources": [
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 0
+          }
+        ],
+        "stop": "NO_MORE_ACTIONS",
+        "summary": {
+          "assessed": 0,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "eno",
+            "OK",
+            1
+          ]
+        ],
+        "top": []
+      },
+      {
+        "engine": "adaptive",
+        "case": [
+          "Khánh Hòa",
+          7400000,
+          30
+        ],
+        "reads": {
+          "attempted": 1,
+          "completed": 1,
+          "discovery": 1,
+          "detail": 0
+        },
+        "sources": [
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 0
+          }
+        ],
+        "stop": "NO_MORE_ACTIONS",
+        "summary": {
+          "assessed": 0,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "eno",
+            "OK",
+            1
+          ]
+        ],
+        "top": []
+      },
+      {
+        "engine": "federated",
+        "case": [
+          "Khánh Hòa",
+          7400000,
+          30
+        ],
+        "reads": {
+          "attempted": 1,
+          "completed": 1,
+          "discovery": 1,
+          "detail": 0
+        },
+        "sources": [
+          {
+            "name": "eno.vn",
+            "status": "OK",
+            "read": 0
+          }
+        ],
+        "stop": "NO_MORE_ACTIONS",
+        "summary": {
+          "assessed": 0,
+          "matched": 0,
+          "published_vacant": 0,
+          "identified_units": 0
+        },
+        "steps": [
+          [
+            "eno",
+            "OK",
+            1
+          ]
+        ],
+        "top": []
+      }
+    ]
+  ],
+  "http_requests": 57
+}

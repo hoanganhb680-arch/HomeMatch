@@ -1,0 +1,305 @@
+{
+  "gold_sha256": "f121a385c4cffae3e51460126738503afe181ca3896548f0aea01e7d743d158d",
+  "model": "gemini-3.1-flash-lite",
+  "cases": [
+    {
+      "id": "F01-REP-C",
+      "status": "COMPLETED",
+      "run_id": "28b17a7e-4406-497c-8af5-2af3834aa8b4",
+      "issues": [],
+      "diagnostic_code": null,
+      "reply_text": "Đã lưu thang máy, ghi chú về điều kiện thuê. Mình bắt đầu tìm phòng ở Hà Nội.",
+      "receipts": {
+        "CURRENT_SEARCH": {
+          "unresolved_notes": [
+            {
+              "text": "mình chỉ chấp nhận phòng có ban công nếu cửa ra ban công lắp được chốt an toàn cho trẻ.",
+              "scope": "CURRENT_SEARCH",
+              "state": "UNRESOLVED",
+              "source": "USER_MESSAGE",
+              "updated_at": "2026-12-09T12:26:26.99546+07:00",
+              "evidence_ref": "21121e1a-fe77-4796-8baa-04217ebcf8ea"
+            }
+          ]
+        },
+        "PERSISTENT": {
+          "amenities.elevator": {
+            "state": "KNOWN",
+            "value": true,
+            "strength": "HARD"
+          }
+        }
+      },
+      "profiles": {
+        "CURRENT_SEARCH": {},
+        "PERSISTENT": {
+          "amenities.elevator": {
+            "state": "KNOWN",
+            "value": true,
+            "strength": "HARD"
+          }
+        }
+      },
+      "profile_notes": {
+        "CURRENT_SEARCH": [
+          {
+            "text": "mình chỉ chấp nhận phòng có ban công nếu cửa ra ban công lắp được chốt an toàn cho trẻ.",
+            "scope": "CURRENT_SEARCH",
+            "state": "UNRESOLVED",
+            "source": "USER_MESSAGE",
+            "updated_at": "2026-12-09T12:26:26.99546+07:00",
+            "evidence_ref": "21121e1a-fe77-4796-8baa-04217ebcf8ea"
+          }
+        ],
+        "PERSISTENT": []
+      },
+      "receipt_count": 2,
+      "revision_count": 2,
+      "profile_versions": {
+        "persistent": 1,
+        "current_search": 1
+      },
+      "counters": {
+        "model_decisions": 1,
+        "model_http_trace": [
+          {
+            "status": 200,
+            "duration_ms": 3234
+          }
+        ],
+        "logical_tool_calls": 2,
+        "update_preferences": 2,
+        "fallback": false,
+        "envelope_errors": 0
+      },
+      "p02": {
+        "job_id": "28b17a7e-4406-497c-8af5-2af3834aa8b4",
+        "snapshot_id": "343582a1-221d-4301-ac32-ca8abce73162",
+        "versions": {
+          "persistent": 1,
+          "current_search": 1
+        },
+        "document": {
+          "items": {
+            "amenities.elevator": {
+              "unit": null,
+              "basis": "EXPLICIT",
+              "scope": "PERSISTENT",
+              "state": "KNOWN",
+              "value": true,
+              "source": "USER_MESSAGE",
+              "strength": "HARD",
+              "updated_at": "2026-12-09T12:26:27.119362+07:00",
+              "evidence_ref": "21121e1a-fe77-4796-8baa-04217ebcf8ea"
+            }
+          },
+          "schema_version": 1,
+          "unresolved_notes": [
+            {
+              "text": "mình chỉ chấp nhận phòng có ban công nếu cửa ra ban công lắp được chốt an toàn cho trẻ.",
+              "scope": "CURRENT_SEARCH",
+              "state": "UNRESOLVED",
+              "source": "USER_MESSAGE",
+              "updated_at": "2026-12-09T12:26:26.99546+07:00",
+              "evidence_ref": "21121e1a-fe77-4796-8baa-04217ebcf8ea"
+            }
+          ]
+        }
+      },
+      "thread_id": "809fe1be-b203-48ae-97c0-5406066c08fa",
+      "started_at": "2026-12-09T12:26:23.603+07:00",
+      "finished_at": "2026-12-09T12:26:27.231+07:00"
+    },
+    {
+      "id": "F01-REP-D",
+      "status": "COMPLETED",
+      "run_id": "450960d9-ee92-49a9-80a1-bb7019b93366",
+      "issues": [],
+      "diagnostic_code": null,
+      "reply_text": "Đã lưu máy giặt, ghi chú về điều kiện thuê. Mình bắt đầu tìm phòng ở Hà Nội.",
+      "receipts": {
+        "CURRENT_SEARCH": {
+          "amenities.washing_machine": {
+            "state": "KNOWN",
+            "value": true,
+            "strength": "HARD"
+          }
+        },
+        "PERSISTENT": {
+          "unresolved_notes": [
+            {
+              "text": "mình chỉ nhận chìa khóa ngoài giờ hành chính nếu có biên bản bàn giao ký từ trước",
+              "scope": "PERSISTENT",
+              "state": "UNRESOLVED",
+              "source": "USER_MESSAGE",
+              "updated_at": "2026-12-09T12:26:30.368409+07:00",
+              "evidence_ref": "932defda-1aae-4bc1-9f51-da3ff2fde624"
+            }
+          ]
+        }
+      },
+      "profiles": {
+        "CURRENT_SEARCH": {
+          "amenities.washing_machine": {
+            "state": "KNOWN",
+            "value": true,
+            "strength": "HARD"
+          }
+        },
+        "PERSISTENT": {}
+      },
+      "profile_notes": {
+        "CURRENT_SEARCH": [],
+        "PERSISTENT": [
+          {
+            "text": "mình chỉ nhận chìa khóa ngoài giờ hành chính nếu có biên bản bàn giao ký từ trước",
+            "scope": "PERSISTENT",
+            "state": "UNRESOLVED",
+            "source": "USER_MESSAGE",
+            "updated_at": "2026-12-09T12:26:30.368409+07:00",
+            "evidence_ref": "932defda-1aae-4bc1-9f51-da3ff2fde624"
+          }
+        ]
+      },
+      "receipt_count": 2,
+      "revision_count": 2,
+      "profile_versions": {
+        "persistent": 1,
+        "current_search": 1
+      },
+      "counters": {
+        "model_decisions": 1,
+        "model_http_trace": [
+          {
+            "status": 200,
+            "duration_ms": 2969
+          }
+        ],
+        "logical_tool_calls": 2,
+        "update_preferences": 2,
+        "fallback": false,
+        "envelope_errors": 0
+      },
+      "p02": {
+        "job_id": "450960d9-ee92-49a9-80a1-bb7019b93366",
+        "snapshot_id": "9b6211e6-79d6-4cc2-86de-f0df9901243b",
+        "versions": {
+          "persistent": 1,
+          "current_search": 1
+        },
+        "document": {
+          "items": {
+            "amenities.washing_machine": {
+              "unit": null,
+              "basis": "EXPLICIT",
+              "scope": "CURRENT_SEARCH",
+              "state": "KNOWN",
+              "value": true,
+              "source": "USER_MESSAGE",
+              "strength": "HARD",
+              "updated_at": "2026-12-09T12:26:30.305572+07:00",
+              "evidence_ref": "932defda-1aae-4bc1-9f51-da3ff2fde624"
+            }
+          },
+          "schema_version": 1,
+          "unresolved_notes": [
+            {
+              "text": "mình chỉ nhận chìa khóa ngoài giờ hành chính nếu có biên bản bàn giao ký từ trước",
+              "scope": "PERSISTENT",
+              "state": "UNRESOLVED",
+              "source": "USER_MESSAGE",
+              "updated_at": "2026-12-09T12:26:30.368409+07:00",
+              "evidence_ref": "932defda-1aae-4bc1-9f51-da3ff2fde624"
+            }
+          ]
+        }
+      },
+      "thread_id": "f1828ef4-972f-4fa8-abdd-d71737f5a27c",
+      "started_at": "2026-12-09T12:26:27.246+07:00",
+      "finished_at": "2026-12-09T12:26:30.468+07:00"
+    }
+  ],
+  "requests": [
+    {
+      "case": "F01-REP-C",
+      "sent_at": "2026-12-09T12:26:23.705+07:00",
+      "http_status": 200,
+      "calls": [
+        {
+          "name": "GeminiReply",
+          "args": {
+            "reply_text": "Tôi đã cập nhật yêu cầu tòa nhà phải có thang máy cho các đợt tìm thuê của bạn. Đồng thời, tôi đã ghi chú lại điều kiện về chốt an toàn cửa ban công cho lượt tìm nhà hiện tại này. Tôi sẽ bắt đầu tìm kiếm các căn phù hợp ngay cho bạn.",
+            "search_timing": "USE_AVAILABLE_CRITERIA",
+            "search_decision": "REQUEST_LISTINGS",
+            "claims_profile_write": true,
+            "information_answer": null,
+            "preference_patch": {
+              "criteria": [
+                {
+                  "strength": "HARD",
+                  "scope": "PERSISTENT",
+                  "field": "amenities.elevator",
+                  "evidence_text": "Lưu cho cả các lần thuê sau nhé: tòa không có thang máy thì mình loại.",
+                  "value": true,
+                  "op": "SET",
+                  "basis": "STATED",
+                  "scope_evidence": "Lưu cho cả các lần thuê sau nhé"
+                },
+                {
+                  "strength": "HARD",
+                  "field": "OUTSIDE_CATALOG",
+                  "evidence_text": "mình chỉ chấp nhận phòng có ban công nếu cửa ra ban công lắp được chốt an toàn cho trẻ.",
+                  "scope": "CURRENT_SEARCH",
+                  "op": "SET",
+                  "basis": "STATED"
+                }
+              ]
+            },
+            "listing_request_quote": "Tìm tin ngay giúp mình theo các yêu cầu đó."
+          }
+        }
+      ],
+      "headers_or_error_at": "2026-12-09T12:26:26.92+07:00"
+    },
+    {
+      "case": "F01-REP-D",
+      "sent_at": "2026-12-09T12:26:27.293+07:00",
+      "http_status": 200,
+      "calls": [
+        {
+          "name": "GeminiReply",
+          "args": {
+            "listing_request_quote": "Tìm phòng ngay giúp mình nhé.",
+            "search_decision": "REQUEST_LISTINGS",
+            "reply_text": "Tôi đã ghi nhận yêu cầu chỉ nhận phòng có máy giặt cho lần tìm này và lưu lưu ý về quy trình bàn giao chìa khóa cho các lần thuê sau vào hồ sơ của bạn. Tôi bắt đầu tìm kiếm ngay bây giờ.",
+            "search_timing": "USE_AVAILABLE_CRITERIA",
+            "information_answer": null,
+            "preference_patch": {
+              "criteria": [
+                {
+                  "op": "SET",
+                  "evidence_text": "Riêng lần này mình không nhận chỗ nào thiếu máy giặt.",
+                  "strength": "HARD",
+                  "field": "amenities.washing_machine",
+                  "value": true,
+                  "scope": "CURRENT_SEARCH",
+                  "basis": "STATED"
+                },
+                {
+                  "scope": "PERSISTENT",
+                  "basis": "STATED",
+                  "evidence_text": "mình chỉ nhận chìa khóa ngoài giờ hành chính nếu có biên bản bàn giao ký từ trước",
+                  "op": "SET",
+                  "field": "OUTSIDE_CATALOG",
+                  "scope_evidence": "Nhớ làm mặc định cho các lần thuê sau điều này: mình chỉ nhận chìa khóa ngoài giờ hành chính nếu có biên bản bàn giao ký từ trước."
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "headers_or_error_at": "2026-12-09T12:26:30.255+07:00"
+    }
+  ],
+  "blocked_by_cap": 0
+}

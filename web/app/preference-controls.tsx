@@ -12,6 +12,47 @@ export function editGroups(fields: Field[]) {
   return groups.filter(group => group.fields.length > 0);
 }
 
+function RankedList({order, label, onChange}: {
+  order: string[]; label: (key: string) => string; onChange: (order: string[]) => void;
+}) {
+  function move(index: number, next: number) {
+    const updated = [...order];
+    [updated[index], updated[next]] = [updated[next], updated[index]];
+    onChange(updated);
+  }
+  return <>
+      {!!order.length && <ol>
+        {order.map((key, index) => <li key={key}>
+          <span>{label(key)}</span>
+          <div className="preference-order-actions">
+            <button className="icon-button" type="button" disabled={index === 0}
+              aria-label={`Đưa ${label(key)} lên`} onClick={() => move(index, index - 1)}>↑</button>
+            <button className="icon-button" type="button" disabled={index === order.length - 1}
+              aria-label={`Đưa ${label(key)} xuống`} onClick={() => move(index, index + 1)}>↓</button>
+            <button className="icon-button" type="button" aria-label={`Bỏ ${label(key)} khỏi thứ tự`}
+              onClick={() => onChange(order.filter(value => value !== key))}>×</button>
+          </div>
+        </li>)}
+      </ol>}
+  </>;
+}
+
+function OrderedOptions({draft, change}: Pick<ValueProps, "draft" | "change">) {
+  const remaining = draft.choices.filter(key => !draft.optionOrder.includes(key));
+  const label = (key: string) => optionLabels[key] ?? key;
+  return <div className="preference-priorities"><fieldset>
+    <legend>Thứ tự ưu tiên giữa các lựa chọn</legend>
+    <small>Những lựa chọn chưa xếp thứ tự được ưu tiên ngang nhau sau danh sách này.</small>
+    <RankedList order={draft.optionOrder} label={label} onChange={optionOrder => change({optionOrder})} />
+    {!!remaining.length && <select aria-label="Thêm lựa chọn ưu tiên" value="" onChange={event => {
+      if (event.target.value) change({optionOrder: [...draft.optionOrder, event.target.value]});
+    }}>
+      <option value="">Thêm lựa chọn ưu tiên</option>
+      {remaining.map(key => <option key={key} value={key}>{label(key)}</option>)}
+    </select>}
+  </fieldset></div>;
+}
+
 function PriorityChoices({ draft, fields, change }: ValueProps) {
   const groups = Object.entries(groupLabels)
     .filter(([key]) => key !== "priorities" && fields.some(field => field.group === key)
@@ -29,28 +70,10 @@ function PriorityChoices({ draft, fields, change }: ValueProps) {
         .map(field => <option key={field.key} value={field.key}>{field.label}</option>)}</optgroup>
     </select>;
 
-  function move(index: number, next: number) {
-    const order = [...draft.choices];
-    [order[index], order[next]] = [order[next], order[index]];
-    change({ choices: order });
-  }
-
   return <div className="preference-priorities">
     <fieldset>
       <legend>Thứ tự ưu tiên</legend>
-      {!!draft.choices.length && <ol>
-        {draft.choices.map((key, index) => <li key={key}>
-          <span>{priorityLabel(key, fields)}</span>
-          <div className="preference-order-actions">
-            <button className="icon-button" type="button" disabled={index === 0}
-              aria-label={`Đưa ${priorityLabel(key, fields)} lên`} onClick={() => move(index, index - 1)}>↑</button>
-            <button className="icon-button" type="button" disabled={index === draft.choices.length - 1}
-              aria-label={`Đưa ${priorityLabel(key, fields)} xuống`} onClick={() => move(index, index + 1)}>↓</button>
-            <button className="icon-button" type="button" aria-label={`Bỏ ${priorityLabel(key, fields)} khỏi thứ tự`}
-              onClick={() => change({ choices: draft.choices.filter(value => value !== key) })}>×</button>
-          </div>
-        </li>)}
-      </ol>}
+      <RankedList order={draft.choices} label={key => priorityLabel(key, fields)} onChange={choices => change({choices})} />
       {draft.choices.length < 26 && addControl("Thêm vào thứ tự", draft.choices,
         key => change({ choices: [...draft.choices, key] }))}
     </fieldset>
@@ -95,11 +118,13 @@ export function ValueControls({ field, draft, fields, change }: ValueProps & { f
     {multi && <fieldset className="preference-options">
       <legend>Giá trị</legend>
       {Array.from(new Set([...(field.options ?? []), ...draft.choices])).map(value => <label key={value}>
-        <input type="checkbox" checked={draft.choices.includes(value)} onChange={event => change({
-          choices: event.target.checked ? [...draft.choices, value] : draft.choices.filter(choice => choice !== value),
-        })} />{optionLabels[value] ?? value}
+        <input type="checkbox" checked={draft.choices.includes(value)} onChange={event => {
+          const choices = event.target.checked ? [...draft.choices, value] : draft.choices.filter(choice => choice !== value);
+          change({choices, optionOrder: choices.length < 2 ? [] : draft.optionOrder.filter(key => choices.includes(key))});
+        }} />{optionLabels[value] ?? value}
       </label>)}
     </fieldset>}
+    {field.kind === "enum_list" && draft.choices.length > 1 && <OrderedOptions draft={draft} change={change} />}
     {!boolean && !multi && field.kind !== "enum" && <div className={date || months ? "preference-form-grid" : ""}>
       <label>{date ? "Từ ngày" : months ? "Số tháng tối thiểu" : "Giá trị"}
         <span className="preference-value-input">

@@ -1,6 +1,6 @@
-# AGENTS.md — RentMatch
+# AGENTS.md — HomeMatch
 
-Hướng dẫn cho **coding agent làm việc trong repository**. Các quy tắc F01 dưới đây áp dụng cho `Preference Elicitation & Management`; không giới hạn tool của những feature khác trong RentMatch.
+Hướng dẫn cho **coding agent làm việc trong repository**. Các quy tắc F01 dưới đây áp dụng cho `Preference Elicitation & Management`; không giới hạn tool của những feature khác trong HomeMatch.
 
 Tài liệu này không phải system prompt của Preference Agent. Không đưa bộ tài liệu phát triển vào Zep hoặc context người dùng của sản phẩm.
 
@@ -39,10 +39,10 @@ Lệnh thực thi được quản lý tại **HANDOFF — Command registry**, sa
 | Agent | Một `PreferenceAgent`; vòng lặp hội thoại linh hoạt bằng `create_agent()`/LangGraph |
 | MCP | Chỉ hai business tool: `get_preferences`, `update_preferences` |
 | Business logic | REST và MCP cùng gọi `PreferenceService`; service không phụ thuộc model/LangChain/Zep |
-| Memory | Checkpointer cho thread; Zep cho bối cảnh dài hạn; PostgreSQL JSONB cho hồ sơ nghiệp vụ |
+| Memory | Checkpointer cho thread; một provider dài hạn theo consent (Graphiti local hoặc Zep Cloud); PostgreSQL JSONB cho hồ sơ nghiệp vụ |
 | Harness | Shared code, policy riêng theo agent, execution state riêng theo request |
 | Triển khai | Modular monolith, PostgreSQL outbox và một worker; tạo module khi có trách nhiệm thực tế |
-| Tích hợp | Coordinator contract/stub; F01 bàn giao snapshot/version và thông tin chưa rõ |
+| Tích hợp | P01 bàn giao P02 qua A2A. Snapshot, hai version và quyền truy cập do backend cấp. ResearchJob lưu task và worker nhận việc sau commit |
 
 Không đưa search sơ bộ, feasibility, ranking, geocoding hoặc liên hệ chủ nhà vào F01. Không thêm Supervisor LLM, classifier, memory-router, critic hoặc một framework multi-agent thứ hai cho đường phản hồi mặc định. Các mở rộng cần có yêu cầu hoặc bằng chứng và tác động cụ thể; không tự mở rộng scope để hoàn thành lát cắt hiện tại.
 

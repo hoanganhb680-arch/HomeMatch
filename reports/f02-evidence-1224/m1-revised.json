@@ -1,0 +1,446 @@
+[
+  {
+    "id": 1,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "PASS"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "DIFFERS"
+      ]
+    ],
+    "outputs": [
+      {
+        "rent": "EXACT_UNIT"
+      },
+      {
+        "whole_month": true,
+        "base_rent_vnd": 3850000,
+        "complete": false,
+        "extra_per_unit_vnd": 180000,
+        "extra_per_person_vnd": null
+      }
+    ],
+    "events": [
+      {
+        "task": "local_terms",
+        "status": "OK",
+        "tokens": 447,
+        "elapsed_ms": 3719
+      },
+      {
+        "task": "local_check",
+        "status": "OK",
+        "tokens": 386,
+        "elapsed_ms": 1906
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "PASS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "rent": "EXACT_UNIT"
+      },
+      {
+        "whole_month": true,
+        "base_rent_vnd": 4300000,
+        "complete": false,
+        "extra_per_unit_vnd": 0,
+        "extra_per_person_vnd": 0
+      }
+    ],
+    "events": [
+      {
+        "task": "local_terms",
+        "status": "OK",
+        "tokens": 372,
+        "elapsed_ms": 1656
+      },
+      {
+        "task": "local_check",
+        "status": "OK",
+        "tokens": 376,
+        "elapsed_ms": 1828
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [],
+    "events": []
+  },
+  {
+    "id": 4,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "PASS"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "rent": "EXACT_UNIT"
+      },
+      {
+        "whole_month": true,
+        "base_rent_vnd": 3700000,
+        "complete": false,
+        "extra_per_unit_vnd": null,
+        "extra_per_person_vnd": null
+      }
+    ],
+    "events": [
+      {
+        "task": "local_terms",
+        "status": "OK",
+        "tokens": 355,
+        "elapsed_ms": 1641
+      },
+      {
+        "task": "local_check",
+        "status": "OK",
+        "tokens": 352,
+        "elapsed_ms": 1766
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "results": [
+      [
+        "RENT_ONLY",
+        "DIFFERS",
+        "DIFFERS"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "DIFFERS"
+      ]
+    ],
+    "outputs": [
+      {
+        "rent": "EXACT_UNIT"
+      },
+      {
+        "whole_month": true,
+        "base_rent_vnd": 4000000,
+        "complete": false,
+        "extra_per_unit_vnd": null,
+        "extra_per_person_vnd": null
+      }
+    ],
+    "events": [
+      {
+        "task": "local_terms",
+        "status": "OK",
+        "tokens": 335,
+        "elapsed_ms": 1406
+      },
+      {
+        "task": "local_check",
+        "status": "OK",
+        "tokens": 346,
+        "elapsed_ms": 1766
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "results": [
+      [
+        "RENT_ONLY",
+        "UNKNOWN",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "rent": "EXACT_UNIT"
+      },
+      {
+        "whole_month": false,
+        "base_rent_vnd": null,
+        "complete": false,
+        "extra_per_unit_vnd": 0,
+        "extra_per_person_vnd": 0
+      }
+    ],
+    "events": [
+      {
+        "task": "local_terms",
+        "status": "OK",
+        "tokens": 331,
+        "elapsed_ms": 1250
+      },
+      {
+        "task": "local_check",
+        "status": "OK",
+        "tokens": 337,
+        "elapsed_ms": 1640
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "results": [
+      [
+        "RENT_ONLY",
+        "UNKNOWN",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "rent": "EXACT_UNIT"
+      },
+      {
+        "whole_month": false,
+        "base_rent_vnd": null,
+        "complete": false,
+        "extra_per_unit_vnd": 0,
+        "extra_per_person_vnd": 0
+      }
+    ],
+    "events": [
+      {
+        "task": "local_terms",
+        "status": "OK",
+        "tokens": 338,
+        "elapsed_ms": 1406
+      },
+      {
+        "task": "local_check",
+        "status": "OK",
+        "tokens": 344,
+        "elapsed_ms": 1641
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "results": [
+      [
+        "RENT_ONLY",
+        "DIFFERS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "rent": "EXACT_UNIT"
+      },
+      {
+        "whole_month": false,
+        "base_rent_vnd": null,
+        "complete": false,
+        "extra_per_unit_vnd": 0,
+        "extra_per_person_vnd": 0
+      }
+    ],
+    "events": [
+      {
+        "task": "local_terms",
+        "status": "OK",
+        "tokens": 354,
+        "elapsed_ms": 1547
+      },
+      {
+        "task": "local_check",
+        "status": "OK",
+        "tokens": 353,
+        "elapsed_ms": 1656
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "results": [
+      [
+        "RENT_ONLY",
+        "DIFFERS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "rent": "EXACT_UNIT"
+      },
+      {
+        "whole_month": true,
+        "base_rent_vnd": 4200000,
+        "complete": false,
+        "extra_per_unit_vnd": 0,
+        "extra_per_person_vnd": 0
+      }
+    ],
+    "events": [
+      {
+        "task": "local_terms",
+        "status": "OK",
+        "tokens": 373,
+        "elapsed_ms": 1844
+      },
+      {
+        "task": "local_check",
+        "status": "OK",
+        "tokens": 365,
+        "elapsed_ms": 1844
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "PASS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [],
+    "events": []
+  },
+  {
+    "id": 11,
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "PASS"
+      ],
+      [
+        "TOTAL_COST",
+        "PASS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "rent": "EXACT_UNIT"
+      },
+      {
+        "whole_month": true,
+        "base_rent_vnd": 3900000,
+        "complete": false,
+        "extra_per_unit_vnd": 250000,
+        "extra_per_person_vnd": 0
+      }
+    ],
+    "events": [
+      {
+        "task": "local_terms",
+        "status": "OK",
+        "tokens": 372,
+        "elapsed_ms": 1531
+      },
+      {
+        "task": "local_check",
+        "status": "OK",
+        "tokens": 380,
+        "elapsed_ms": 1937
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "results": [
+      [
+        "RENT_ONLY",
+        "UNKNOWN",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "rent": "EXACT_UNIT"
+      },
+      {
+        "whole_month": false,
+        "base_rent_vnd": null,
+        "complete": false,
+        "extra_per_unit_vnd": null,
+        "extra_per_person_vnd": null
+      }
+    ],
+    "events": [
+      {
+        "task": "local_terms",
+        "status": "OK",
+        "tokens": 350,
+        "elapsed_ms": 1407
+      },
+      {
+        "task": "local_check",
+        "status": "OK",
+        "tokens": 354,
+        "elapsed_ms": 1640
+      }
+    ]
+  }
+]

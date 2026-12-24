@@ -1,0 +1,81 @@
+{
+  "gold_sha256": "922a830dfc1dfdbdae04c9b2fd96063d67085651cda1b25028c3492e836b192c",
+  "model": "gemini-3.1-flash-lite",
+  "cases": [
+    {
+      "id": "F01-MIX-FOLLOWUP-C",
+      "status": "COMPLETED",
+      "run_id": "e3bffe98-5332-49ee-9777-e474ed7d3f40",
+      "issues": [
+        "PROFILE_MISMATCH_PERSISTENT",
+        "RECEIPT_CONTENT_MISMATCH_PERSISTENT",
+        "UNEXPECTED_NOTE_PERSISTENT"
+      ],
+      "diagnostic_code": null,
+      "reply_text": "Đã lưu ban công. Tiền nước khi ở hai người thường được tính theo đầu người (khoảng 50.000 - 100.000 VNĐ/người/tháng) hoặc tính theo số khối sử dụng ghi trên đồng hồ nước riêng của từng phòng. Bạn nên hỏi rõ chủ nhà về cách tính cụ thể này khi xem phòng. Bạn muốn tìm thuê ở khu vực nào ạ?",
+      "receipts": {
+        "CURRENT_SEARCH": {
+          "amenities.balcony": {
+            "state": "KNOWN",
+            "value": true,
+            "strength": "HARD"
+          }
+        },
+        "PERSISTENT": {
+          "unresolved_notes": [
+            {
+              "text": "Cần có thang máy cho các lần tìm sau.",
+              "scope": "PERSISTENT",
+              "state": "UNRESOLVED",
+              "source": "USER_MESSAGE",
+              "updated_at": "2026-12-09T12:12:59.511622+07:00",
+              "evidence_ref": "ff55ed34-d442-4e3c-a9b4-641e28265a84"
+            }
+          ]
+        }
+      },
+      "profiles": {
+        "CURRENT_SEARCH": {
+          "amenities.balcony": {
+            "state": "KNOWN",
+            "value": true,
+            "strength": "HARD"
+          }
+        },
+        "PERSISTENT": {}
+      },
+      "receipt_count": 2,
+      "revision_count": 2,
+      "profile_versions": {
+        "persistent": 1,
+        "current_search": 1
+      },
+      "counters": {
+        "model_decisions": 1,
+        "model_http_trace": [
+          {
+            "status": 200,
+            "duration_ms": 2672
+          }
+        ],
+        "logical_tool_calls": 2,
+        "update_preferences": 2,
+        "fallback": false,
+        "envelope_errors": 0
+      },
+      "thread_id": "325452ab-aa37-4703-865c-c794701206fa",
+      "started_at": "2026-12-09T12:12:56.434+07:00",
+      "finished_at": "2026-12-09T12:12:59.593+07:00",
+      "grounded_answer_delivered": true
+    }
+  ],
+  "requests": [
+    {
+      "case": "F01-MIX-FOLLOWUP-C",
+      "sent_at": "2026-12-09T12:12:56.619+07:00",
+      "http_status": 200,
+      "headers_or_error_at": "2026-12-09T12:12:59.277+07:00"
+    }
+  ],
+  "blocked_by_cap": 0
+}

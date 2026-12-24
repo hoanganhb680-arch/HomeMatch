@@ -1,0 +1,40 @@
+{
+  "baseline": {
+    "missing_or_truncated_confirmations": 2,
+    "out_of_top_only": 0,
+    "p50_ms": 1188,
+    "p95_ms": 3109,
+    "top_by_source": {
+      "HelpRent Da Nang": 2,
+      "Tr\u1ecd H\u00e0 N\u1ed9i": 46,
+      "eno.vn": 28
+    }
+  },
+  "evidence": {
+    "missing_or_truncated_confirmations": 1,
+    "out_of_top_only": 0,
+    "p50_ms": 7422,
+    "p95_ms": 12109,
+    "top_by_source": {
+      "HelpRent Da Nang": 2,
+      "Tr\u1ecd H\u00e0 N\u1ed9i": 48,
+      "eno.vn": 28
+    }
+  },
+  "normalized": {
+    "missing_or_truncated_confirmations": 1,
+    "out_of_top_only": 0,
+    "p50_ms": 6406,
+    "p95_ms": 12937,
+    "top_by_source": {
+      "HelpRent Da Nang": 20,
+      "Tr\u1ecd H\u00e0 N\u1ed9i": 48,
+      "eno.vn": 28
+    }
+  },
+  "review": {
+    "complete": 67,
+    "missing": 32,
+    "truncated": 79
+  }
+}

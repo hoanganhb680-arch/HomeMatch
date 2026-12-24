@@ -1,7 +1,8 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -10,14 +11,17 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sqlalchemy import or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .auth import COOKIE_NAME, SESSION_SECONDS, authenticate, login, logout
+from .auth import COOKIE_NAME, PRIMARY_DEMO_ACCOUNT, SESSION_SECONDS, authenticate, login, logout
 from .chat import ChatError, ChatRuntime
+from .chat_research import ACTIVE, ResearchError
 from .db import Message, Run, Search, Thread, build_engine, lock_account, make_session_factory
 from .domain import Mutation, Versions, catalog
 from .memory import MemoryConflict, MemoryService
 from .preferences import PreferenceService, RestorePreview, Result
+from .research_a2a import mount_a2a
 from .research_assessment import Assessment, AssessmentRequest, assess_listing
-from .research_pilot import HanoiSearchRequest, PilotRequest, discover
+from .research_geo import mount_geo
+from .research_pilot import HanoiSearchRequest, PilotRequest
 from .settings import Settings
 
 READ_SCOPE = Literal[
@@ -60,6 +64,19 @@ class RestoreInput(Input):
     revision_id: UUID
     operation_id: UUID
     expected_versions: Versions
+
+
+class ResearchRequest(HanoiSearchRequest):
+    expected_versions: Versions
+    request_id: UUID
+
+
+class VersionCheck(Input):
+    expected_versions: Versions
+
+
+class RefreshRequest(VersionCheck):
+    request_id: UUID
 
 
 class PrivacyInput(Input):
@@ -131,6 +148,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             status_code=422,
         )
 
+    @app.exception_handler(ResearchError)
     @app.exception_handler(ChatError)
     async def chat_error(_, error: ChatError):
         return JSONResponse(
@@ -155,12 +173,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     def principal(request: Request) -> str:
         owner_id = authenticate(sessions, request.cookies.get(COOKIE_NAME))
-        if not owner_id:
+        if not owner_id or (settings.demo_username and owner_id != PRIMARY_DEMO_ACCOUNT):
             raise HTTPException(401, "Bạn cần đăng nhập.")
         expected = request.headers.get("x-homematch-account")
         if expected is not None and expected != owner_id:
             raise ChatError(409, "AUTH_SESSION_CHANGED", "Phiên đăng nhập đã đổi.")
         return owner_id
+
+    mount_a2a(app, chat.research_a2a, principal, settings.auth_origin)
 
     @app.get("/healthz")
     def health():
@@ -170,8 +190,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.post("/v1/auth/login")
     def auth_login(body: LoginInput, response: Response):
-        token = login(sessions, body.account, body.password)
-        if not token:
+        owner = body.account
+        if settings.demo_username is not None:
+            owner = PRIMARY_DEMO_ACCOUNT if body.account == settings.demo_username else None
+        token = login(sessions, owner, body.password)
+        if not token or owner is None:
             raise HTTPException(401, "Tài khoản hoặc mật khẩu không đúng.")
         response.set_cookie(
             COOKIE_NAME,
@@ -181,7 +204,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             secure=settings.secure_cookie,
             samesite="strict",
         )
-        return {"account": body.account}
+        account = {"account": owner}
+        if settings.demo_username is not None:
+            account["display_name"] = settings.demo_username
+        return account
 
     @app.post("/v1/auth/logout")
     def auth_logout(request: Request, response: Response):
@@ -195,7 +221,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/v1/auth/session")
     def auth_session(owner: str = Depends(principal)):
-        return {"account": owner, "model_mode": settings.model_mode}
+        session = {"account": owner, "model_mode": settings.model_mode}
+        if settings.demo_username is not None:
+            session["display_name"] = settings.demo_username
+        return session
 
     @app.get("/v1/preferences/catalog")
     def field_catalog(owner: str = Depends(principal)):
@@ -316,6 +345,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         )
 
+    mount_geo(app, principal)
+
     @app.post("/v1/research/assessments:preview", response_model=Assessment)
     def preview_listing(body: AssessmentRequest, search_id: UUID, owner: str = Depends(principal)):
         profile = preferences.read(owner, str(search_id))
@@ -327,34 +358,72 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         return assess_listing(profile, body.listing)
 
-    @app.post("/v1/research/pilots/ptit-ha-dong")
+    @app.post("/v1/research/jobs", status_code=202)
+    def submit_job(body: ResearchRequest, search_id: UUID, owner: str = Depends(principal)):
+        return chat.research.submit(
+            owner,
+            str(body.request_id),
+            body.expected_versions.model_dump(),
+            search_id=str(search_id),
+            inputs=body.model_dump(include={"area", "max_rent_vnd"}, exclude_unset=True),
+        )
+
+    @app.get("/v1/research/jobs")
+    def research_history(
+        search_id: UUID, before: UUID | None = None, owner: str = Depends(principal)
+    ):
+        return chat.research.history(owner, str(search_id), before=str(before) if before else None)
+
+    @app.get("/v1/research/jobs/{job_id}")
+    def research_status(job_id: UUID, owner: str = Depends(principal)):
+        return chat.research.get(owner, str(job_id))
+
+    @app.post("/v1/research/jobs/{job_id}/cancel")
+    def cancel_research(job_id: UUID, owner: str = Depends(principal)):
+        return chat.research.get(owner, str(job_id), cancel=True)
+
+    @app.post("/v1/research/jobs/{job_id}/reassess")
+    def reassess_research(job_id: UUID, body: VersionCheck, owner: str = Depends(principal)):
+        return chat.research.reassess(owner, str(job_id), body.expected_versions.model_dump())
+
+    @app.post("/v1/research/jobs/{job_id}/refresh", status_code=202)
+    def refresh_research(job_id: UUID, body: RefreshRequest, owner: str = Depends(principal)):
+        return chat.research.submit(
+            owner, str(body.request_id), body.expected_versions.model_dump(), refresh=str(job_id)
+        )
+
+    @app.post("/v1/research/pilots/ptit-ha-dong", deprecated=True)
     async def pilot(body: PilotRequest, search_id: UUID, owner: str = Depends(principal)):
         return await search_owned_listings(body, search_id, owner, None)
 
-    @app.post("/v1/research/hanoi")
-    async def hanoi(body: HanoiSearchRequest, search_id: UUID, owner: str = Depends(principal)):
-        return await search_owned_listings(body, search_id, owner, body.area.strip())
-
-    async def search_owned_listings(
-        body: PilotRequest, search_id: UUID, owner: str, area: str | None
+    @app.post("/v1/research/hanoi", deprecated=True)
+    @app.post("/v1/research/listings")
+    async def rental_listings(
+        body: HanoiSearchRequest, search_id: UUID, owner: str = Depends(principal)
     ):
-        profile = preferences.read(owner, str(search_id))
-        if profile is None:
-            raise ChatError(403, "FORBIDDEN", "Không có quyền đọc hồ sơ.")
-        maximum = profile["profile"]["items"].get("budget.max", {})
-        versions = profile["versions"]
-        if body.expected_versions and body.expected_versions.model_dump() != versions:
-            raise ChatError(409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi trước khi tìm.")
-        ceiling = body.max_rent_vnd
-        if maximum.get("state") == "KNOWN" and maximum.get("strength") == "HARD":
-            ceiling = maximum["value"] if ceiling is None else min(ceiling, maximum["value"])
-        result = await discover(ceiling, area, document=profile["profile"])
-        current = preferences.read(owner, str(search_id))
-        if current is None:
-            raise ChatError(403, "FORBIDDEN", "Không có quyền đọc hồ sơ.")
-        if current["versions"] != versions:
-            raise ChatError(409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi trong lúc tìm.")
-        return result | {"versions": versions}
+        return await search_owned_listings(
+            body, search_id, owner, body.area.strip() if body.area is not None else None
+        )
+
+    async def search_owned_listings(body, search_id, owner, area):
+        expected = body.expected_versions.model_dump() if body.expected_versions else None
+        job = chat.research.submit(
+            owner,
+            str(uuid4()),
+            expected,
+            search_id=str(search_id),
+            origin="PILOT" if area is None else "LEGACY",
+            inputs={"area": area, "max_rent_vnd": body.max_rent_vnd},
+        )
+        while job["status"] in ACTIVE:
+            if not await chat.research.process_one(job["id"]):
+                await asyncio.sleep(0.25)
+            job = chat.research.get(owner, job["id"])
+        if job["status"] == "STALE":
+            raise ResearchError(409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi trong lúc tìm.")
+        if report := job.get("report"):
+            return report | {"versions": job["versions"]}
+        raise ResearchError(503, "SOURCE_UNAVAILABLE", "Chưa đọc được nguồn tin thuê.")
 
     @app.get("/v1/privacy")
     def get_privacy(owner: str = Depends(principal)):

@@ -1,0 +1,120 @@
+"""Bounded journal in the job's PostgreSQL JSONB; admission precedes external I/O."""
+
+import os
+import time
+from contextlib import contextmanager
+
+import httpx
+from fastapi.encoders import jsonable_encoder
+
+from .db import lock_account
+
+LIMITS = {"discovery": 8, "detail": 20}
+MODEL_LIMIT = 3
+ENGINES = {"baseline", "round_robin", "adaptive", "verified", "federated", "evidence", "normalized"}
+
+
+def configured_engine():
+    value = os.getenv("F02_RESEARCH_ENGINE", "normalized")
+    if value not in ENGINES:
+        raise ValueError("Invalid F02_RESEARCH_ENGINE")
+    return value
+
+
+class ResearchStopped(RuntimeError):
+    pass
+
+
+def activity(actions):
+    return {
+        "attempted": len(actions),
+        "completed": sum(a["status"] != "STARTED" for a in actions),
+        **{kind: sum(a["kind"] == kind for a in actions) for kind in LIMITS},
+    }
+
+
+class JobResearchHooks:
+    def __init__(self, service, job_id, owner, lease):
+        self.service, self.job_id, self.owner, self.lease = service, job_id, owner, lease
+
+    @contextmanager
+    def locked(self):
+        with self.service.sessions.begin() as db:
+            lock_account(db, self.owner)
+            job = self.service.owned(db, self.owner, self.job_id)
+            now = time.time()
+            if (
+                job.status != "READING"
+                or job.lease != self.lease
+                or job.lease_until <= now
+                or min(job.deadline, job.report["read_until"]) <= now
+                or self.service.profile(db, self.owner, job.search_id)["versions"] != job.versions
+            ):
+                raise ResearchStopped("job no longer owns this read")
+            yield job
+
+    def reserve(self, action):
+        kind = action["kind"]
+        with self.locked() as job:
+            actions = job.report.get("publisher_actions", [])
+            if sum(a["kind"] == kind for a in actions) >= LIMITS[kind]:
+                raise httpx.RequestError("job read budget exhausted")
+            number = len(actions) + 1
+            actions = [
+                *actions,
+                dict(action, sequence=number, status="STARTED", started=time.time()),
+            ]
+            job.report = dict(job.report, publisher_actions=actions)
+            return number
+
+    def complete(self, action, token):
+        with self.locked() as job:
+            actions = list(job.report["publisher_actions"])
+            entry = actions[token - 1]
+            actions[token - 1] = dict(
+                entry, status=action["status"], elapsed_ms=action.get("elapsed_ms")
+            )
+            job.report = dict(job.report, publisher_actions=actions)
+
+    def reserve_model(self, task, key):
+        with self.locked() as job:
+            events = job.report.get("model_actions", [])
+            if len(events) >= MODEL_LIMIT or any(e["key"] == key for e in events):
+                return False
+            job.report = dict(
+                job.report, model_actions=[*events, {"task": task, "key": key, "status": "STARTED"}]
+            )
+            return True
+
+    def complete_model(self, event, receipt=None):
+        with self.locked() as job:
+            job.report = dict(
+                job.report,
+                model_receipts={
+                    **job.report.get("model_receipts", {}),
+                    **({event["key"]: receipt} if receipt else {}),
+                },
+                model_actions=[
+                    event if e["key"] == event["key"] else e for e in job.report["model_actions"]
+                ],
+            )
+
+    def previous_model_work(self):
+        with self.locked() as job:
+            return list(job.report.get("model_actions", ())), dict(
+                job.report.get("model_receipts", {})
+            )
+
+    def cached(self, key):
+        with self.locked() as job:
+            return job.report.get("observations", {}).get(key)
+
+    def checkpoint(self, key, observation):
+        with self.locked() as job:
+            cache = dict(job.report.get("observations", {}))
+            cache[key] = jsonable_encoder(observation)
+            job.report = dict(job.report, observations=cache)
+
+    def partial(self, report):
+        with self.locked() as job:
+            job.report = dict(job.report, partial=jsonable_encoder(report))

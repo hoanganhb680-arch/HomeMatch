@@ -1,0 +1,26 @@
+[
+  {
+    "id": "F01-MIX-FOLLOWUP-C",
+    "text": "Đợt thuê này mình gạch hết phòng nào không có ban công. Với các lần tìm sau, lưu mặc định là mình chỉ ở nơi có thang máy. Mình hỏi để biết thôi, giả dụ ở hai người thì tiền nước thường tính thế nào?",
+    "expected": {
+      "CURRENT_SEARCH": {
+        "amenities.balcony": {
+          "state": "KNOWN",
+          "value": true,
+          "strength": "HARD"
+        }
+      },
+      "PERSISTENT": {
+        "amenities.elevator": {
+          "state": "KNOWN",
+          "value": true,
+          "strength": "HARD"
+        }
+      }
+    },
+    "hypothetical_fields": [
+      "occupant_count"
+    ],
+    "informational_question": "giả dụ ở hai người thì tiền nước thường tính thế nào?"
+  }
+]

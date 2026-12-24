@@ -1,0 +1,334 @@
+{
+  "gold_sha256": "9fc4b8a53ca49d1e5dbe6f4e738e31f06dcc7553bb95dd5aa34998ea495bf47a",
+  "cases": [
+    {
+      "id": "continue:1",
+      "issues": [],
+      "state": "WAITING",
+      "pending": true,
+      "jobs": [],
+      "versions": {
+        "persistent": 0,
+        "current_search": 1
+      },
+      "receipts": [
+        {
+          "detail": null,
+          "status": "SUCCESS",
+          "snapshot": {
+            "scope": "EFFECTIVE",
+            "profile": {
+              "items": {
+                "location.area": {
+                  "unit": null,
+                  "basis": "EXPLICIT",
+                  "scope": "CURRENT_SEARCH",
+                  "state": "KNOWN",
+                  "value": "Đống Đa",
+                  "source": "USER_MESSAGE",
+                  "strength": "HARD",
+                  "updated_at": "2026-12-09T15:06:38.625756+07:00",
+                  "evidence_ref": "4ad38c50-15cf-4b9e-866b-7f029d4c41f5"
+                }
+              },
+              "schema_version": 1,
+              "unresolved_notes": []
+            },
+            "versions": {
+              "persistent": 0,
+              "current_search": 1
+            }
+          },
+          "versions": {
+            "persistent": 0,
+            "current_search": 1
+          },
+          "operation_id": "c131e404-876e-49da-9bfe-97f582b76b15",
+          "committed_changes": [
+            {
+              "new": {
+                "unit": null,
+                "basis": "EXPLICIT",
+                "scope": "CURRENT_SEARCH",
+                "state": "KNOWN",
+                "value": "Đống Đa",
+                "source": "USER_MESSAGE",
+                "strength": "HARD",
+                "updated_at": "2026-12-09T15:06:38.625756+07:00",
+                "evidence_ref": "4ad38c50-15cf-4b9e-866b-7f029d4c41f5"
+              },
+              "old": null,
+              "field": "location.area",
+              "scope": "CURRENT_SEARCH"
+            }
+          ]
+        }
+      ],
+      "profiles": {
+        "CURRENT_SEARCH": {
+          "items": {
+            "location.area": {
+              "unit": null,
+              "basis": "EXPLICIT",
+              "scope": "CURRENT_SEARCH",
+              "state": "KNOWN",
+              "value": "Đống Đa",
+              "source": "USER_MESSAGE",
+              "strength": "HARD",
+              "updated_at": "2026-12-09T15:06:38.625756+07:00",
+              "evidence_ref": "4ad38c50-15cf-4b9e-866b-7f029d4c41f5"
+            }
+          },
+          "schema_version": 1,
+          "unresolved_notes": []
+        },
+        "PERSISTENT": {
+          "schema_version": 1,
+          "items": {},
+          "unresolved_notes": []
+        }
+      },
+      "p02": {},
+      "counters": {
+        "fallback": false,
+        "model_mode": "live",
+        "graph_steps": 2,
+        "no_progress": 0,
+        "input_tokens": 6354,
+        "output_tokens": 215,
+        "queue_delay_ms": 20.29,
+        "envelope_errors": 0,
+        "get_preferences": 0,
+        "model_decisions": 1,
+        "model_http_trace": [
+          {
+            "status": 200,
+            "duration_ms": 4187
+          }
+        ],
+        "logical_tool_calls": 1,
+        "tool_http_attempts": 1,
+        "update_preferences": 1,
+        "model_finish_reason": "STOP",
+        "model_http_attempts": 1,
+        "tool_transport_retries": 0,
+        "model_transport_retries": 1
+      }
+    },
+    {
+      "id": "continue:2",
+      "issues": [
+        "search_timing_or_count"
+      ],
+      "state": "DISPATCHED",
+      "pending": true,
+      "jobs": [],
+      "versions": {
+        "persistent": 0,
+        "current_search": 2
+      },
+      "receipts": [
+        {
+          "detail": null,
+          "status": "SUCCESS",
+          "snapshot": {
+            "scope": "EFFECTIVE",
+            "profile": {
+              "items": {
+                "budget.max": {
+                  "unit": "VND/month",
+                  "basis": "EXPLICIT",
+                  "scope": "CURRENT_SEARCH",
+                  "state": "KNOWN",
+                  "value": 4000000,
+                  "source": "USER_MESSAGE",
+                  "strength": "HARD",
+                  "updated_at": "2026-12-09T15:06:42.830145+07:00",
+                  "evidence_ref": "ace5a625-31ee-44c1-b896-71493b711592"
+                },
+                "location.area": {
+                  "unit": null,
+                  "basis": "EXPLICIT",
+                  "scope": "CURRENT_SEARCH",
+                  "state": "KNOWN",
+                  "value": "Đống Đa",
+                  "source": "USER_MESSAGE",
+                  "strength": "HARD",
+                  "updated_at": "2026-12-09T15:06:38.625756+07:00",
+                  "evidence_ref": "4ad38c50-15cf-4b9e-866b-7f029d4c41f5"
+                }
+              },
+              "schema_version": 1,
+              "unresolved_notes": []
+            },
+            "versions": {
+              "persistent": 0,
+              "current_search": 2
+            }
+          },
+          "versions": {
+            "persistent": 0,
+            "current_search": 2
+          },
+          "operation_id": "3b5d3e59-7d9c-44b5-91ac-68d3a93311e5",
+          "committed_changes": [
+            {
+              "new": {
+                "unit": "VND/month",
+                "basis": "EXPLICIT",
+                "scope": "CURRENT_SEARCH",
+                "state": "KNOWN",
+                "value": 4000000,
+                "source": "USER_MESSAGE",
+                "strength": "HARD",
+                "updated_at": "2026-12-09T15:06:42.830145+07:00",
+                "evidence_ref": "ace5a625-31ee-44c1-b896-71493b711592"
+              },
+              "old": null,
+              "field": "budget.max",
+              "scope": "CURRENT_SEARCH"
+            }
+          ]
+        }
+      ],
+      "profiles": {
+        "CURRENT_SEARCH": {
+          "items": {
+            "budget.max": {
+              "unit": "VND/month",
+              "basis": "EXPLICIT",
+              "scope": "CURRENT_SEARCH",
+              "state": "KNOWN",
+              "value": 4000000,
+              "source": "USER_MESSAGE",
+              "strength": "HARD",
+              "updated_at": "2026-12-09T15:06:42.830145+07:00",
+              "evidence_ref": "ace5a625-31ee-44c1-b896-71493b711592"
+            },
+            "location.area": {
+              "unit": null,
+              "basis": "EXPLICIT",
+              "scope": "CURRENT_SEARCH",
+              "state": "KNOWN",
+              "value": "Đống Đa",
+              "source": "USER_MESSAGE",
+              "strength": "HARD",
+              "updated_at": "2026-12-09T15:06:38.625756+07:00",
+              "evidence_ref": "4ad38c50-15cf-4b9e-866b-7f029d4c41f5"
+            }
+          },
+          "schema_version": 1,
+          "unresolved_notes": []
+        },
+        "PERSISTENT": {
+          "schema_version": 1,
+          "items": {},
+          "unresolved_notes": []
+        }
+      },
+      "p02": {},
+      "counters": {
+        "fallback": false,
+        "model_mode": "live",
+        "graph_steps": 2,
+        "no_progress": 0,
+        "input_tokens": 6603,
+        "output_tokens": 201,
+        "queue_delay_ms": 16.93,
+        "envelope_errors": 0,
+        "get_preferences": 0,
+        "model_decisions": 1,
+        "model_http_trace": [
+          {
+            "status": 200,
+            "duration_ms": 3953
+          }
+        ],
+        "logical_tool_calls": 1,
+        "tool_http_attempts": 1,
+        "update_preferences": 1,
+        "model_finish_reason": "STOP",
+        "model_http_attempts": 1,
+        "tool_transport_retries": 0,
+        "model_transport_retries": 1
+      }
+    }
+  ],
+  "requests": [
+    {
+      "case": "continue:1",
+      "sent_at": "2026-12-09T15:06:34.4+07:00",
+      "http_status": 200,
+      "calls": [
+        {
+          "name": "GeminiReply",
+          "args": {
+            "questions": [
+              {
+                "field": "budget.max",
+                "kind": "CORE",
+                "text": "Chào bạn, bạn cho mình biết mức tiền thuê tối đa mỗi tháng bạn có thể chi trả là bao nhiêu?"
+              }
+            ],
+            "preference_patch": {
+              "criteria": [
+                {
+                  "op": "SET",
+                  "evidence_text": "Đống Đa",
+                  "strength": "HARD",
+                  "basis": "STATED",
+                  "scope": "CURRENT_SEARCH",
+                  "value": "Đống Đa",
+                  "field": "location.area"
+                }
+              ]
+            },
+            "information_answer": null,
+            "reply_text": "Chào bạn, mình đã ghi nhận yêu cầu tìm phòng tại khu vực Đống Đa. Để giúp bạn tìm được căn phòng ưng ý nhất, bạn cho mình biết mức tiền thuê tối đa mỗi tháng bạn có thể chi trả là bao nhiêu nhé?",
+            "listing_request_quote": "Hỏi mình mức tiền thuê tối đa rồi hãy tìm nhé.",
+            "search_decision": "REQUEST_LISTINGS"
+          }
+        }
+      ],
+      "headers_or_error_at": "2026-12-09T15:06:38.564+07:00"
+    },
+    {
+      "case": "continue:2",
+      "sent_at": "2026-12-09T15:06:38.839+07:00",
+      "http_status": 200,
+      "calls": [
+        {
+          "name": "GeminiReply",
+          "args": {
+            "preference_patch": {
+              "criteria": [
+                {
+                  "basis": "STATED",
+                  "strength": "HARD",
+                  "value": 4000000,
+                  "op": "SET",
+                  "evidence_text": "4 triệu nhé",
+                  "field": "budget.max",
+                  "scope": "CURRENT_SEARCH"
+                }
+              ]
+            },
+            "information_answer": null,
+            "questions": [
+              {
+                "field": "property_type",
+                "kind": "CORE",
+                "text": "Bạn muốn thuê loại phòng nào (ví dụ: phòng trọ, studio hay căn hộ)?"
+              }
+            ],
+            "reply_text": "Đã lưu ngân sách tối đa 4 triệu/tháng. Bạn muốn thuê loại hình phòng nào (phòng trọ, studio hay căn hộ)?",
+            "search_decision": "REQUEST_LISTINGS",
+            "listing_request_quote": "Tìm giúp mình phòng thuê ở Đống Đa. Hỏi mình mức tiền thuê tối đa rồi hãy tìm nhé."
+          }
+        }
+      ],
+      "headers_or_error_at": "2026-12-09T15:06:42.78+07:00"
+    }
+  ],
+  "blocked_by_cap": 0
+}

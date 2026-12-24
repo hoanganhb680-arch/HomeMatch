@@ -1,0 +1,225 @@
+[
+ {
+  "case": "multiple",
+  "engine": "baseline",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [
+   [
+    3500000,
+    "NEEDS_VERIFICATION"
+   ]
+  ],
+  "outcomes": {}
+ },
+ {
+  "case": "title_dispute",
+  "engine": "baseline",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [],
+  "outcomes": {}
+ },
+ {
+  "case": "positive",
+  "engine": "baseline",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [
+   [
+    3500000,
+    "NEEDS_VERIFICATION"
+   ]
+  ],
+  "outcomes": {}
+ },
+ {
+  "case": "changed_price",
+  "engine": "baseline",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [
+   [
+    3500000,
+    "NEEDS_VERIFICATION"
+   ]
+  ],
+  "outcomes": {}
+ },
+ {
+  "case": "multiple",
+  "engine": "evidence",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_terms",
+    "OK"
+   ],
+   [
+    "local_check",
+    "OK"
+   ]
+  ],
+  "matched": 1,
+  "top": [
+   [
+    3500000,
+    "MATCHES_LISTING"
+   ]
+  ],
+  "outcomes": {}
+ },
+ {
+  "case": "title_dispute",
+  "engine": "evidence",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_terms",
+    "OK"
+   ],
+   [
+    "local_check",
+    "OK"
+   ]
+  ],
+  "matched": 1,
+  "top": [
+   [
+    3500000,
+    "MATCHES_LISTING"
+   ]
+  ],
+  "outcomes": {}
+ },
+ {
+  "case": "positive",
+  "engine": "evidence",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_terms",
+    "OK"
+   ]
+  ],
+  "matched": 0,
+  "top": [
+   [
+    3500000,
+    "NEEDS_VERIFICATION"
+   ]
+  ],
+  "outcomes": {}
+ },
+ {
+  "case": "changed_price",
+  "engine": "evidence",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [
+   [
+    3500000,
+    "NEEDS_VERIFICATION"
+   ]
+  ],
+  "outcomes": {}
+ },
+ {
+  "case": "multiple",
+  "engine": "normalized",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_terms",
+    "OK"
+   ],
+   [
+    "local_check",
+    "OK"
+   ]
+  ],
+  "matched": 1,
+  "top": [
+   [
+    3500000,
+    "MATCHES_LISTING"
+   ]
+  ],
+  "outcomes": {
+   "RENT_ONLY": 1
+  }
+ },
+ {
+  "case": "title_dispute",
+  "engine": "normalized",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_terms",
+    "OK"
+   ],
+   [
+    "local_check",
+    "OK"
+   ]
+  ],
+  "matched": 1,
+  "top": [
+   [
+    3500000,
+    "MATCHES_LISTING"
+   ]
+  ],
+  "outcomes": {
+   "RENT_ONLY": 1
+  }
+ },
+ {
+  "case": "positive",
+  "engine": "normalized",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_terms",
+    "OK"
+   ],
+   [
+    "local_statement",
+    "OK"
+   ],
+   [
+    "local_audit",
+    "OK"
+   ]
+  ],
+  "matched": 0,
+  "top": [
+   [
+    3500000,
+    "NEEDS_VERIFICATION"
+   ]
+  ],
+  "outcomes": {
+   "UNRESOLVED_PRIOR_REVIEW": 1
+  }
+ },
+ {
+  "case": "changed_price",
+  "engine": "normalized",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [
+   [
+    3500000,
+    "NEEDS_VERIFICATION"
+   ]
+  ],
+  "outcomes": {}
+ }
+]

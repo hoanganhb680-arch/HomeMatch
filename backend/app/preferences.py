@@ -26,7 +26,7 @@ from .domain import (
     Scope,
     Versions,
     apply_mutation,
-    contains_quote,
+    has_chat_evidence,
     merge_profiles,
     validate_related_fields,
 )
@@ -144,10 +144,19 @@ class PreferenceService:
         context = WriteContext(owner, search_id, run_id, message_id)
         scope, operation_id = mutation.scope.value, str(mutation.operation_id)
         body = mutation.model_dump(mode="json")
+        # Preserve operation fingerprints from before ordered alternatives.
+        for operation in body["operations"]:
+            if operation.get("option_order") is None:
+                operation.pop("option_order", None)
         for item in body["operations"] + body["unresolved_notes"]:
             if item["scope_evidence"] is None:
                 # An omitted optional quote keeps the pre-upgrade receipt fingerprint.
                 item.pop("scope_evidence")
+        for note in body["unresolved_notes"]:
+            if note["strength"] is None:
+                note.pop(
+                    "strength"
+                )  # Preserve receipts created before note strength was supported.
         payload = fingerprint({"type": "update", "search_id": search_id, "mutation": body})
         with self.sessions.begin() as db:
             early, profiles, snapshot = self.prepare(
@@ -238,10 +247,8 @@ class PreferenceService:
         if not message or message.run_id != context.run_id or message.role != "user":
             return None
         items = (*mutation.operations, *mutation.unresolved_notes)
-        if not items or not all(contains_quote(message.text, item.evidence_text) for item in items):
-            return None
-        if mutation.scope.value == "PERSISTENT" and not all(
-            contains_quote(message.text, item.scope_evidence) for item in items
+        if not items or not all(
+            has_chat_evidence(message.text, mutation.scope, item) for item in items
         ):
             return None
         return message.id
@@ -300,7 +307,17 @@ class PreferenceService:
                     operation_id=operation_id,
                 )
             )
-            if any(change["field"] == "priorities" for change in changes):
+            feedback = [
+                c
+                for c in changes
+                if c["field"] == "priorities"
+                or (
+                    c["field"] != "unresolved_notes"
+                    and (c.get("old") or {}).get("option_order")
+                    != (c.get("new") or {}).get("option_order")
+                )
+            ]
+            if feedback:
                 db.add(
                     Outbox(
                         owner_id=context.owner_id,
@@ -310,7 +327,7 @@ class PreferenceService:
                             "operation_id": operation_id,
                             "scope": scope,
                             "version": profile.version,
-                            "changes": [c for c in changes if c["field"] == "priorities"],
+                            "changes": feedback,
                         },
                     )
                 )

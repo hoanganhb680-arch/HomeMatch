@@ -1,4 +1,5 @@
 import json
+from datetime import UTC, datetime
 
 import httpx
 import pytest
@@ -17,8 +18,9 @@ from app.research_pilot import (
     [
         ("", "/ha-noi", {}),
         ("Tây Hồ", "/ha-noi/tay-ho", {}),
+        ("Quận Tây Hồ", "/ha-noi/tay-ho", {}),
         ("Phường Tây Hồ", "/ha-noi/phuong-tay-ho", {}),
-        ("Ngõ Mới", "/tim-phong", {"q": "Ngõ Mới", "province": "ha-noi"}),
+        ("Ngõ Mới", "/tim-phong", {"q": "Ngõ Mới"}),
         ("PTIT Hà Đông", "/gan-ptit-ha-dong", {}),
     ],
 )
@@ -42,8 +44,19 @@ async def test_geographic_scope_is_forwarded_to_each_source(area, path, query):
         assert await read_campus(client, 4000000, area) == (0, [])
         assert await read_eno(client, 4000000, area) == (0, [])
     assert gets == [(path, query)]
-    assert queries[0]["province"] == "Ha Noi"
-    assert queries[0].get("q") == (area or None)
+    assert queries[0].get("province") == (area or None)
+    assert [call["q"] for call in queries if "q" in call] == ([area] if area else [])
+    assert all(call["category"] == "rentals" for call in queries)
+
+
+@pytest.mark.parametrize("area", ["Đà Nẵng", "Hải Phòng", "Khu vực chưa có trong danh mục"])
+def test_nationwide_evidence_uses_published_place_names(area):
+    from app.publisher_locality import compare_locality
+
+    assert compare_locality(area, None, area, None) == ("PASS", area)
+    assert compare_locality("Quận Mới", None, area, None, typed_district="Mới") == ("PASS", "Mới")
+    assert compare_locality("Quận Khác", None, area, None, typed_district="Mới")[0] == "DIFFERS"
+    assert compare_locality("Tên trường", None, area, "Đường Tên trường")[0] == "UNKNOWN"
 
 
 def test_city_shortlist_balances_districts_while_preserving_order_within_each():
@@ -151,6 +164,43 @@ async def test_eno_reads_each_listing_id_once_and_keeps_stale_or_mismatched_evid
         ("d", "CARD_ONLY"),
     ]
     assert str(found[0].posted_on) == "2026-01-03"
+
+
+@pytest.mark.parametrize("detail_limit", [0, 2])
+async def test_eno_groups_url_aliases_by_native_listing_id_before_budget(detail_limit):
+    common = {
+        "title": "Studio",
+        "price": 3320000,
+        "subcategory": "room-rental",
+        "listing_type": "rent",
+        "price_unit": "VND/month",
+    }
+    cards = [
+        dict(common, id=listing_id, url=f"https://eno.vn/listings/{slug}")
+        for listing_id, slug in (("one", "a"), ("one", "b"), ("two", "c"), (None, "d"))
+    ]
+    reads = []
+
+    def fetch(req):
+        call = json.loads(req.content)["params"]
+        if call["name"] == "search_listings":
+            result = {"listings": cards}
+        else:
+            listing_id = call["arguments"]["id"]
+            reads.append(listing_id)
+            card = cards[1 if listing_id == "one" else 2]
+            result = {"listing": dict(card, status="active", description="3,32 triệu/tháng")}
+        return httpx.Response(200, json={"result": {"structuredContent": result}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(fetch)) as client:
+        count, rows = await read_eno(client, None, detail_limit=detail_limit)
+    assert count == 4
+    assert sorted(reads) == (["one", "two"] if detail_limit else [])
+    assert len(rows) == 3
+    assert {r.url for r in rows} == {
+        card["url"] for card in (cards[bool(detail_limit)], *cards[2:])
+    }
+    assert sum(r.evidence == "MONTHLY_MENTION" for r in rows) == detail_limit
 
 
 async def test_detail_budget_reads_newest_cards_across_batches(monkeypatch):
@@ -296,7 +346,7 @@ async def test_linked_detail_supplies_monthly_observation_and_attributed_origin(
 @pytest.mark.parametrize(
     ("description", "expected"),
     [
-        ("Tiền thuê 2,85 triệu/tháng. Hỗ trợ 500 nghìn.", "MONTHLY_MENTION"),
+        ("Tiền thuê 2,85 triệu/tháng. Hỗ trợ 500 nghìn.", "UNCERTAIN_DETAIL"),
         ("Giá từ 2.850.000 đồng/tháng", "UNCERTAIN_DETAIL"),
         ("Tiền thuê 5,7 triệu/tháng. Cọc 2,85 triệu.", "UNCERTAIN_DETAIL"),
         ("Thu theo tuần 2,85 triệu", "UNCERTAIN_DETAIL"),
@@ -304,6 +354,11 @@ async def test_linked_detail_supplies_monthly_observation_and_attributed_origin(
         ("Giá phòng 8.250.000; khoản hỗ trợ 2,85 triệu/tháng", "UNCERTAIN_DETAIL"),
         ("Giá từ 2,4 đến 2,85 triệu/tháng", "UNCERTAIN_DETAIL"),
         ("2,85 triệu/tháng. 4.100 đ/kWh", "MONTHLY_MENTION"),
+        ("2,85 triệu/tháng. Hợp đồng 12 tháng.", "MONTHLY_MENTION"),
+        ("Rent: 2.85 million VND per month.", "MONTHLY_MENTION"),
+        ("Rent: 2,850,000 đ a month.", "MONTHLY_MENTION"),
+        ("Rent: 2.85 million VND per person per month.", "UNCERTAIN_DETAIL"),
+        ("Rent: 2,850,000 đ a month. 25,779 đ per US dollar.", "UNCERTAIN_DETAIL"),
         ("2,85 triệu/tháng. 3.750 đồng/số", "MONTHLY_MENTION"),
         ("2,85 triệu/tháng. 29.000 đồng/m³", "MONTHLY_MENTION"),
         ("2,85 triệu/tháng. 4,2 triệu/tháng. 4.100 đ/kWh", "UNCERTAIN_DETAIL"),
@@ -448,6 +503,8 @@ def test_top_five_exposes_requested_gaps_and_keeps_unverified_price_separate():
         title="Tin đăng",
         url="https://trohanoi.com/ha-noi/long-bien/base",
         street_address="Đường A, Long Biên, Hà Nội",
+        published_locality="Long Biên",
+        published_region="Hà Nội",
         source="Trọ Hà Nội",
         rent_vnd=4400000,
         price_quote="4,4 triệu",
@@ -472,7 +529,7 @@ def test_top_five_exposes_requested_gaps_and_keeps_unverified_price_separate():
     assert gaps(leads[1])["amenities.parking"] == (True, "SOFT", "UNKNOWN")
     assert gaps(uncertain[0]).keys() == expected | {"floor_area.min"}
     assert next(g for g in leads[0].criteria_gaps if g.field == "budget.max").reason == "TOTAL_COST"
-    unknown_address = base.model_copy(update={"street_address": None})
+    unknown_address = base.model_copy(update={"street_address": None, "published_locality": None})
     assert "location.area" in gaps(assess_leads([unknown_address], profile, "Long Biên")[0])
 
 
@@ -481,6 +538,7 @@ async def test_search_uses_snapshot_for_ranking_missing_fields_and_open_conditio
 
     row = Lead(
         title="Candidate",
+        observed_at=datetime.now(UTC),
         url="https://example.org/base",
         source="fixture",
         rent_vnd=3050000,
@@ -488,18 +546,25 @@ async def test_search_uses_snapshot_for_ranking_missing_fields_and_open_conditio
         evidence="MONTHLY_MENTION",
     )
 
-    async def catalog(client, ceiling, area, pages):
-        return 3, [
+    from app.research_scheduler import Search
+
+    def seed(search):
+        candidates = [
             row.model_copy(update={"url": row.url + "/a"}),
-            row.model_copy(update={"url": row.url + "/b", "street_address": "Phố A, Tây Hồ"}),
+            row.model_copy(
+                update={
+                    "url": row.url + "/b",
+                    "street_address": "Phố A",
+                    "published_locality": "Tây Hồ",
+                    "published_region": "Hà Nội",
+                }
+            ),
             row.model_copy(update={"url": row.url + "/c", "evidence": "CARD_ONLY"}),
         ]
 
-    async def empty(client, ceiling, area):
-        return 0, []
+        search.rows = {r.url: r for r in candidates}
 
-    monkeypatch.setattr("app.research_pilot.read_campus", catalog)
-    monkeypatch.setattr("app.research_pilot.read_eno", empty)
+    monkeypatch.setattr(Search, "seed", seed)
     condition = {"text": "Gác riêng hoặc sân", "state": "UNRESOLVED"}
     document = {
         "items": {
@@ -509,7 +574,14 @@ async def test_search_uses_snapshot_for_ranking_missing_fields_and_open_conditio
         },
         "unresolved_notes": [condition, condition, {"text": "cũ", "state": "RESOLVED"}],
     }
-    report = await discover(3500000, "Tây Hồ", document=document)
+    # Two plausible parent regions. Even the addressed unit cannot be a confirmed match.
+    unresolved = await discover(3500000, "Tây Hồ", document=document)
+    assert len(unresolved["leads"]) == 2
+    assert all(
+        any(g.field == "location.area" for g in r.criteria_gaps) for r in unresolved["leads"]
+    )
+    document["items"]["location.area"]["value"] = "Tây Hồ, Hà Nội"
+    report = await discover(3500000, "Tây Hồ, Hà Nội", document=document)
     first, second = report["leads"]
     assert first.url.endswith("/b") and not first.criteria_gaps
     assert [gap.field for gap in second.criteria_gaps] == ["location.area"]
@@ -519,3 +591,317 @@ async def test_search_uses_snapshot_for_ranking_missing_fields_and_open_conditio
         "location.area",
     }
     assert report["unverified_conditions"] == [condition["text"]]
+    assert report["condition_details"] == [
+        {k: condition.get(k) for k in ("text", "strength", "scope")}
+    ]
+
+
+@pytest.mark.parametrize("evidence", ["CARD_ONLY", "MONTHLY_MENTION"])
+def test_publisher_address_level_controls_both_shortlists(evidence):
+    from app.research_pilot import assess_leads, shortlists
+
+    def candidate(name, locality, region="Hà Nội", street="Đường Cầu Giấy"):
+        return Lead(
+            title=name,
+            url=f"https://trohanoi.com/ha-noi/test/{name}",
+            source="Trọ Hà Nội",
+            price_quote="",
+            rent_vnd=3_000_000,
+            evidence=evidence,
+            street_address=street,
+            published_locality=locality,
+            published_region=region,
+        )
+
+    rows = [
+        candidate("outside", "Phường Cầu Giấy, Nam Từ Liêm"),
+        candidate("inside", "Phường Yên Hòa, Cầu Giấy"),
+        candidate("street", None, street="Cầu Giấy"),
+        candidate("wrong-region", "Phường Yên Hòa, Cầu Giấy", region=None),
+        candidate("broad", "Cầu Giấy", street="Cầu Giấy, Hà Nội"),
+        candidate("ambiguous", "Cầu Giấy, Nam Từ Liêm"),
+    ]
+    requested = {
+        "items": {"location.area": {"state": "KNOWN", "value": "Quận Cầu Giấy", "strength": "HARD"}}
+    }
+    rows = assess_leads(rows, requested, "Quận Cầu Giấy")
+    assert [r.criteria_gaps[0].status if r.criteria_gaps else "PASS" for r in rows] == [
+        "DIFFERS",
+        "PASS",
+        "UNKNOWN",
+        "UNKNOWN",
+        "UNKNOWN",
+        "UNKNOWN",
+    ]
+    heads, uncertain = shortlists(rows, citywide=False, min_m2=None)
+    results = heads + uncertain
+    assert len(results) == 5 and results[0].title == "inside"
+    assert "outside" not in {r.title for r in results}
+
+
+def test_conditional_rent_with_unbound_second_amount_is_uncertain():
+    assert (
+        detail_evidence("3,5 triệu/tháng cho một người, hai người thêm 800 nghìn.", 3_500_000)
+        == "UNCERTAIN_DETAIL"
+    )
+
+
+def test_form_overrides_keep_other_criteria_and_saved_snapshot():
+    from copy import deepcopy
+
+    from app.research_pilot import assess_leads, form_search_document
+
+    def known(value):
+        return {"state": "KNOWN", "strength": "HARD", "value": value}
+
+    profile = {
+        "items": {
+            "location.area": known("Cầu Giấy"),
+            "location.anchor": known("Trường A"),
+            "budget.max": known(3_000_000),
+            "budget.cost_scope": known("TOTAL_COST"),
+            "budget.target": known(2_700_000),
+            "living_rules.pets": known(["CAT"]),
+        }
+    }
+    original = deepcopy(profile)
+    query = form_search_document(profile, area="Tây Hồ", max_rent_vnd=5_000_000)
+    lead = Lead(
+        title="T",
+        url="https://example.com",
+        price_quote="",
+        source="fixture",
+        rent_vnd=4_500_000,
+        evidence="MONTHLY_MENTION",
+        street_address="Số 10",
+        published_locality="Tây Hồ",
+        published_region="Hà Nội",
+    )
+    gaps = {gap.field: gap for gap in assess_leads([lead], query, "Tây Hồ")[0].criteria_gaps}
+    assert set(gaps) == {
+        "budget.total_max",
+        "budget.target",
+        "budget.cost_scope",
+        "living_rules.pets",
+        "location.anchor",
+    }
+    assert gaps["budget.target"].reason == "TOTAL_COST"
+    assert gaps["budget.total_max"].status == "DIFFERS"
+    assert form_search_document(profile) == original == profile
+    cleared = form_search_document(profile, area="", max_rent_vnd=None)["items"]
+    assert "location.area" not in cleared and "budget.max" not in cleared
+
+
+@pytest.mark.parametrize(
+    ("priorities", "first"),
+    [
+        ({"order": ["floor_area", "budget"]}, "larger"),
+        ({"order": ["budget.target", "floor_area"]}, "cheaper"),
+        ({"weights": {"budget": 1, "floor_area.target": 5}}, "larger"),
+        ({"weights": {"budget": 9, "floor_area": 1}}, "cheaper"),
+    ],
+)
+def test_soft_tradeoffs_change_ranking_without_filtering(priorities, first):
+    from app.research_pilot import assess_leads, shortlists
+
+    def known(value):
+        return {"state": "KNOWN", "value": value, "strength": "SOFT"}
+
+    profile = {
+        "items": {
+            "budget.target": known(4_000_000),
+            "floor_area.target": known(25),
+            "budget.cost_scope": known("RENT_ONLY"),
+            "priorities": known(priorities),
+        }
+    }
+    result = []
+    for label, size, rent in [("larger", 25, 5_000_000), ("cheaper", 20, 4_000_000)]:
+        result.append(
+            Lead(
+                title=label,
+                url="https://example.com/" + label,
+                source="fixture",
+                price_quote="",
+                rent_vnd=rent,
+                evidence="MONTHLY_MENTION",
+                floor_area_m2=size,
+            )
+        )
+    rows = assess_leads(result, profile, "")
+    heads, _ = shortlists(rows, citywide=True, min_m2=None, priorities=priorities)
+    assert len(heads) == 2 and heads[0].title == first
+
+
+def test_unverified_commute_neither_drops_nor_promotes_a_listing():
+    from app.research_geo import Point
+    from app.research_pilot import assess_leads, shortlists
+
+    rows = [
+        Lead(
+            title=str(n),
+            source="fixture",
+            url=f"https://example.org/{n}",
+            price_quote="",
+            rent_vnd=3_000_000 + n,
+            evidence="MONTHLY_MENTION",
+        )
+        for n in range(7)
+    ]
+    profile = {"items": {"commute.max": {"state": "KNOWN", "value": 20, "strength": "HARD"}}}
+    pin = Point(lat=21.02, lon=105.82)
+    for pinned in (set(), {1, 3, 5, 6}, set(range(7))):
+        candidates = [
+            row.model_copy(update={"published_point": pin if n in pinned else None})
+            for n, row in enumerate(rows)
+        ]
+        assessed = assess_leads(candidates, profile, "")
+        heads, _ = shortlists(assessed, citywide=False, min_m2=None)
+        assert [row.url for row in heads] == [row.url for row in rows[:5]]
+        assert all(
+            any(g.field == "commute.max" and g.status == "UNKNOWN" for g in row.criteria_gaps)
+            for row in heads
+        )
+
+
+async def test_structured_amenities_require_boolean_evidence_on_matched_rental_unit():
+    from app.research_pilot import assess_leads, check_detail
+
+    row = Lead(
+        title="Tin",
+        url="https://trohanoi.com/ha-noi/test/tin",
+        source="Trọ Hà Nội",
+        price_quote="3 triệu/tháng",
+        rent_vnd=3_000_000,
+    )
+
+    def feature(name, value):
+        return {"@type": "LocationFeatureSpecification", "name": name, "value": value}
+
+    # The shape and labels are from the publisher's subject. Extra test entries exercise conflicts.
+    subject = {
+        "@type": "RealEstateListing",
+        "url": row.url,
+        "about": {
+            "@type": "Accommodation",
+            "address": {
+                "@type": "PostalAddress",
+                "addressCountry": "VN",
+                "addressRegion": "Hà Nội",
+                "streetAddress": "ngõ 32 chùa hà",
+                "addressLocality": "Phường Cầu Giấy, Cầu Giấy",
+            },
+            "amenityFeature": [
+                feature("Điều hòa", True),
+                feature("Không chung chủ", True),
+                feature("WC riêng", True),
+                feature("WC riêng", False),
+                feature("Thang máy", "false"),
+            ],
+        },
+    }
+    body = f'<script type="application/ld+json">{json.dumps(subject)}</script>'
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, text=body))
+    ) as client:
+        checked = await check_detail(client, row)
+    items = {
+        key: {"state": "KNOWN", "value": value, "strength": "SOFT"}
+        for key, value in {
+            "location.area": "Cầu Giấy",
+            "amenities.air_conditioning": True,
+            "amenities.private_bathroom": True,
+            "amenities.elevator": True,
+            "living_rules.owner_shared": True,
+        }.items()
+    }
+    gaps = {
+        g.field: g for g in assess_leads([checked], {"items": items}, "Cầu Giấy")[0].criteria_gaps
+    }
+    assert {k: g.status for k, g in gaps.items()} == {
+        "amenities.private_bathroom": "UNKNOWN",
+        "amenities.elevator": "UNKNOWN",
+        "living_rules.owner_shared": "DIFFERS",
+    }
+    assert not gaps["living_rules.owner_shared"].observed
+    assert checked.amenity_facts["amenities.air_conditioning"].name == "Điều hòa"
+
+
+def test_replay_locality_levels_from_80_blind_hanoi_observations():
+    """Replay the locality column only, conditioning on a verified Hanoi PostalAddress region."""
+    from collections import Counter
+    from pathlib import Path
+
+    from app.publisher_locality import compare_locality
+
+    directory = Path(__file__).resolve().parents[2] / "reports" / "f02-blind-hanoi"
+    cases = json.loads((directory / "protocol.json").read_text("utf8"))["cases"]
+    outcomes = Counter()
+    for path in directory.glob("judgments-*.jsonl"):
+        for line in path.read_text("utf8").splitlines():
+            row = json.loads(line)
+            requested = cases[row["case"]]["district"]
+            locality = row["published_locality"]
+            verdict, _ = compare_locality(requested, locality, "Hà Nội", None)
+            outcomes[(row["district"], verdict)] += 1
+            if verdict == "PASS":
+                # Same observation under a different district requirement, with no street evidence.
+                outside = "Quận " + next(
+                    c["district"] for c in cases.values() if c["district"] != requested
+                )
+                assert compare_locality(outside, locality, "Hà Nội", None)[0] == "DIFFERS"
+            assert compare_locality(requested, locality, None, None)[0] == "UNKNOWN"
+    assert outcomes == {("PASS", "PASS"): 75, ("PASS", "UNKNOWN"): 4, ("UNKNOWN", "UNKNOWN"): 1}
+
+
+@pytest.mark.parametrize(
+    ("detail_district", "expected"),
+    [("Nam Từ Liêm", "DIFFERS"), ("Cầu Giấy", "UNKNOWN"), (None, "UNKNOWN")],
+)
+@pytest.mark.parametrize("price", [3_000_000, 3_500_000])
+async def test_eno_compares_typed_district_on_consistent_active_detail(
+    detail_district, expected, price
+):
+    from app.research_pilot import assess_leads
+
+    card = {
+        "id": "unit",
+        "title": "Phố Cầu Giấy",
+        "url": "https://eno.vn/listings/unit",
+        "price": 3_000_000,
+        "price_unit": "VND/month",
+        "subcategory": "room-rental",
+        "listing_type": "rent",
+        "district": "Nam Từ Liêm",
+        "city": "Ha Noi",
+    }
+
+    def fetch(req):
+        name = json.loads(req.content)["params"]["name"]
+        result = (
+            {"listings": [card]}
+            if name == "search_listings"
+            else {
+                "listing": {
+                    **card,
+                    "district": detail_district,
+                    "price": price,
+                    "status": "active",
+                }
+            }
+        )
+        return httpx.Response(200, json={"result": {"structuredContent": result}})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(fetch)) as client:
+        _, rows = await read_eno(client, None, "Cầu Giấy")
+    doc = {"items": {"location.area": {"value": "Cầu Giấy", "state": "KNOWN", "strength": "HARD"}}}
+    assert assess_leads(rows, doc, "Cầu Giấy")[0].criteria_gaps[0].status == expected
+
+
+def test_unqualified_area_does_not_exclude_a_namesake_ward():
+    from app.publisher_locality import compare_locality
+
+    location = ("Phường Cầu Giấy, Nam Từ Liêm", "Hà Nội", "Phố A")
+    assert compare_locality("Cầu Giấy", *location)[0] == "UNKNOWN"
+    assert compare_locality("Quận Cầu Giấy", *location)[0] == "DIFFERS"
+    assert compare_locality("Phường Cầu Giấy", *location)[0] == "PASS"

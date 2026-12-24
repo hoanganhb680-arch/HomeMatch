@@ -1,34 +1,52 @@
-"""Discover attributed Hanoi rental leads within the per-source read budgets."""
+"""Discover attributed rentals within the per-source read budgets."""
 
 import asyncio
 import json
 import re
-import unicodedata
-from collections import Counter, deque
+from collections import Counter
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
-from itertools import groupby
-from urllib.parse import urldefrag, urlsplit
+from urllib.parse import urldefrag
 
 import httpx
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, NavigableString, Tag
 from pydantic import Field
 
-from .domain import FIELD_POLICIES, InputModel, Versions
+from .domain import InputModel, Versions
 from .listing_evidence import (
-    CriterionGap,
+    RENTAL_UNIT_TYPES,
+    TITLE_AREA,
     Lead,
-    hard_floor_area,
+    amenity_observations,
     lead_order,
     price_observation,
     publication_date,
     published_floor_area,
+    published_point,
 )
-from .rent_evidence import normalize, read_prices, supports_bounds
-from .research_eno import read_eno
+from .publisher_locality import area_key, district_key
+from .rent_evidence import HEADING_FIELDS, WHOLE_UNIT, normalize, read_prices, supports_bounds
+from .research_geo import PlaceQuery, lookup_places
+from .research_local import PORTAL_PRICE
+from .research_matching import assess_leads, criterion_finding
+from .research_offers import area_evidence, split_offers
+from .research_plan import form_search_document
+from .research_ranking import across_districts, portal_district, shortlists
+from .research_web import WebDiscovery, publisher_url
 
-CAMPUS_PAGE = "https://trohanoi.com/gan-ptit-ha-dong"
+# Public facade for discovery, offline replay and historical evaluation tools.
+__all__ = [
+    "across_districts",
+    "assess_leads",
+    "campus_leads",
+    "discover",
+    "form_search_document",
+    "read_campus",
+    "shortlists",
+]
+
 PORTAL = "https://trohanoi.com"
+PORTAL_REGION = "Hà Nội"
 DETAIL_CONCURRENCY = 5
 DETAIL_BUDGET = 15
 
@@ -40,7 +58,7 @@ class PilotRequest(InputModel):
 
 class HanoiSearchRequest(PilotRequest):
     max_rent_vnd: int | None = Field(default=None, strict=True, gt=0, le=1_000_000_000)
-    area: str = Field(default="", max_length=160)
+    area: str | None = Field(default=None, max_length=160)
 
 
 def listing_subject(page: BeautifulSoup, url: str) -> dict:
@@ -94,6 +112,178 @@ def contradicts_rent(offer: dict, rent: int) -> bool:
     return False
 
 
+def description_text(page: BeautifulSoup) -> str:
+    """Keep inline modifiers attached to their value. Only br creates a new row."""
+
+    def paragraph(node: Tag) -> str:
+        return "".join(
+            str(part) if type(part) is NavigableString else "\n"
+            for part in node.descendants
+            if type(part) is NavigableString or (isinstance(part, Tag) and part.name == "br")
+        ).strip()
+
+    return "\n".join(paragraph(node) for node in page.select("p.detail-copy"))
+
+
+def unit_price_field(
+    body: str, row: Lead, area: float, address: dict, context: tuple[str, ...]
+) -> dict | None:
+    """Parse a unit + address + scalar record only with matching publisher metadata.
+
+    Never drop free prose surrounding a monetary expression. The address span
+    must be accounted for by the structured address, not arbitrary title text.
+    """
+    size = TITLE_AREA.search(body)
+    title_size = TITLE_AREA.search(row.title)
+    if not size or not title_size or len(TITLE_AREA.findall(body)) != 1:
+        return None
+    unit = normalize(body[: size.start()])
+    if unit not in WHOLE_UNIT or unit != normalize(row.title[: title_size.start()]):
+        return None
+    if float(size[1].replace(",", ".")) != area:
+        return None
+    tail = body[size.end() :]
+    # A publisher sentence may be followed by other sections. Keep them
+    # attached for the same ambiguity/contradiction checks as any price table.
+    headings = "|".join(re.escape(label.strip()) for label in HEADING_FIELDS)
+    parts = re.split(rf",\s+(?=(?:{headings})\s)", tail, flags=re.IGNORECASE)
+    if len(parts) != 2:
+        return None
+    location = re.sub(r"^(?:tại|at)\s+", "", parts[0].strip(), flags=re.IGNORECASE)
+    place = area_key(location)
+    address_keys = [
+        area_key(address[key])
+        for key in ("streetAddress", "addressLocality", "addressRegion")
+        if isinstance(address.get(key), str)
+    ]
+    if not place or not any(
+        key and f"-{place}-" in f"-{key}-" for key in address_keys + ["-".join(address_keys)]
+    ):
+        return None
+    field = parts[-1].strip()
+    if not normalize(field).startswith(HEADING_FIELDS):
+        return None
+    if re.search(r"[<>≈~≤≥/+×]", location):
+        return None
+    result = price_observation(field.split(maxsplit=1)[1], row.rent_vnd, context=context)
+    if result["evidence"] == "MONTHLY_MENTION":
+        return {
+            **result,
+            "price_locator": "about.floorSize + address + description + offers.priceSpecification",
+        }
+    return None
+
+
+def portal_observation(
+    page: BeautifulSoup, subject: dict, row: Lead, *, structured_only=False
+) -> Lead | None:
+    offer = subject.get("offers", {})
+    availability = (
+        str(offer.get("availability", "") if isinstance(offer, dict) else "")
+        .rstrip("/")
+        .rsplit("/", 1)[-1]
+    )
+    if availability in ("SoldOut", "OutOfStock", "Discontinued"):
+        return None
+    about = subject.get("about")
+    address = about.get("address") if isinstance(about, dict) else None
+    street = address.get("streetAddress") if isinstance(address, dict) else None
+    location = {}
+    if (
+        isinstance(address, dict)
+        and about.get("@type") in RENTAL_UNIT_TYPES
+        and address.get("@type") == "PostalAddress"
+        and (
+            address.get("addressCountry") == "VN"
+            and isinstance(address.get("addressLocality"), str)
+            and isinstance(address.get("addressRegion"), str)
+        )
+    ):
+        location = {
+            "published_locality": address["addressLocality"],
+            "published_region": address["addressRegion"],
+        }
+    is_facebook = any(
+        normalize(label.get_text()) == "facebook" for label in page.select(".detail-source strong")
+    )
+    body = description_text(page)
+    structured_area = published_floor_area(subject, None if structured_only else row.title)
+    measured = {} if structured_only else area_evidence(body, row.title, structured=structured_area)
+    facts, conflicts = amenity_observations(about) if isinstance(about, dict) else ({}, [])
+    conflicts.extend(measured.pop("conflicting_fields", []))
+    context = (row.title, row.price_quote, str(subject.get("name") or ""))
+    observation = (
+        {
+            "evidence": "UNCERTAIN_DETAIL",
+            "detail_price_quote": None,
+            "area_locator": "about.floorSize",
+        }
+        if structured_only
+        else price_observation(body, row.rent_vnd, context=context)
+    )
+    if not isinstance(offer, dict) or contradicts_rent(offer, row.rent_vnd):
+        observation = {"evidence": "UNCERTAIN_DETAIL", "detail_price_quote": None}
+        if isinstance(offer, dict):
+            conflicts.extend(["budget.max", "budget.target"])
+    elif observation["evidence"] != "MONTHLY_MENTION" and not row.range_card:
+        spec = offer.get("priceSpecification") or {}
+        if (
+            spec.get("unitCode") == "MON"
+            and spec.get("priceCurrency") == "VND"
+            and same_amount(spec.get("price"), row.rent_vnd)
+            and same_amount(offer.get("price"), row.rent_vnd)
+        ):
+            bound = None
+            if (
+                not structured_only
+                and structured_area
+                and location
+                and "floor_area.min" not in conflicts
+            ):
+                bound = unit_price_field(body, row, structured_area, address, context)
+            observation.update(
+                bound
+                or {
+                    "published_monthly_vnd": row.rent_vnd,
+                    "price_locator": PORTAL_PRICE,
+                }
+            )
+    return row.model_copy(
+        update={
+            "observed_at": datetime.now(UTC),
+            "publisher_origin": "Facebook" if is_facebook else None,
+            **observation,
+            **location,
+            "published_point": published_point(about) if isinstance(about, dict) else None,
+            "amenity_facts": facts,
+            "conflicting_fields": conflicts,
+            "posted_on": publication_date(subject.get("datePosted")) or row.posted_on,
+            "street_address": street if isinstance(street, str) else None,
+            "floor_area_m2": None if "floor_area.min" in conflicts else structured_area,
+            **(measured if not isinstance(about, dict) or "floorSize" not in about else {}),
+        }
+    )
+
+
+async def read_portal_offers(client, card: Lead, *, reader=None) -> list[Lead]:
+    response = await client.get(card.url)
+    if response.status_code in (404, 410):
+        return []
+    response.raise_for_status()
+    page = BeautifulSoup(response.text, "html.parser")
+    row = portal_observation(
+        page, listing_subject(page, card.url), card, structured_only=reader is not None
+    )
+    if not row:
+        return []
+    if reader is not None:
+        return await reader(row, description_text(page))
+    variants = split_offers(row, description_text(page))
+    if variants or card.range_card:
+        return variants
+    return [row]
+
+
 async def check_detail(client: httpx.AsyncClient, row: Lead) -> Lead | None:
     try:
         res = await client.get(row.url)
@@ -101,40 +291,51 @@ async def check_detail(client: httpx.AsyncClient, row: Lead) -> Lead | None:
             return None
         res.raise_for_status()
         page = BeautifulSoup(res.text, "html.parser")
-        subject = listing_subject(page, row.url)
-        offer = subject.get("offers", {})
-        if not isinstance(offer, dict):
-            return row.model_copy(update={"evidence": "UNCERTAIN_DETAIL"})
-        availability = str(offer.get("availability", "")).rstrip("/").rsplit("/", 1)[-1]
-        if availability in ("SoldOut", "OutOfStock", "Discontinued"):
-            return None
-        about = subject.get("about")
-        address = about.get("address") if isinstance(about, dict) else None
-        street = address.get("streetAddress") if isinstance(address, dict) else None
-        is_facebook = any(
-            normalize(label.get_text()) == "facebook"
-            for label in page.select(".detail-source strong")
-        )
-        description = page.select_one("p.detail-copy")
-        body = description.get_text(" ", strip=True) if description else ""
-        observation = price_observation(body, row.rent_vnd)
-        if contradicts_rent(offer, row.rent_vnd):
-            observation = {"evidence": "UNCERTAIN_DETAIL", "detail_price_quote": None}
-        return row.model_copy(
-            update={
-                "publisher_origin": "Facebook" if is_facebook else None,
-                **observation,
-                "posted_on": publication_date(subject.get("datePosted")) or row.posted_on,
-                "street_address": street if isinstance(street, str) else None,
-                "floor_area_m2": published_floor_area(subject, row.title),
-            }
-        )
+        return portal_observation(page, listing_subject(page, row.url), row)
     except httpx.HTTPError:
-        pass
-    return row
+        return row
 
 
-def campus_leads(html: str, ceiling: int | None) -> tuple[int, list[Lead]]:
+async def read_discovered_room(
+    client: httpx.AsyncClient, url: str, ceiling: int | None, *, structured_only=False
+):
+    if publisher_url(url) != url:
+        return None
+    response = await client.get(url)
+    response.raise_for_status()
+    page = BeautifulSoup(response.text, "html.parser")
+    subject = listing_subject(page, url)
+    offer = subject.get("offers")
+    about = subject.get("about")
+    title = subject.get("name") or (about.get("name") if isinstance(about, dict) else None)
+    if not isinstance(title, str) or not isinstance(offer, dict):
+        return None
+    raw = str(offer.get("price", ""))
+    if not raw.isascii() or not raw.isdigit() or len(raw) > 10:
+        return None
+    rent = int(raw)
+    quote = f"{rent} VND"
+    if (
+        not rent
+        or (ceiling is not None and rent > ceiling)
+        or contradicts_rent(offer, rent)
+        or (not structured_only and not supports_bounds(f"{title}. {quote}", quote, rent, rent))
+    ):
+        return None
+    row = Lead(
+        title=title,
+        url=url,
+        source="Trọ Hà Nội",
+        rent_vnd=rent,
+        price_quote=quote,
+        discovered_via="SearXNG · Mwmbl",
+    )
+    return portal_observation(page, subject, row, structured_only=structured_only)
+
+
+def campus_leads(
+    html: str, ceiling: int | None, *, include_intervals: bool = False, structured_only=False
+) -> tuple[int, list[Lead]]:
     soup = BeautifulSoup(html, "html.parser")
     cards = soup.select("article.listing")
     if not cards:
@@ -153,19 +354,26 @@ def campus_leads(html: str, ceiling: int | None) -> tuple[int, list[Lead]]:
         title = link.get_text(" ", strip=True)
         posted = card.select_one("time[datetime]")
         prices = read_prices(quote)
-        if len(prices) != 1 or not prices[0].monthly or prices[0].lower != prices[0].upper:
+        if len(prices) != 1 or not prices[0].monthly:
             continue
         rent = prices[0].lower
+        interval = prices[0].upper != rent
+        if interval and not include_intervals:
+            continue
         if (
             rent
             and (ceiling is None or rent <= ceiling)
-            and supports_bounds(f"{title}. {quote}", quote, rent, rent)
+            and (
+                structured_only
+                or supports_bounds(f"{title}. {quote}", quote, rent, prices[0].upper)
+            )
         ):
             leads.append(
                 Lead(
                     title=title,
                     url=urldefrag("https://trohanoi.com" + href).url,
                     price_quote=quote,
+                    range_card=interval,
                     rent_vnd=rent,
                     source="Trọ Hà Nội",
                     posted_on=publication_date(posted.get("datetime")) if posted else None,
@@ -174,46 +382,24 @@ def campus_leads(html: str, ceiling: int | None) -> tuple[int, list[Lead]]:
     return len(cards), leads
 
 
-def area_key(text: str) -> str:
-    folded = unicodedata.normalize("NFKD", text.casefold().replace("đ", "d"))
-    return "-".join(
-        re.findall("[a-z0-9]+", "".join(c for c in folded if not unicodedata.combining(c)))
-    )
-
-
-async def hanoi_page(client: httpx.AsyncClient, area: str) -> httpx.URL:
+async def hanoi_page(client: httpx.AsyncClient, area: str, *, alternatives=None) -> httpx.URL:
     if not area:
         return httpx.URL(PORTAL + "/ha-noi")
-    key = area_key(area)
+    key = district_key(area) or area_key(area)
     try:
         directory = await client.get(PORTAL + "/khu-vuc")
         directory.raise_for_status()
+        if alternatives is not None:
+            from .research_discovery import directory_paths
+
+            alternatives.extend(directory_paths(directory.text, area))
         for link in BeautifulSoup(directory.text, "html.parser").select("main a[href]"):
             path = link.get("href")
             if path in (f"/ha-noi/{key}", f"/gan-{key}") and key:
                 return httpx.URL(PORTAL + path)
     except httpx.HTTPError:
         pass
-    return httpx.URL(PORTAL + "/tim-phong", params={"province": "ha-noi", "q": area})
-
-
-def portal_district(row: Lead) -> str:
-    path = urlsplit(row.url).path.split("/")
-    return path[2] if row.source == "Trọ Hà Nội" and len(path) >= 4 else ""
-
-
-def across_districts(rows: list[Lead]) -> list[Lead]:
-    groups: dict[str, deque] = {}
-    for row in rows:
-        groups.setdefault(portal_district(row), deque()).append(row)
-    queue = deque(groups.values())
-    result = []
-    while queue:
-        group = queue.popleft()
-        result.append(group.popleft())
-        if group:
-            queue.append(group)
-    return result
+    return httpx.URL(PORTAL + "/tim-phong", params={"q": area})
 
 
 def missing_district_pages(directory: str, rows: list[Lead]) -> list[str]:
@@ -236,8 +422,13 @@ async def read_campus(
     ceiling: int | None,
     area: str | None = None,
     pages_read: list[str] | None = None,
+    *,
+    web: WebDiscovery | None = None,
+    detail_limit: int | None = None,
 ):
-    url = await hanoi_page(client, area) if area is not None else httpx.URL(CAMPUS_PAGE)
+    if detail_limit is None:
+        detail_limit = DETAIL_BUDGET
+    url = await hanoi_page(client, area or "")
     response = await client.get(url)
     response.raise_for_status()
     count, rows = campus_leads(response.text, ceiling)
@@ -283,145 +474,61 @@ async def read_campus(
     ordered = sorted(unique.values(), key=lead_order)
     if area == "":
         ordered = across_districts(ordered)
+    # Reserve existing detail slots for genuinely new URLs; duplicate hits spend no read.
+    extra_urls = (
+        [url for url in web.urls if url not in unique][: min(3, detail_limit)] if web else []
+    )
+    extra = await asyncio.gather(
+        *(read_discovered_room(client, url, ceiling) for url in extra_urls),
+        return_exceptions=True,
+    )
+    admitted = [row for row in extra if isinstance(row, Lead)]
+    if web is not None:
+        web.report.update(
+            detail_attempts=len(extra_urls),
+            new_listings=len(admitted),
+            detail_errors=sum(isinstance(row, Exception) for row in extra),
+        )
+    remaining = detail_limit - len(extra_urls)
     checked = []
-    for offset in range(0, min(len(ordered), DETAIL_BUDGET), DETAIL_CONCURRENCY):
-        batch = ordered[offset : min(offset + DETAIL_CONCURRENCY, DETAIL_BUDGET)]
+    for offset in range(0, min(len(ordered), remaining), DETAIL_CONCURRENCY):
+        batch = ordered[offset : min(offset + DETAIL_CONCURRENCY, remaining)]
         checked.extend(await asyncio.gather(*(check_detail(client, row) for row in batch)))
     # Preserve the card-only evidence for entries beyond the per-request detail budget.
-    return count, [row for row in checked if row is not None] + ordered[len(checked) :]
+    if area:
+        admitted = [row for row in admitted if portal_area_evidenced(row, area)]
+    candidates = [row for row in checked if row is not None] + ordered[len(checked) :] + admitted
+    if area and url.path == "/tim-phong":
+        candidates = [row for row in candidates if portal_area_evidenced(row, area)]
+    return count, candidates
 
 
-def assess_leads(rows, document: dict, area: str | None) -> list[Lead]:
-    requests = {
-        key: item
-        for key, item in document["items"].items()
-        if item.get("state") == "KNOWN" and key != "priorities"
-    }
-    # A form query may supply a location independently of the saved profile.
-    location = area if area is not None else "PTIT Hà Đông"
-    if (
-        location
-        and area_key(location) != "ha-noi"
-        and all(
-            area_key(str(requests.get(key, {}).get("value", ""))) != area_key(location)
-            for key in ("location.area", "location.anchor")
-        )
-    ):
-        requests["query.area"] = {"value": location, "strength": None}
-    cost_scope = requests.get("budget.cost_scope", {}).get("value")
-    assessed = []
-    for row in rows:
-        gaps = [
-            gap
-            for key, item in requests.items()
-            if (gap := criterion_gap(row, key, item, cost_scope)) is not None
-        ]
-        assessed.append(row.model_copy(update={"criteria_gaps": gaps}))
-    return assessed
+def portal_area_evidenced(row: Lead, area: str) -> bool:
+    """A full-text hit from the local portal alone cannot establish geographic coverage."""
+    return criterion_finding(row, "query.area", {"value": area}, None).status == "PASS"
 
 
-def criterion_gap(row: Lead, key: str, item: dict, cost_scope: str | None) -> CriterionGap | None:
-    wanted = item["value"]
-    status = "UNKNOWN"
-    reason = None
-    observed = None
-    if key in ("query.area", "location.area"):
-        parts = {area_key(part) for part in (row.street_address or "").split(",") if part.strip()}
-        if area_key(wanted) in parts:
-            return None
-    elif key in ("floor_area.min", "floor_area.target") and row.floor_area_m2 is not None:
-        observed = row.floor_area_m2
-        if observed == wanted or (key == "floor_area.min" and observed >= wanted):
-            return None
-        status = "DIFFERS" if key == "floor_area.min" else "OTHER_VALUE"
-    elif key in ("budget.max", "budget.target", "budget.cost_scope"):
-        if cost_scope != "RENT_ONLY":
-            reason = "TOTAL_COST" if cost_scope == "TOTAL_COST" else "COST_SCOPE"
-        elif row.evidence == "MONTHLY_MENTION":
-            observed = row.rent_vnd
-            if (
-                key == "budget.cost_scope"
-                or observed == wanted
-                or (key == "budget.max" and observed <= wanted)
-            ):
-                return None
-            status = "DIFFERS" if key == "budget.max" else "OTHER_VALUE"
-    field = "location.area" if key == "query.area" else key
-    return CriterionGap(
-        field=key,
-        label=FIELD_POLICIES[field].label,
-        value=wanted,
-        strength=item.get("strength"),
-        status=status,
-        reason=reason,
-        observed=observed,
-    )
+async def anchor_city(client, anchor: str) -> str | None:
+    places = await lookup_places(client, PlaceQuery(query=anchor))
+    matches = [p for p in places if area_key((p.name or "").split("(", 1)[0]) == area_key(anchor)]
+    if not matches or any(not p.city or p.country_code != "VN" for p in matches):
+        return None
+    cities = {area_key(p.city) for p in matches}
+    return matches[0].city if len(cities) == 1 and "" not in cities else None
 
 
-def shortlists(rows, *, citywide: bool, min_m2: float | None) -> tuple[list[Lead], list[Lead]]:
-    def evidence_tier(row):
-        return (
-            sum(g.strength == "HARD" for g in row.criteria_gaps),
-            min_m2 is not None and row.floor_area_m2 is None,
-            len(row.criteria_gaps),
-        )
+async def discover(
+    ceiling: int | None,
+    area: str | None = "",
+    *,
+    document: dict,
+    on_source=None,
+    engine=None,
+    hooks=None,
+    ablate=None,
+) -> dict:
+    from .research_runtime import configured_engine
+    from .research_scheduler import scheduled_search
 
-    ordered = sorted(
-        (
-            row
-            for row in rows
-            if (min_m2 is None or row.floor_area_m2 is None or row.floor_area_m2 >= min_m2)
-            and not any(g.strength == "HARD" and g.status == "DIFFERS" for g in row.criteria_gaps)
-        ),
-        key=lambda row: (evidence_tier(row), lead_order(row)),
-    )
-    shortlist = [row for row in ordered if row.evidence == "MONTHLY_MENTION"]
-    if citywide:
-        shortlist = [
-            row
-            for _, tier in groupby(shortlist, evidence_tier)
-            for row in across_districts(list(tier))
-        ]
-    return shortlist[:5], [row for row in ordered if row.evidence != "MONTHLY_MENTION"][:5]
-
-
-async def discover(ceiling: int | None, area: str | None = "", *, document: dict) -> dict:
-    if area is not None and area_key(area) == "ha-noi":
-        area = ""
-    portal_pages: list[str] = []
-    async with httpx.AsyncClient(timeout=6) as client:
-        reads = await asyncio.gather(
-            read_campus(client, ceiling, area, portal_pages),
-            read_eno(client, ceiling, area if area is not None else "Hà Đông"),
-            return_exceptions=True,
-        )
-    leads = {}
-    sources = []
-    for name, read in zip(("Trọ Hà Nội", "eno.vn"), reads, strict=True):
-        if isinstance(read, BaseException):
-            sources.append({"name": name, "status": "UNAVAILABLE", "read": None})
-            continue
-        count, rows = read
-        sources.append({"name": name, "status": "OK", "read": count})
-        for row in rows:
-            leads[row.url] = row
-    min_m2 = hard_floor_area(document)
-    assessed = assess_leads(leads.values(), document, area)
-    shortlist, uncertain = shortlists(assessed, citywide=area == "", min_m2=min_m2)
-    return {
-        "checked_at": datetime.now(UTC),
-        "sources": sources,
-        "max_rent_vnd": ceiling,
-        "area": area if area is not None else "PTIT Hà Đông",
-        "portal_pages": portal_pages,
-        "leads": shortlist,
-        "uncertain": uncertain,
-        "min_floor_area_m2": min_m2,
-        "unverified_conditions": list(
-            dict.fromkeys(
-                note["text"]
-                for note in document["unresolved_notes"]
-                if note.get("state") != "RESOLVED"
-            )
-        ),
-    }
+    selected = configured_engine() if engine is None else engine
+    return await scheduled_search(ceiling, area, document, on_source, selected, hooks, ablate)

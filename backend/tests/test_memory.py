@@ -220,6 +220,51 @@ def test_local_graphiti_retrieval_uses_the_original_episode_without_query_embedd
         assert provider.search(owner, query, 0.8) == []
 
 
+@pytest.mark.skipif(os.getenv("HOMEMATCH_TEST_FALKORDB") != "1", reason="uses local FalkorDB")
+def test_recall_distinguishes_superseded_claim_from_active_claim():
+    from app.graphiti_memory import GraphitiProvider
+
+    provider = GraphitiProvider(Settings(graphiti_gemini_key="fixture-only"))
+    key = uuid4().hex
+    owner = provider.create_user(key)
+    previous = "Tôi từng gửi xe ở bãi Ngọc Lan."
+    current = "Giờ tôi gửi xe ở bãi Hướng Dương."
+
+    async def seed_history():
+        async with (
+            provider._database(3) as database,
+            provider._graph(database, owner, timeout=3) as graph,
+        ):
+            await graph.build_indices_and_constraints()
+            for fact in [previous, current]:
+                await database.select_graph(owner).query(
+                    "CREATE (a:Entity {uuid: $a}), (b:Entity {uuid: $b}), "
+                    "(a)-[:RELATES_TO {uuid: $id, group_id: $owner, fact: $fact, name: 'USES', "
+                    "episodes: [], created_at: $created, invalid_at: $invalid}]->(b)",
+                    {
+                        "a": uuid4().hex,
+                        "b": uuid4().hex,
+                        "id": uuid4().hex,
+                        "owner": owner,
+                        "fact": fact,
+                        "created": "2026-11-01T00:00:00+00:00",
+                        "invalid": "2026-11-15T00:00:00+00:00" if fact == previous else None,
+                    },
+                )
+
+    try:
+        asyncio.run(seed_history())
+        results = provider.search(owner, "gửi xe", 0.8)
+        assert current in results
+        prior = next(result for result in results if previous in result)
+        assert "2026-11-15" in prior and results.index(current) < results.index(prior)
+        paraphrase = "Phương tiện cá nhân để tại địa điểm nào?"
+        hits = provider.search(owner, paraphrase, 0.8)
+        print(f"Paraphrase retrieved current fact: {any(current in hit for hit in hits)}")
+    finally:
+        provider.delete(owner, key)
+
+
 @pytest.mark.live
 @pytest.mark.skipif(os.getenv("HOMEMATCH_TEST_GRAPHITI") != "1", reason="uses Gemini and FalkorDB")
 def test_local_graphiti_ingests_recalls_and_deletes_one_vietnamese_episode(monkeypatch):
@@ -268,3 +313,108 @@ def test_local_graphiti_ingests_recalls_and_deletes_one_vietnamese_episode(monke
         assert provider.task(provider.delete(user, key)) == "succeeded"
         assert provider.search(user, query, 0.8) == []
         print(f"Gemini generate={generation_calls} embed={embedding_calls}")
+
+
+@pytest.mark.parametrize(
+    ("choice", "host", "key", "expected"),
+    [
+        (None, None, None, "none"),
+        (None, "local", None, "graphiti"),
+        (None, None, "fixture", "zep"),
+        ("none", "local", "fixture", "none"),
+        ("zep", "local", "fixture", "zep"),
+        ("graphiti", "local", "fixture", "graphiti"),
+    ],
+)
+def test_provider_configuration(choice, host, key, expected):
+    assert (
+        Settings(memory_provider=choice, graphiti_host=host, zep_key=key).selected_memory_provider()
+        == expected
+    )
+
+
+@pytest.mark.parametrize(
+    ("choice", "host", "key"),
+    [
+        (None, "local", "fixture"),
+        ("graphiti", None, "fixture"),
+        ("zep", "local", None),
+        ("unknown", None, None),
+    ],
+)
+def test_invalid_provider_configuration_fails_before_sending_data(choice, host, key):
+    with pytest.raises(ValueError, match="MEMORY_PROVIDER"):
+        MemoryService(None, None, Settings(memory_provider=choice, graphiti_host=host, zep_key=key))
+
+
+async def test_changing_backend_cannot_transfer_consent_queue_or_remote_ids(store):
+    original, first, sessions = store
+    original.set_enabled("an", True)
+    enqueue(original, sessions)
+    second = Provider()
+    second.name = "graphiti"
+    changed = MemoryService(sessions, original.engine, Settings(), provider=second, poll_interval=0)
+    assert not changed.step()
+    with pytest.raises(MemoryConflict):
+        changed.set_enabled("an", True)
+    enqueue(changed, sessions)
+    assert original.step()
+    assert changed.status("an")["bound_provider"] == "zep"
+    assert not await changed.retrieve("an", "thread", "nhắc lại", accepted_revision=1)
+    assert changed.delete("an")["status"] == "WAITING"
+    assert not changed.step()
+    assert not second.sent and not second.deleted
+    first.tasks["ingestion"] = "succeeded"
+    original.step()
+    original.step()
+    first.tasks["deletion"] = "succeeded"
+    original.step()
+    assert changed.status("an")["deletion"]["status"] == "COMPLETED"
+    assert changed.set_enabled("an", True)["bound_provider"] == "graphiti"
+    with sessions() as db:
+        assert len(db.query(Outbox).all()) == 1
+
+
+@pytest.mark.parametrize("definite", [True, False])
+def test_graphiti_only_releases_outbox_when_ingestion_definitely_failed(
+    store, monkeypatch, definite
+):
+    from google.genai.errors import ServerError
+
+    from app.graphiti_memory import GraphitiProvider
+
+    original, _, sessions = store
+    provider = GraphitiProvider(Settings(graphiti_gemini_key="fixture-only"))
+    memory = MemoryService(
+        sessions, original.engine, Settings(), provider=provider, poll_interval=0
+    )
+    deleted = []
+
+    async def extract(_user, _contents, _key):
+        if not definite:
+            raise TimeoutError("Graph operation timed out")
+        provider_error = ServerError(
+            504, {"error": {"message": "Deadline", "status": "DEADLINE_EXCEEDED"}}
+        )
+        raise RuntimeError("Graphiti extraction failed") from provider_error
+
+    async def remove(user):
+        deleted.append(user)
+
+    monkeypatch.setattr(provider, "_ingest", extract)
+    monkeypatch.setattr(provider, "_delete", remove)
+    memory.set_enabled("an", True)
+    enqueue(memory, sessions)
+    assert memory.step()
+    with sessions() as db:
+        event = db.get(Outbox, 1)
+        assert (event.state, event.attempts) == (("FAILED" if definite else "UNKNOWN"), 1)
+    assert memory.delete("an")["status"] == "WAITING"
+    assert memory.step()
+    if definite:
+        assert memory.step()
+        assert len(deleted) == 1
+        assert memory.status("an")["deletion"]["status"] == "COMPLETED"
+    else:
+        assert not deleted
+        assert memory.status("an")["deletion"]["status"] == "NEEDS_RECONCILIATION"

@@ -170,6 +170,34 @@ class Snapshot(Base):
     document: Mapped[dict] = mapped_column(Json)
 
 
+class ResearchJob(Base):
+    __tablename__ = "research_jobs"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "request_id"),
+        Index("ix_research_queue", "status", "created_at"),
+        Index("ix_research_history", "search_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"))
+    search_id: Mapped[str] = mapped_column(ForeignKey("search_contexts.id"))
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("agent_runs.id"), unique=True)
+    snapshot_id: Mapped[str] = mapped_column(ForeignKey("profile_snapshots.id"))
+    versions: Mapped[dict] = mapped_column(Json)
+    request_id: Mapped[str] = mapped_column(String(36))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    inputs: Mapped[dict] = mapped_column(Json, default=dict)
+    origin: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(20), default="QUEUED")
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+    deadline: Mapped[float] = mapped_column(Float)
+    lease: Mapped[str | None] = mapped_column(String(36))
+    lease_until: Mapped[float | None] = mapped_column(Float)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    report: Mapped[dict] = mapped_column(Json, default=dict)
+    expires_at: Mapped[float | None] = mapped_column(Float, index=True)
+
+
 class Privacy(Base):
     __tablename__ = "privacy_settings"
 
@@ -177,6 +205,7 @@ class Privacy(Base):
     memory_enabled: Mapped[bool] = mapped_column(default=False)
     memory_epoch: Mapped[int] = mapped_column(Integer, default=0)
     consent_revision: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    memory_provider: Mapped[str | None] = mapped_column(String(16))
     zep_user_id: Mapped[str | None] = mapped_column(String(64))
     zep_user_epoch: Mapped[int | None] = mapped_column(Integer)
     deletion: Mapped[dict] = mapped_column(Json, default=dict)

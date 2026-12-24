@@ -1,6 +1,7 @@
 services:
   api:
     environment:
+      MEMORY_PROVIDER: ${MEMORY_PROVIDER:-graphiti}
       GRAPHITI_HOST: falkordb
       GRAPHITI_GEMINI_API_KEY: ${GRAPHITI_GEMINI_API_KEY:?set the Google API key for memory}
       GRAPHITI_GEMINI_MODEL: ${GRAPHITI_GEMINI_MODEL:-gemini-3.1-flash-lite}
@@ -10,6 +11,7 @@ services:
         condition: service_healthy
   worker:
     environment:
+      MEMORY_PROVIDER: ${MEMORY_PROVIDER:-graphiti}
       GRAPHITI_HOST: falkordb
       GRAPHITI_GEMINI_API_KEY: ${GRAPHITI_GEMINI_API_KEY:?set the Google API key for memory}
       GRAPHITI_GEMINI_MODEL: ${GRAPHITI_GEMINI_MODEL:-gemini-3.1-flash-lite}

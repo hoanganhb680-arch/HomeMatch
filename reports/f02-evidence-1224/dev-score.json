@@ -1,0 +1,144 @@
+{
+ "distinct_publication_codes": 92,
+ "extra_only": 28,
+ "mask_sha256": "427797f99df31e2643a2b3f20fdcd74b310b8da97dc57b6eb8dab30ba2e0cf0f",
+ "overlap_dev": 0,
+ "packets": 135,
+ "stats": {
+  "adaptive": {
+   "calls": 0,
+   "empty": 3,
+   "errors": 0,
+   "false_pass": 2,
+   "model_status": {},
+   "p50": 203,
+   "p95": 3500,
+   "pending": 41,
+   "possible": 0,
+   "reads": 84,
+   "requests": 12,
+   "served": 0,
+   "source_steps": {
+    "OK": 78
+   },
+   "tokens": 0,
+   "unjudged": 0,
+   "verified": 0,
+   "violations": 0
+  },
+  "baseline": {
+   "calls": 0,
+   "empty": 3,
+   "errors": 0,
+   "false_pass": 1,
+   "model_status": {},
+   "p50": 672,
+   "p95": 5063,
+   "pending": 41,
+   "possible": 0,
+   "reads": 84,
+   "requests": 12,
+   "served": 0,
+   "source_steps": {
+    "OK": 78
+   },
+   "tokens": 0,
+   "unjudged": 0,
+   "verified": 0,
+   "violations": 0
+  },
+  "evidence": {
+   "calls": 18,
+   "empty": 3,
+   "errors": 0,
+   "false_pass": 0,
+   "model_status": {
+    "OK": 18
+   },
+   "p50": 656,
+   "p95": 9390,
+   "pending": 40,
+   "possible": 4,
+   "reads": 98,
+   "requests": 12,
+   "served": 4,
+   "source_steps": {
+    "OK": 92
+   },
+   "tokens": 7538,
+   "unjudged": 0,
+   "verified": 4,
+   "violations": 0
+  },
+  "federated": {
+   "calls": 0,
+   "empty": 3,
+   "errors": 0,
+   "false_pass": 2,
+   "model_status": {},
+   "p50": 797,
+   "p95": 3063,
+   "pending": 41,
+   "possible": 0,
+   "reads": 93,
+   "requests": 12,
+   "served": 0,
+   "source_steps": {
+    "OK": 87
+   },
+   "tokens": 0,
+   "unjudged": 0,
+   "verified": 0,
+   "violations": 0
+  },
+  "no_model": {
+   "calls": 0,
+   "empty": 3,
+   "errors": 0,
+   "false_pass": 0,
+   "model_status": {},
+   "p50": 391,
+   "p95": 4516,
+   "pending": 44,
+   "possible": 0,
+   "reads": 98,
+   "requests": 12,
+   "served": 0,
+   "source_steps": {
+    "OK": 92
+   },
+   "tokens": 0,
+   "unjudged": 0,
+   "verified": 0,
+   "violations": 0
+  },
+  "rotation": {
+   "calls": 16,
+   "empty": 6,
+   "errors": 0,
+   "false_pass": 0,
+   "model_status": {
+    "OK": 15,
+    "UNAVAILABLE": 1
+   },
+   "p50": 1359,
+   "p95": 9562,
+   "pending": 26,
+   "possible": 0,
+   "reads": 98,
+   "requests": 12,
+   "served": 0,
+   "source_steps": {
+    "OK": 92
+   },
+   "tokens": 5822,
+   "unjudged": 0,
+   "verified": 0,
+   "violations": 0
+  }
+ },
+ "wire": {
+  "limited": [],
+  "requests": 192
+ }
+}

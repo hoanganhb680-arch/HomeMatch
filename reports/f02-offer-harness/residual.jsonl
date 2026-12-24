@@ -1,0 +1,2 @@
+{"order": [0, 1, 2, 3], "review": {"0": null, "1": "NON_RESIDENTIAL", "2": null, "3": null}, "new": [{"key": "c8f40e3256500448eccd1848bfafc3a76d6bdfc2836d8c3a8bb21f2bd9d280c9", "task": "local_screen", "status": "OK", "tokens": 291, "elapsed_ms": 2062}]}
+{"order": [3, 2, 1, 0], "review": {"3": null, "2": null, "1": "NON_RESIDENTIAL", "0": null}, "new": [{"key": "c8f40e3256500448eccd1848bfafc3a76d6bdfc2836d8c3a8bb21f2bd9d280c9", "task": "local_screen", "status": "OK", "tokens": 291, "elapsed_ms": 1672}]}

@@ -32,7 +32,7 @@ export function valueUnit(field?: Pick<Field, "group">) {
   return "";
 }
 
-export function formatValue(item: Pick<Item, "state" | "value"> | undefined, field?: Pick<Field, "group">, fields: Field[] = []): string {
+export function formatValue(item: Pick<Item, "state" | "value" | "option_order"> | undefined, field?: Pick<Field, "group">, fields: Field[] = []): string {
   if (!item || item.state === "UNKNOWN") return "Chưa xác định";
   if (item.state === "INDIFFERENT") return "Không quan tâm";
   const value = item.value;
@@ -40,7 +40,13 @@ export function formatValue(item: Pick<Item, "state" | "value"> | undefined, fie
   if (typeof value === "number") {
     return [new Intl.NumberFormat("vi-VN").format(value), valueUnit(field)].filter(Boolean).join(" ");
   }
-  if (Array.isArray(value)) return value.map(part => optionLabels[part] ?? part).join(", ");
+  if (Array.isArray(value)) {
+    const names = (options: string[], separator = ", ") => options.map(part => optionLabels[part] ?? part).join(separator);
+    const order = item.option_order ?? [];
+    if (!order.length) return names(value);
+    const others = value.filter(option => !order.includes(option));
+    return "Ưu tiên " + names(order, " → ") + (others.length ? " · Cũng nhận " + names(others) : "");
+  }
   if (value && typeof value === "object") {
     const data = value as Record<string, unknown>;
     if ("start" in data) {
@@ -73,7 +79,7 @@ type DateValue = { start: string; end?: string | null; precision: string; [key: 
 export type Conflict = { target: { versions: Versions; item?: Item } | null };
 export type Draft = {
   field: string; scope: Scope; versions: Versions; operation: Operation; strength: Strength | "";
-  value: string; end: string; choices: string[]; custom: boolean; weights: Record<string, string>;
+  value: string; end: string; choices: string[]; optionOrder: string[]; custom: boolean; weights: Record<string, string>;
   originalDate?: DateValue; conflict?: Conflict;
 };
 
@@ -87,6 +93,7 @@ export function createDraft(field: string, scope: Scope, profile: Profile): Draf
     value: data ? String(data.start ?? data.min_months ?? "") : value != null && !Array.isArray(value) ? String(value) : "",
     end: data ? String(data.end ?? data.max_months ?? "") : "",
     choices: Array.isArray(value) ? value : (data?.order as string[] | undefined) ?? [],
+    optionOrder: item?.option_order ?? [],
     custom: Array.isArray(value),
     weights: Object.fromEntries(Object.entries(data?.weights ?? {}).map(([key, weight]) => [key, String(weight)])),
     ...(data && "start" in data ? { originalDate: data as DateValue } : {}),
@@ -135,7 +142,10 @@ function draftValue(field: Field, draft: Draft): unknown {
 export type PendingEdit = { scope: Scope; field: string; body: string; id: string };
 
 export function prepareEdit(field: Field, draft: Draft): PendingEdit {
+  const ranked = draft.operation === "SET" && field.kind === "enum_list" && draft.choices.length > 1
+    ? draft.optionOrder.filter(choice => draft.choices.includes(choice)) : [];
   const operation = { op: draft.operation, field: field.key,
+    ...(ranked.length ? {option_order: ranked} : {}),
     ...(draft.operation === "SET" ? { value: draftValue(field, draft), strength: draft.strength || null } : {}) };
   const id = crypto.randomUUID();
   return {

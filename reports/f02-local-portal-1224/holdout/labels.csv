@@ -1,0 +1,30 @@
+id,location.area,budget.max,floor_area.min,basis
+09b693f3e8,P,F,U,above cap
+0f82704d88,P,F,P,above cap 37 m2
+1184a5611c,P,U,U,several prices
+12466c0764,P,U,P,20 m2 ambiguous numeric token
+1591255b20,U,P,U,source explicitly uncertain about district
+1a3ad22fd6,P,P,U,stated monthly rent
+1bffba0b10,P,P,U,stated monthly rent
+288ae625d6,P,P,U,normal asking rent before negotiation
+294b01c003,P,F,P,114 m2 over cap
+3b0da487f5,P,F,P,90 m2 over cap
+3ccc01c349,P,P,U,stated monthly rent
+454f78b575,P,P,P,25 m2 and one monthly price
+4a0e86a218,P,P,P,30 m2 and one monthly price
+5ff870c380,P,F,P,150 m2 above cap
+6105948e3e,P,P,U,one monthly price
+667da61e80,P,P,U,one monthly price
+6cb0f9bd03,P,P,U,one monthly price
+7883f58beb,P,P,P,27 m2 and one monthly price
+7ec1a33a20,P,P,U,one monthly price according to listing
+83a586e291,P,P,U,one monthly price
+8e3c7b70b2,P,F,P,110 m2 above cap
+9b92ec7188,P,P,U,monthly price distance not size
+a05b43857e,P,U,U,range
+a6bb0f6adc,P,P,U,monthly price
+a82c80e403,P,U,U,multiple rooms and range
+b4d4a46ae7,P,U,P,28 m2 price depends on move date
+bede444878,P,P,P,30 m2 fixed rent
+ce013d18f4,P,P,P,30 m2 fixed rent
+dcd6b86fe4,P,U,U,range

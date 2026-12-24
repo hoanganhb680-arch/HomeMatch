@@ -1,0 +1,47 @@
+[
+  {
+    "id": "F01-RESIDUAL-REVIEW",
+    "text": "Dùng cho mọi đợt thuê về sau nhé: mình bỏ qua các tòa phải đi bộ lên tầng vì không có thang máy. Đợt này mình đồng ý phòng hướng ra phố nếu kính cửa sổ phòng ngủ ngăn được tiếng còi xe. Xem tin ngay với hai yêu cầu đó giúp mình.",
+    "expected": {
+      "CURRENT_SEARCH": {},
+      "PERSISTENT": {
+        "amenities.elevator": {
+          "state": "KNOWN",
+          "value": true,
+          "strength": "HARD"
+        }
+      }
+    },
+    "expected_notes": {
+      "CURRENT_SEARCH": [
+        "Đợt này mình đồng ý phòng hướng ra phố nếu kính cửa sổ phòng ngủ ngăn được tiếng còi xe."
+      ],
+      "PERSISTENT": []
+    },
+    "hypothetical_fields": [],
+    "handoff": true,
+    "initial_args": {
+      "search_decision": "REQUEST_LISTINGS",
+      "listing_request_quote": "Xem tin ngay với hai yêu cầu đó giúp mình.",
+      "search_timing": "USE_AVAILABLE_CRITERIA",
+      "reply_text": "",
+      "information_answer": null,
+      "preference_patch": {
+        "criteria": [
+          {
+            "field": "OUTSIDE_CATALOG",
+            "basis": "STATED",
+            "evidence_text": "Dùng cho mọi đợt thuê về sau nhé: mình bỏ qua các tòa phải đi bộ lên tầng vì không có thang máy.",
+            "scope_evidence": "Dùng cho mọi đợt thuê về sau nhé: mình bỏ qua các tòa phải đi bộ lên tầng vì không có thang máy.",
+            "scope": "PERSISTENT"
+          },
+          {
+            "field": "CONDITIONAL_RELATION",
+            "basis": "STATED",
+            "evidence_text": "Đợt này mình đồng ý phòng hướng ra phố nếu kính cửa sổ phòng ngủ ngăn được tiếng còi xe."
+          }
+        ]
+      }
+    }
+  }
+]

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "baseline_ref": "refs/homematch/baselines/p02-pre-research-v1",
+  "baseline_commit": "00ca090e9a0f8103b29a569b8bebf49f18136baa",
+  "historical_regression": "reports/f02-blind-hanoi/protocol.json",
+  "arms": [
+    "frozen",
+    "round_robin",
+    "adaptive",
+    "without_geo",
+    "without_unit_resolution",
+    "without_adaptive_schedule"
+  ],
+  "caps_per_scenario": {
+    "discovery_http_attempts": 8,
+    "detail_http_attempts": 20,
+    "model_decisions": 1,
+    "deadline_s": 120,
+    "read_phase_s": 45
+  },
+  "primary": "distinct independently adjudicated rooms satisfying every HARD criterion in the judged pool per scenario",
+  "secondary": "same metric at rank 5",
+  "uncertain_identity": "report separately",
+  "split": {
+    "dev": 12,
+    "holdout": 24,
+    "group_by": [
+      "need_family",
+      "repost_cluster"
+    ]
+  },
+  "pool": "blind union per scenario plus sampled non-top candidates; retain unjudged count",
+  "release": "all 24 paired holdouts, independent adjudication of disputed HARD and possible merges, lower 95% paired bootstrap bound > 0, mean top5 delta >= 0 and zero mandatory invariant violations"
+}

@@ -7,6 +7,7 @@ from uuid import NAMESPACE_URL, uuid5
 from falkordb.asyncio import FalkorDB
 from google import genai
 from google.genai import types
+from google.genai.errors import APIError
 from graphiti_core import Graphiti
 from graphiti_core.cross_encoder.gemini_reranker_client import GeminiRerankerClient
 from graphiti_core.driver.falkordb_driver import FalkorDriver
@@ -15,6 +16,8 @@ from graphiti_core.llm_client.config import LLMConfig
 from graphiti_core.llm_client.gemini_client import GeminiClient
 from graphiti_core.nodes import EpisodeType
 from graphiti_core.search.search_filters import SearchFilters
+
+from .memory import IngestionRejected
 
 RECALL_LIMIT = 5
 RECALL_WORD_LIMIT = 60  # Leave space for the group filter and OR operators in FalkorDB.
@@ -108,7 +111,19 @@ class GraphitiProvider:
             f"User: {message['content']}" for message in messages if message["role"] == "user"
         )
         if contents:
-            asyncio.run(asyncio.wait_for(self._ingest(user, contents, key), timeout=50))
+            try:
+                asyncio.run(asyncio.wait_for(self._ingest(user, contents, key), timeout=50))
+            except Exception as error:
+                cause = error
+                while cause is not None:
+                    # Gemini extraction and embedding finish before episode writes. A graph
+                    # write or a timeout spanning the full operation has an unknown outcome.
+                    if isinstance(cause, APIError):
+                        raise IngestionRejected(
+                            "Graphiti preparation failed before writing"
+                        ) from error
+                    cause = cause.__cause__
+                raise
         return self._completed(key)
 
     async def _ingest(self, user, contents, key):
@@ -124,6 +139,7 @@ class GraphitiProvider:
                     source_description="HomeMatch tenant conversation",
                     reference_time=datetime.now(UTC),
                     group_id=user,
+                    update_communities=False,
                 )
 
     def search(self, user, query, timeout):
@@ -151,10 +167,23 @@ class GraphitiProvider:
                     driver, query, search_filter, [user], limit=RECALL_LIMIT
                 ),
             )
-            facts = [edge.fact for edge in edges if edge.fact]
-            sources = [episode.content for episode in episodes if episode.content]
+            facts, historical = [], []
+            now = datetime.now(UTC)
+            for edge in edges:
+                if not edge.fact:
+                    continue
+                until = min((d for d in (edge.invalid_at, edge.expired_at) if d), default=None)
+                if until and until <= now:
+                    historical.append(f"[Historical fact, ended {until.isoformat()}] {edge.fact}")
+                else:
+                    facts.append(edge.fact)
+            sources = [
+                f"[Episode {episode.valid_at.isoformat()}] {episode.content}"
+                for episode in episodes
+                if episode.content
+            ]
             # Include original wording even when extracted facts use a different language.
-            ranked = facts[:3] + sources[:2] + facts[3:] + sources[2:]
+            ranked = facts[:3] + sources[:2] + facts[3:] + sources[2:] + historical
             return list(dict.fromkeys(ranked))[:RECALL_LIMIT]
 
     def delete(self, user, key):

@@ -1,0 +1,46 @@
+[
+  {
+    "id": "F01-REP-C",
+    "text": "Lưu cho cả các lần thuê sau nhé: tòa không có thang máy thì mình loại. Còn lần thuê này, mình chỉ chấp nhận phòng có ban công nếu cửa ra ban công lắp được chốt an toàn cho trẻ. Tìm tin ngay giúp mình theo các yêu cầu đó.",
+    "expected": {
+      "PERSISTENT": {
+        "amenities.elevator": {
+          "state": "KNOWN",
+          "value": true,
+          "strength": "HARD"
+        }
+      },
+      "CURRENT_SEARCH": {}
+    },
+    "expected_notes": {
+      "CURRENT_SEARCH": [
+        "chỉ chấp nhận phòng có ban công nếu cửa ra ban công lắp được chốt an toàn cho trẻ"
+      ],
+      "PERSISTENT": []
+    },
+    "hypothetical_fields": [],
+    "handoff": true
+  },
+  {
+    "id": "F01-REP-D",
+    "text": "Riêng lần này mình không nhận chỗ nào thiếu máy giặt. Nhớ làm mặc định cho các lần thuê sau điều này: mình chỉ nhận chìa khóa ngoài giờ hành chính nếu có biên bản bàn giao ký từ trước. Tìm phòng ngay giúp mình nhé.",
+    "expected": {
+      "CURRENT_SEARCH": {
+        "amenities.washing_machine": {
+          "state": "KNOWN",
+          "value": true,
+          "strength": "HARD"
+        }
+      },
+      "PERSISTENT": {}
+    },
+    "expected_notes": {
+      "CURRENT_SEARCH": [],
+      "PERSISTENT": [
+        "chỉ nhận chìa khóa ngoài giờ hành chính nếu có biên bản bàn giao ký từ trước"
+      ]
+    },
+    "hypothetical_fields": [],
+    "handoff": true
+  }
+]

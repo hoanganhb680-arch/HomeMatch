@@ -1,0 +1,254 @@
+{
+ "__init__.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+ },
+ "auth.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "1a6e877f0ea89df32adb5e62de99813216567831658b2fce3cec9461b69694ef"
+ },
+ "bootstrap.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "eab1ac7bec494d89146644a6af75046428ab289c4958442fca3b649ec0a62e2a"
+ },
+ "chat.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "8da6e181f265f13fa573c21824b11891dd1fa886e55e64d0895de24699d1392d"
+ },
+ "chat_model.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "c81780cc7125c14952055f40db9cfd0404c7556231601ae7fd741e1e83cf217e"
+ },
+ "chat_research.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "511641ca3e317069b52f304cc27284870b78d538273cb2f216ebc8bc68d5dcf5"
+ },
+ "db.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "ce3e10fe9799c1717ec6b2fde18fc254fc52b9a2043e7d23c805e264c9ff7b95"
+ },
+ "domain.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "be21452863f603ded16fb494cca1f40513078f3fab75f3d80a7e84ed4aef4d15"
+ },
+ "elicitation.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "004efe9d602c62dbe283a41bb071c977449c93246a61d53a7c9ae2b181104c62"
+ },
+ "fixture_agent.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "2a2549097adbaeddb58a74bbdf65cb4efd7359c37720f56633fff0e40b3631de"
+ },
+ "gemini_wire.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "bd962c1718522f468e373f7bd4687e461ac965208790063e73056a69b38d4909"
+ },
+ "graphiti_memory.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "32a83553b697f66a012a795923926b928250c88612a6e23941f134ade6c494ba"
+ },
+ "listing_evidence.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "4f82105fde75bf717ed721b0c785236ad2f6d2cf8909242355d08b61a82dbe5c"
+ },
+ "main.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "a2769eda79936fb82894f2b4c9110ff963051be735a5988dc62500bc4104129b"
+ },
+ "mcp_tools.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "0cb2e37adc0234711146e8ad50faed2880594376952555cebbb4c18db0fea9f6"
+ },
+ "memory.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "a93fb6aebefcec73517aa9e1ac7d2e0653235d3abc27088c20cee52b07912c4d"
+ },
+ "preferences.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "8c661f2f17f26ea269b8cfd6963cac93457eb71d812cb5e03b4694ee1d15854b"
+ },
+ "publisher_locality.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "44fe8cb36679a227471c99f9a6ffe3fb7ce908c13a5729acf8b50ba1d1597b3e"
+ },
+ "rent_evidence.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "046d9c20ffc314b452986c774f32fc6ed174cecadd4935658a94cdddbf038ee8"
+ },
+ "research_a2a.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "0f7429bffd4d3842f5aae3975e4c7d68b2b06346cbba217cb1ec68a5ca3c5071"
+ },
+ "research_assessment.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "122528394ecf830ee3655651bac2e956d56fe7c215968c8052243bb23b020dbf"
+ },
+ "research_binding.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "79b36ef288cdc6d74e97fe66ea1281d8d7eca2ded4bc86004d1a3174b6e98e39"
+ },
+ "research_cantho_land.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "ec2eba63ef3f1a3ef1671abeb2102af2038cce9b4e960f4369ab3413bad4b393"
+ },
+ "research_discovery.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "f2990f3dfe707d463aaa62e3aa4acb673e4b7bbe8181906999a6fceda0a0f6b3"
+ },
+ "research_eno.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "ea9a348a33dd72fb97ee86a14ad2e6537b7fd11e7bdc5e25f173e3a5ebf3382f"
+ },
+ "research_geo.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "18d8d3241f7cdbec89657039126fbdff8cbe79f479e55e7d45f11fee7dbc3aa7"
+ },
+ "research_hausto.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "3aa0c5b2151d0933165f7d0c0638e292472ce9cc6b0d58e458781feb28c67198"
+ },
+ "research_helprent.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "a2c6d424aeb62ade554926f5e1bd5550b33f00117b26aecfa28f0de4b870c85c"
+ },
+ "research_identity.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "333b96540463b3779c7476e1727ac2dddda72ea5131d0896dac235db6f5a292e"
+ },
+ "research_intelligence.py": {
+  "edits": [
+   [
+    181,
+    185,
+    []
+   ]
+  ],
+  "crlf": false,
+  "hash": "b685ea1112016168c961a6d2ad5cf7ae71b7ae005ed3ee1867351e2757ccc3cc"
+ },
+ "research_local.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "abbba1b052fbfbb0cc3015ca7a37af64e15eb4be04c84ab694f3404b79a78a4c"
+ },
+ "research_matching.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "6610d49193d0665c58207a7d8cfdd3873a8ca1a32277428f07d201723db9fb6b"
+ },
+ "research_offers.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "19294aa7411b9063e625ef99e85b5ecda8e12f841d5151c4e251caceedb09d95"
+ },
+ "research_pilot.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "02f4e46fd8779877ab74160a926ad3d82da5b00e1290c0cd5a31b4ca4a339434"
+ },
+ "research_plan.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "ac68c5a1b054fa11d4c9197ebcca9cc4aba9f85a5b5fba780070d6a31a82d3e1"
+ },
+ "research_ranking.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "5770fc0a3144c9ed7db64d39b0e552f2d24e7eea43ea01f612f705426f260f68"
+ },
+ "research_reader.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "bc8cb240f54e7f172f2c35b09458b905e1881889bc46b6cfe70c57f717540510"
+ },
+ "research_reads.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "8e6849d4ee5d2984b0f61e883187593596ac7deeaa1bf69129385b9c79b9e74f"
+ },
+ "research_reassessment.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "d66d610e8b9c1d76fde119da61aac1d2e5429253f046d8e595898d88702ad415"
+ },
+ "research_region.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "41fd4d903d0df26f91346aa4b40703ce825a25799068fc8c72ad7dac286b6b10"
+ },
+ "research_routing.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "550100fddfc6970e6792f48ecec4308a62e22033707ddac456ce9c44af33d06c"
+ },
+ "research_runtime.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "95ff750367fbcbb926110ddf6ff3a03b2da05762d8d08edce23804827aec4776"
+ },
+ "research_scheduler.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "c3bf767100e5f8b65cc89a3f070e809af017ba219e93731832e6e00f9a137958"
+ },
+ "research_terms.py": {
+  "edits": [
+   [
+    23,
+    24,
+    []
+   ],
+   [
+    52,
+    54,
+    []
+   ]
+  ],
+  "crlf": false,
+  "hash": "107aabe31c7804fb92552f67610a2c86c5a54e96769c9976190b863952dbe7fa"
+ },
+ "research_unit_feed.py": {
+  "edits": [],
+  "crlf": true,
+  "hash": "2e927f9b4dccaf62111defc5bd16727ebd8246ea0014b28d778ef0967dc040aa"
+ },
+ "research_web.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "c385cedaecab5cad86510bd0c7f14dcb619e7030eadc2ad233e45b1d14490c5a"
+ },
+ "settings.py": {
+  "edits": [],
+  "crlf": false,
+  "hash": "99cc866976427a0197f5763822f60dd09d104bff87aa431c456bc601cb807f4d"
+ }
+}

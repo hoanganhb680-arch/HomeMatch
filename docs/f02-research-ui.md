@@ -2,6 +2,26 @@
 
 Ngày 08/12/2026. Thiết kế phản hồi cho quá trình tìm nhà ở Hà Nội, bổ sung [kế hoạch F02](f02-plan.md) và [gate nguồn](../reports/f02-source-poc.md).
 
+## Tìm tin thật từ chat và form
+
+Chat và form tìm tin dùng cùng bảng `research_jobs`. Mỗi job có chủ sở hữu, snapshot hồ sơ, hai version, trạng thái và thời hạn. Form gửi `POST /v1/research/jobs?search_id=…` với `request_id`, `expected_versions` và các trường muốn ghi đè riêng cho lần tìm. Cùng request ID và payload trả lại job đã tạo. `GET /v1/research/jobs` theo đợt tìm có phân trang. Đọc chi tiết bằng `GET /v1/research/jobs/{id}`; thao tác `POST` tại `/cancel` và `/refresh` dành cho chủ sở hữu.
+
+Từ bản local 24/12/2026, panel có thể đối chiếu lại từng tin khi hồ sơ thay đổi. Chi tiết job STALE vẫn ẩn báo cáo và chỉ thêm `can_reassess` khi có dữ liệu đủ phiên bản để thử. `POST /v1/research/jobs/{job_id}/reassess` nhận `expected_versions` gồm persistent và current_search. Máy chủ lấy ngữ cảnh và chủ sở hữu từ phiên và job, kiểm tra snapshot, truy vấn cũ, chính sách bằng chứng, thời gian quan sát và tính duy nhất trong lần công bố. Bước này chỉ dùng các quan sát đủ điều kiện từ hai nguồn công khai được hỗ trợ. Bản cũ thiếu metadata, tin ngoài quyền, nhóm gộp mơ hồ và tin hết hạn cần đọc lại.
+
+Kết quả 200 gồm source_job_id, source_versions, versions, expires_at, same_inputs, skipped, conditions và assessments. Mỗi tin được tính lại theo hồ sơ đang lưu, bỏ ghi đè của form cũ. Danh sách có thể nêu cả tin đã bị loại. Không tạo job, không kéo dài TTL, không gọi model, không xếp thành Top 5 mới. 403 khi khác chủ, 409 khi lệch hồ sơ hoặc cần cập nhật nguồn. UI giữ đường tìm lại và chỉ trình bày kết quả theo đúng tài khoản, job, hai version và thời hạn.
+
+Khi adapter đọc xong một nguồn, UI nhận tên nguồn, số thẻ đã xét hoặc trạng thái lỗi. Hủy trong lúc đọc chặn công bố, hủy coroutine đọc và giữ lịch sử dừng. Khi hồ sơ thay đổi, giao diện ẩn báo cáo cũ. Hết thời hạn cache 24 giờ, người thuê có thể tìm lại từ hồ sơ hiện hành. Tìm lại giữ các trường form đã chủ động sửa ở lần trước.
+
+Bản đồ mẫu hiển thị các ghim tổng hợp. Nút **Bản đồ và đường đi** ở mỗi tin trong chat và màn Đối chiếu mở danh sách thật của lượt tìm. Reader đọc `about.geo` kiểu `GeoCoordinates` trên chính căn cho thuê trong JSON-LD. Ghim của bên đăng luôn có nhãn gần đúng. Tin cũ và nguồn thiếu tọa độ vẫn có thể tra địa chỉ hoặc đặt ghim thủ công. Người thuê có thể xem toàn bộ ghim, đổi phòng và giữ cùng điểm đến, phương tiện.
+
+### Bản đồ và quãng đường tại Hà Nội
+
+- Leaflet hiển thị lớp tổng quan đóng gói sẵn trong lúc tải. Lớp vector OpenFreeMap Liberty hiển thị đường nhỏ, công trình và số nhà ở nơi OpenStreetMap có dữ liệu. Khi trình duyệt thiếu WebGL hoặc tải vector thất bại, web thử tile OSM theo khung nhìn. Nếu cả hai nguồn đều lỗi, màn hình báo giới hạn vùng phủ của bản tổng quan. [OpenFreeMap](https://openfreemap.org/quick_start/) · [Chính sách tile](https://operations.osmfoundation.org/policies/tiles/)
+- Hai API có đăng nhập, `POST /v1/research/map/places` và `POST /v1/research/map/route`, chỉ phục vụ thao tác trên bản đồ. Photon trả các ứng viên trong khung tìm Hà Nội. Người dùng chọn kết quả hoặc tự đặt ghim. Tuyến Valhalla dùng hai tọa độ theo đúng thứ tự và costing theo phương tiện. API trả hình tuyến, độ dài, thời gian và khoảng cách từ từng ghim tới đầu hoặc cuối hình tuyến. Khi đổi đầu vào, UI chỉ vẽ kết quả của truy vấn mới. [Photon](https://github.com/komoot/photon) · [Valhalla](https://valhalla.github.io/valhalla/api/route/api-reference/)
+- Bản local dùng dịch vụ công cộng giới hạn tần suất, không gọi Gemini để tra bản đồ. Có thể cấu hình `F02_PHOTON_URL` và `F02_VALHALLA_URL` trỏ tới dịch vụ riêng. Thời gian là ước tính theo mạng đường. P02 giữ thứ hạng gốc, vì người dùng có thể đang so hai ghim tự chọn. Chưa đo sai số so với hành trình thực địa hoặc dữ liệu giao thông giờ cao điểm. [Điều kiện sử dụng máy chủ thử Valhalla](https://valhalla.github.io/valhalla/start/introduction/)
+
+Kiểm thử trên stack local bằng `LIVE_MAP_PROVIDERS=1`, `HOMEMATCH_TEST_URL`, `DEMO_PASSWORD` và `npx playwright test tests/journey-live.spec.ts` trong thư mục `web`. Ca live tạo một chat và một lượt tìm form, sau đó tra địa danh công cộng và đổi tuyến trong UI. Bộ kiểm tra hợp đồng offline ở `backend/tests/test_research_geo.py`.
+
 ## Nghiên cứu giao diện
 
 | Sản phẩm | Mẫu tương tác áp dụng vào HomeMatch |

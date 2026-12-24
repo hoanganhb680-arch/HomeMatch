@@ -91,25 +91,34 @@ test("stops the preview without claiming a finished shortlist or writing a messa
 });
 
 
-test("live sessions can open the clearly labelled sample map without starting a search", async ({ page }) => {
+test("live sessions never show the fixed-location sample as a search action", async ({ page }) => {
   const started: string[] = [];
   page.on("request", request => {
-    if (request.method() === "POST" && /messages:stream|research\/hanoi/.test(request.url())) {
+    if (request.method() === "POST" && /messages:stream|research\/(?:hanoi|jobs(?:\?|$))/.test(request.url())) {
       started.push(request.url());
     }
   });
-  await page.route("**/api/v1/auth/{login,session}", async route => {
-    const response = await route.fetch();
-    if (!response.ok()) return route.fulfill({response});
-    const data = await response.json();
-    return route.fulfill({response, json: {...data, model_mode: "live"}});
-  });
+  if (process.env.LIVE_HOME_AUDIT !== "1") {
+    await page.route("**/api/v1/auth/{login,session}", async route => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({response});
+      const data = await response.json();
+      return route.fulfill({response, json: {...data, model_mode: "live"}});
+    });
+  }
   await page.goto("/");
+  await page.getByLabel("Tài khoản").fill(process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
   await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-  await page.getByRole("button", { name: "Xem bản đồ mẫu", exact: true }).click();
-  const map = page.getByRole("complementary", { name: "Bản đồ tìm nhà" });
-  await expect(map.getByText("Dữ liệu mô phỏng", { exact: true })).toBeVisible();
-  await expect(map.getByRole("button", { name: "Ghim Phòng khép kín Yên Hòa" })).toBeVisible();
+  if (process.env.LIVE_HOME_AUDIT === "1") {
+    await expect(page.getByRole("button", {name: "Chat mới", exact: true})).toBeVisible();
+    const session = await (await page.request.get("/api/v1/auth/session")).json();
+    expect(session.model_mode).toBe("live");
+  }
+  await expect(page.getByRole("button", {name: "Chat mới", exact: true})).toBeVisible();
+  await expect(page.getByRole("button", {name: /Xem bản đồ mẫu|Xem thử tìm nhà/})).toHaveCount(0);
+  await expect(page.getByText("Dữ liệu mô phỏng", {exact: true})).toHaveCount(0);
+  // A post-login session refetch may still own the response when the UI is ready.
+  await page.unrouteAll({behavior: "wait"});
   expect(started).toEqual([]);
 });

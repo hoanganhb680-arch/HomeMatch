@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from tools.f01_evaluate import BUDGETS, Score, check_turn, read_cases, scoped_changes, sse_events
-from tools.f01_evaluate import same_chat_outcome, search_state_matches
+from tools.f01_evaluate import note_changes_match, same_chat_outcome, search_job_issues, search_state_matches
 
 
 def profile(items):
@@ -15,6 +15,27 @@ def profile(items):
 
 
 class EvaluatorTests(unittest.TestCase):
+    def test_notes_check_both_scopes_and_distinct_matches(self):
+        def note(body):
+            return {"text": body, "state": "UNRESOLVED"}
+        actual = [("CURRENT_SEARCH", note("balcony only with safety lock")),
+                  ("PERSISTENT", note("independent entrance only"))]
+        expected = {"notes": [{"scope": "PERSISTENT", "terms": ["entrance", "only"]},
+                              {"scope": "CURRENT_SEARCH", "terms": ["balcony", "lock"]}]}
+        self.assertTrue(note_changes_match(expected, actual))
+        self.assertFalse(note_changes_match(expected, [("CURRENT_SEARCH", n) for _, n in actual]))
+
+    def test_actual_jobs_and_versions_have_to_match_intent(self):
+        versions = {"current_search": 1, "persistent": 1}
+        job = {"id": "job", "origin": "CHAT", "versions": versions}
+        result = {"research_job_id": "job", "versions": versions, "handoff_requested": True}
+        self.assertFalse(search_job_issues({"search_state": "DISPATCHED"}, result, {}, {"job": job}))
+        self.assertTrue(search_job_issues({"search_state": "IDLE"}, result, {}, {"job": job}))
+        self.assertTrue(search_job_issues({"search_state": "DISPATCHED"}, result, {},
+                                          {"job": job, "second": {**job, "id": "second"}}))
+        self.assertTrue(search_job_issues({"search_state": "DISPATCHED"}, result, {},
+                                          {"job": {**job, "versions": {"persistent": 0}}}))
+
     def test_grade_persisted_search_separately_from_a_profile_edit(self):
         queued = {"research": {"status": "QUEUED"}, "handoff_requested": True, "receipts": []}
         done = {**queued, "research": {"status": "COMPLETED", "leads": []}}

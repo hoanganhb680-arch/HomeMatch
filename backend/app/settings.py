@@ -13,6 +13,7 @@ class Settings:
     auth_origin: str = field(
         default_factory=lambda: os.getenv("AUTH_ORIGIN", "http://localhost:3030")
     )
+    demo_username: str | None = field(default_factory=lambda: os.getenv("DEMO_USERNAME") or None)
     demo_password: str = field(
         default_factory=lambda: os.getenv("DEMO_PASSWORD", "homematch-demo"), repr=False
     )
@@ -35,6 +36,9 @@ class Settings:
         ),
         repr=False,
     )
+    memory_provider: str | None = field(
+        default_factory=lambda: os.getenv("MEMORY_PROVIDER") or None
+    )
     zep_key: str | None = field(
         default_factory=lambda: os.getenv("ZEP_API_KEY") or None, repr=False
     )
@@ -50,3 +54,17 @@ class Settings:
         default_factory=lambda: os.getenv("F01_BENCHMARK_PATH") == "baseline"
     )
     secure_cookie: bool = field(default_factory=lambda: os.getenv("SECURE_COOKIE") == "1")
+
+    def selected_memory_provider(self) -> str:
+        choice = self.memory_provider
+        if choice is None:
+            if self.graphiti_host and self.zep_key:
+                raise ValueError("Set MEMORY_PROVIDER when both Graphiti and Zep are configured")
+            return "graphiti" if self.graphiti_host else "zep" if self.zep_key else "none"
+        if choice not in {"none", "graphiti", "zep"}:
+            raise ValueError("MEMORY_PROVIDER must be none, graphiti, or zep")
+        if choice == "graphiti" and not self.graphiti_host:
+            raise ValueError("MEMORY_PROVIDER=graphiti requires GRAPHITI_HOST")
+        if choice == "zep" and not self.zep_key:
+            raise ValueError("MEMORY_PROVIDER=zep requires ZEP_API_KEY")
+        return choice

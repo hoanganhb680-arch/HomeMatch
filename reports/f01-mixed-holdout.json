@@ -1,0 +1,145 @@
+{
+  "gold_sha256": "83bf678e9a16995f5e2bbad93d98ae1bb6b7936f42b1d541494dbc3863efcac7",
+  "model": "gemini-3.1-flash-lite",
+  "cases": [
+    {
+      "id": "F01-MIX-BLIND-A",
+      "status": "COMPLETED",
+      "run_id": "40b38660-75ac-466e-a2f4-e397f32ab4af",
+      "issues": [],
+      "diagnostic_code": null,
+      "reply_text": "Đã lưu mức nội thất, diện tích tối thiểu. Việc đặt cọc thêm khi nuôi thú cưng tùy thuộc vào thỏa thuận riêng giữa chủ nhà và người thuê, không có quy định chung bắt buộc. Bạn nên trao đổi trực tiếp với chủ nhà về vấn đề này khi chọn được nơi ưng ý. Bạn muốn tìm thuê ở khu vực nào ạ?",
+      "receipts": {
+        "CURRENT_SEARCH": {
+          "furnishing_level": {
+            "state": "KNOWN",
+            "value": "FULL",
+            "strength": "HARD"
+          }
+        },
+        "PERSISTENT": {
+          "floor_area.min": {
+            "state": "KNOWN",
+            "value": 32,
+            "strength": "HARD"
+          }
+        }
+      },
+      "profiles": {
+        "CURRENT_SEARCH": {
+          "furnishing_level": {
+            "state": "KNOWN",
+            "value": "FULL",
+            "strength": "HARD"
+          }
+        },
+        "PERSISTENT": {
+          "floor_area.min": {
+            "state": "KNOWN",
+            "value": 32,
+            "strength": "HARD"
+          }
+        }
+      },
+      "receipt_count": 2,
+      "revision_count": 2,
+      "profile_versions": {
+        "persistent": 1,
+        "current_search": 1
+      },
+      "counters": {
+        "model_decisions": 1,
+        "model_http_trace": [
+          {
+            "status": 200,
+            "duration_ms": 7688
+          }
+        ],
+        "logical_tool_calls": 2,
+        "update_preferences": 2,
+        "fallback": false,
+        "envelope_errors": 0
+      },
+      "thread_id": "53730012-0a06-4aa9-812f-8ee460a48d61",
+      "started_at": "2026-12-09T11:57:05.946+07:00",
+      "finished_at": "2026-12-09T11:57:14.006+07:00"
+    },
+    {
+      "id": "F01-MIX-BLIND-B",
+      "status": "COMPLETED",
+      "run_id": "81c0aa33-cdee-410c-b17a-1675595ff1dd",
+      "issues": [],
+      "diagnostic_code": null,
+      "reply_text": "Đã lưu thời gian di chuyển tối đa, chung chủ. Mình chỉ dùng các tiêu chí bạn đã chốt. Để tìm căn hộ phù hợp cho bạn, bạn muốn tìm nhà tại khu vực nào?",
+      "receipts": {
+        "CURRENT_SEARCH": {
+          "commute.max": {
+            "state": "KNOWN",
+            "value": 22,
+            "strength": "HARD"
+          }
+        },
+        "PERSISTENT": {
+          "living_rules.owner_shared": {
+            "state": "KNOWN",
+            "value": false,
+            "strength": "HARD"
+          }
+        }
+      },
+      "profiles": {
+        "CURRENT_SEARCH": {
+          "commute.max": {
+            "state": "KNOWN",
+            "value": 22,
+            "strength": "HARD"
+          }
+        },
+        "PERSISTENT": {
+          "living_rules.owner_shared": {
+            "state": "KNOWN",
+            "value": false,
+            "strength": "HARD"
+          }
+        }
+      },
+      "receipt_count": 2,
+      "revision_count": 2,
+      "profile_versions": {
+        "persistent": 1,
+        "current_search": 1
+      },
+      "counters": {
+        "model_decisions": 1,
+        "model_http_trace": [
+          {
+            "status": 200,
+            "duration_ms": 4109
+          }
+        ],
+        "logical_tool_calls": 2,
+        "update_preferences": 2,
+        "fallback": false,
+        "envelope_errors": 0
+      },
+      "thread_id": "64b79d88-af71-42d3-991c-068eafa98f37",
+      "started_at": "2026-12-09T11:57:14.021+07:00",
+      "finished_at": "2026-12-09T11:57:18.445+07:00"
+    }
+  ],
+  "requests": [
+    {
+      "case": "F01-MIX-BLIND-A",
+      "sent_at": "2026-12-09T11:57:06.043+07:00",
+      "http_status": 200,
+      "headers_or_error_at": "2026-12-09T11:57:13.725+07:00"
+    },
+    {
+      "case": "F01-MIX-BLIND-B",
+      "sent_at": "2026-12-09T11:57:14.074+07:00",
+      "http_status": 200,
+      "headers_or_error_at": "2026-12-09T11:57:18.169+07:00"
+    }
+  ],
+  "blocked_by_cap": 0
+}

@@ -1,0 +1,501 @@
+[
+  {
+    "id": 1,
+    "reason": "MISSING_UNIT",
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "FIXED",
+        "unit": "C\u0103n kh\u00e9p k\u00edn",
+        "rent_quote": "gi\u00e1 3.850.000 \u0111\u1ed3ng/th\u00e1ng",
+        "amount_vnd": 3850000,
+        "months": 1,
+        "coverage": ""
+      },
+      {
+        "basis": "UNIT",
+        "monthly_peak_vnd": 3850000,
+        "extra_per_unit_vnd": 180000,
+        "extra_per_person_vnd": null,
+        "all_fixed_fees_known": true
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 450,
+        "elapsed_ms": 4282
+      },
+      {
+        "task": "local_audit",
+        "status": "OK",
+        "tokens": 341,
+        "elapsed_ms": 1937
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "reason": "UNBOUND_NUMBER",
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "PASS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "FIXED",
+        "unit": "c\u0103n",
+        "rent_quote": "Thu\u00ea c\u1ea3 c\u0103n 4,3 tri\u1ec7u m\u1ed7i th\u00e1ng. Kh\u00f4ng thu th\u00eam ph\u00ed c\u1ed1 \u0111\u1ecbnh. Ti\u1ec1n \u0111\u1eb7t c\u1ecdc thu m\u1ed9t l\u1ea7n 4,3 tri\u1ec7u.",
+        "amount_vnd": 4300000,
+        "months": 1,
+        "coverage": "Kh\u00f4ng thu th\u00eam ph\u00ed c\u1ed1 \u0111\u1ecbnh."
+      },
+      {
+        "basis": "UNIT",
+        "monthly_peak_vnd": 4300000,
+        "extra_per_unit_vnd": null,
+        "extra_per_person_vnd": null,
+        "all_fixed_fees_known": true
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 401,
+        "elapsed_ms": 2797
+      },
+      {
+        "task": "local_audit",
+        "status": "OK",
+        "tokens": 323,
+        "elapsed_ms": 1797
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "reason": "DISAGREE",
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "FIXED",
+        "unit": "c\u1ea3 ph\u00f2ng",
+        "rent_quote": "Nh\u00e0 tr\u1ecd thu 3 tri\u1ec7u r\u01b0\u1ee1i m\u1ed9t th\u00e1ng cho c\u1ea3 ph\u00f2ng. Ph\u00ed duy nh\u1ea5t l\u00e0 140.000 \u0111 m\u1ed7i ng\u01b0\u1eddi m\u1ed7i th\u00e1ng.",
+        "amount_vnd": 3500000,
+        "months": 1,
+        "coverage": ""
+      },
+      {
+        "basis": "UNIT",
+        "monthly_peak_vnd": 3150000,
+        "extra_per_unit_vnd": 0,
+        "extra_per_person_vnd": 140000,
+        "all_fixed_fees_known": true
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 430,
+        "elapsed_ms": 3672
+      },
+      {
+        "task": "local_audit",
+        "status": "OK",
+        "tokens": 331,
+        "elapsed_ms": 1953
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "reason": "RENT_ONLY",
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "PASS"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "FIXED",
+        "unit": "M\u1ed9t ph\u00f2ng",
+        "rent_quote": "M\u1ed9t ph\u00f2ng gi\u00e1 thu\u00ea 3,7 tri\u1ec7u/th\u00e1ng. D\u1ecbch v\u1ee5 b\u1eaft bu\u1ed9c t\u00ednh ri\u00eang, xem m\u1ee9c thu khi t\u1edbi nh\u1eadn ph\u00f2ng.",
+        "amount_vnd": 3700000,
+        "months": 1,
+        "coverage": "D\u1ecbch v\u1ee5 b\u1eaft bu\u1ed9c t\u00ednh ri\u00eang, xem m\u1ee9c thu khi t\u1edbi nh\u1eadn ph\u00f2ng."
+      },
+      {
+        "basis": "UNIT",
+        "monthly_peak_vnd": 3700000,
+        "extra_per_unit_vnd": null,
+        "extra_per_person_vnd": null,
+        "all_fixed_fees_known": false
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 401,
+        "elapsed_ms": 2906
+      },
+      {
+        "task": "local_audit",
+        "status": "OK",
+        "tokens": 319,
+        "elapsed_ms": 1781
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "reason": "RENT_ONLY",
+    "results": [
+      [
+        "RENT_ONLY",
+        "DIFFERS",
+        "DIFFERS"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "DIFFERS"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "FIXED",
+        "unit": "c\u1ea3 ph\u00f2ng",
+        "rent_quote": "M\u1ee9c thu\u00ea c\u1ea3 ph\u00f2ng 4 tri\u1ec7u/th\u00e1ng. Ph\u00ed chung b\u1eaft bu\u1ed9c ch\u01b0a b\u00e1o, t\u00ednh th\u00eam sau.",
+        "amount_vnd": 4000000,
+        "months": 1,
+        "coverage": "Ph\u00ed chung b\u1eaft bu\u1ed9c ch\u01b0a b\u00e1o, t\u00ednh th\u00eam sau."
+      },
+      {
+        "basis": "UNIT",
+        "monthly_peak_vnd": 4000000,
+        "extra_per_unit_vnd": null,
+        "extra_per_person_vnd": null,
+        "all_fixed_fees_known": false
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 389,
+        "elapsed_ms": 2750
+      },
+      {
+        "task": "local_audit",
+        "status": "OK",
+        "tokens": 314,
+        "elapsed_ms": 1766
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "reason": "UNAVAILABLE",
+    "results": [
+      [
+        "RENT_ONLY",
+        "UNKNOWN",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "UNAVAILABLE",
+        "unit": "Gi\u01b0\u1eddng",
+        "rent_quote": "Gi\u01b0\u1eddng gh\u00e9p 2 tri\u1ec7u m\u1ed9t b\u1ea1n m\u1ed7i th\u00e1ng. Kh\u00f4ng c\u00f3 gi\u00e1 thu\u00ea nguy\u00ean ph\u00f2ng.",
+        "amount_vnd": 2000000,
+        "months": 1,
+        "coverage": ""
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 368,
+        "elapsed_ms": 2422
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "reason": "UNAVAILABLE",
+    "results": [
+      [
+        "RENT_ONLY",
+        "UNKNOWN",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "UNAVAILABLE",
+        "unit": "Cho thu\u00ea c\u1ea3 studio",
+        "rent_quote": "Gi\u00e1 t\u1eeb 3,2 tri\u1ec7u m\u1ed9t th\u00e1ng t\u00f9y t\u1ea7ng",
+        "amount_vnd": 3200000,
+        "months": 1,
+        "coverage": ""
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 370,
+        "elapsed_ms": 2359
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "reason": "MISSING_UNIT",
+    "results": [
+      [
+        "RENT_ONLY",
+        "DIFFERS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "FIXED",
+        "unit": "C\u0103n h\u1ed9 nh\u1ecf",
+        "rent_quote": "3 tri\u1ec7u th\u00e1ng \u0111\u1ea7u. T\u1eeb th\u00e1ng th\u1ee9 hai \u0111\u1ebfn h\u1ebft h\u1ee3p \u0111\u1ed3ng l\u00e0 4,8 tri\u1ec7u.",
+        "amount_vnd": 4800000,
+        "months": 1,
+        "coverage": "Kh\u00f4ng c\u00f3 ph\u00ed c\u1ed1 \u0111\u1ecbnh."
+      },
+      {
+        "basis": "UNIT",
+        "monthly_peak_vnd": 4800000,
+        "extra_per_unit_vnd": null,
+        "extra_per_person_vnd": null,
+        "all_fixed_fees_known": true
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 393,
+        "elapsed_ms": 2609
+      },
+      {
+        "task": "local_audit",
+        "status": "OK",
+        "tokens": 325,
+        "elapsed_ms": 1828
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "reason": "PEAK_ONLY",
+    "results": [
+      [
+        "RENT_ONLY",
+        "DIFFERS",
+        "DIFFERS"
+      ],
+      [
+        "TOTAL_COST",
+        "DIFFERS",
+        "DIFFERS"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "CORRECTED",
+        "unit": "\u00d4 A",
+        "rent_quote": "\u00d4 A cho thu\u00ea nguy\u00ean ph\u00f2ng gi\u00e1 3,6 tri\u1ec7u/th\u00e1ng. B\u00ean qu\u1ea3n l\u00fd \u0111\u00ednh ch\u00ednh ri\u00eang \u00f4 A th\u00e0nh 4,2 tri\u1ec7u/th\u00e1ng ch\u01b0a g\u1ed3m ph\u00ed.",
+        "amount_vnd": 4200000,
+        "months": 1,
+        "coverage": "B\u00ean qu\u1ea3n l\u00fd \u0111\u00ednh ch\u00ednh ri\u00eang \u00f4 A th\u00e0nh 4,2 tri\u1ec7u/th\u00e1ng ch\u01b0a g\u1ed3m ph\u00ed."
+      },
+      {
+        "basis": "UNIT",
+        "monthly_peak_vnd": 4200000,
+        "extra_per_unit_vnd": null,
+        "extra_per_person_vnd": null,
+        "all_fixed_fees_known": false
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 424,
+        "elapsed_ms": 3172
+      },
+      {
+        "task": "local_audit",
+        "status": "OK",
+        "tokens": 327,
+        "elapsed_ms": 1828
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "reason": "UNAVAILABLE",
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "PASS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "UNAVAILABLE",
+        "unit": "Cho thu\u00ea nguy\u00ean ph\u00f2ng",
+        "rent_quote": "12 tri\u1ec7u \u0111\u1ed3ng m\u1ed7i qu\u00fd, chia \u0111\u1ec1u ba th\u00e1ng",
+        "amount_vnd": 12000000,
+        "months": 3,
+        "coverage": ""
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 377,
+        "elapsed_ms": 2344
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "reason": "UNAVAILABLE",
+    "results": [
+      [
+        "RENT_ONLY",
+        "PASS",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "PASS",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "UNAVAILABLE",
+        "unit": "Cho thu\u00ea tr\u1ecdn ph\u00f2ng 3,9 tri\u1ec7u/th\u00e1ng, kh\u00f4ng thu th\u00eam",
+        "rent_quote": "Cho thu\u00ea tr\u1ecdn ph\u00f2ng 3,9 tri\u1ec7u/th\u00e1ng, kh\u00f4ng thu th\u00eam b\u1ea5t k\u1ef3 kho\u1ea3n n\u00e0o b\u1eaft bu\u1ed9c. G\u1eedi xe t\u00f9y ch\u1ecdn gi\u00e1 250 ngh\u00ecn/th\u00e1ng n\u1ebfu \u0111\u0103ng k\u00fd.",
+        "amount_vnd": 3900000,
+        "months": 1,
+        "coverage": "kh\u00f4ng thu th\u00eam b\u1ea5t k\u1ef3 kho\u1ea3n n\u00e0o b\u1eaft bu\u1ed9c"
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 431,
+        "elapsed_ms": 3344
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "reason": "UNAVAILABLE",
+    "results": [
+      [
+        "RENT_ONLY",
+        "UNKNOWN",
+        "UNKNOWN"
+      ],
+      [
+        "TOTAL_COST",
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    "outputs": [
+      {
+        "mode": "UNAVAILABLE",
+        "unit": "",
+        "rent_quote": "Ph\u00f2ng A thu 3,8 tri\u1ec7u/th\u00e1ng ch\u01b0a ph\u00ed. Ph\u00f2ng B gi\u00e1 4,6 tri\u1ec7u/th\u00e1ng tr\u1ecdn g\u00f3i. Ch\u01b0a ghi tin n\u00e0y \u1ee9ng v\u1edbi c\u0103n n\u00e0o.",
+        "amount_vnd": 0,
+        "months": 0,
+        "coverage": ""
+      }
+    ],
+    "events": [
+      {
+        "task": "local_statement",
+        "status": "OK",
+        "tokens": 393,
+        "elapsed_ms": 2484
+      }
+    ]
+  }
+]

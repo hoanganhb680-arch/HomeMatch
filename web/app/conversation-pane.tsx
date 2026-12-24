@@ -1,46 +1,103 @@
-import { useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { ListingGaps, UncertainListings } from "./listing-gaps";
-import type { Thread } from "./contracts";
+import { useChatDraft } from "./chat-drafts";
+import { Icon } from "./interface-icon";
+import { Neighborhood } from "./neighborhood";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { ChatResearchResult } from "./chat-research-result";
+import type { Message, Thread, Versions } from "./contracts";
+import { isResearchActive } from "./research-job";
 import type { useChat } from "./use-chat";
 
 type ScrollPosition = { top: number; following: boolean; lastMessage: string; lastResearch?: string };
 type ChatUpdate = "message" | "research";
+const EMPTY_MESSAGES: Message[] = [];
 
-export function ConversationPane({ account, threadId, thread, chat, hidden, loading, focusThread, creation, canCreate, problem,
-  threadError, onRetryThread, onFirstMessage, onReview, research, researchUpdate }: {
-  account: string; threadId: string; thread?: Thread; chat: ReturnType<typeof useChat>; hidden: boolean;
+const sceneKey = "homematch-welcome-scene";
+const WelcomeScene = memo(function WelcomeScene() {
+  const [lake, setLake] = useState(() => {
+    try { return localStorage.getItem(sceneKey) !== "street"; }
+    catch { return true; }
+  });
+  function switchScene() {
+    setLake(!lake);
+    try { localStorage.setItem(sceneKey, lake ? "street" : "lake"); }
+    catch { /* Keep the in-memory choice when browser storage is restricted. */ }
+  }
+  return <div className="chat-empty" data-scene={lake ? "lake" : "street"}>
+    {lake ? <div className="neighborhood lakeside" aria-hidden="true"/> : <Neighborhood />}
+    <h2>Bạn đang tìm nơi ở thế nào?</h2>
+    <button type="button" className="scene-change" aria-label="Đổi cảnh"
+      title={lake ? "Chuyển sang phố nhỏ" : "Chuyển sang ven hồ"} onClick={switchScene}>
+      <Icon name="landscape" size={17}/><span>Đổi cảnh</span>
+    </button>
+  </div>;
+});
+
+export function ConversationPane({ account, threadId, thread, versions, chat, hidden, loading, focusThread, creation, canCreate, problem,
+  threadError, onRetryThread, onFirstMessage, onReview, onOpenResearch, research, researchUpdate }: {
+  account: string; threadId: string; thread?: Thread; versions?: Versions; chat: ReturnType<typeof useChat>; hidden: boolean;
   loading: boolean; focusThread: string; creation: boolean; canCreate: boolean; problem: string; threadError: boolean;
-  onReview: () => void; onRetryThread: () => void; onFirstMessage: (content: string) => Promise<boolean>;
+  onOpenResearch: (id: string) => void; onReview: () => void; onRetryThread: () => void; onFirstMessage: (content: string) => Promise<boolean>;
   research?: ReactNode; researchUpdate?: number;
 }) {
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const {draft, write, flush} = useChatDraft(account, threadId);
   const [unreadUpdate, setUnreadUpdate] = useState<ChatUpdate | null>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const focusedNewThread = useRef("");
   const feed = useRef<HTMLElement>(null);
+  const reading = useRef<HTMLDivElement>(null);
   const composing = useRef(false);
   const savedScroll = useRef<Record<string, ScrollPosition>>({});
+  const scrollWrite = useRef<{key: string; snapshot: ScrollPosition; timer: number} | null>(null);
   const position = useRef({ thread: "", following: true, lastMessage: "", lastResearch: "" });
-  const messages = thread?.messages ?? [];
+  const messages = thread?.messages ?? EMPTY_MESSAGES;
   const lastMessageId = messages.at(-1)?.id ?? "";
-  const researchVersion = messages.flatMap(message => {
+  const researchVersion = useMemo(() => messages.flatMap(message => {
     const status = message.research?.status;
-    return status && status !== "QUEUED" && status !== "READING" ? [message.id + "/" + status] : [];
-  }).join(",");
-  const draft = drafts[threadId] ?? "";
+    return status && !isResearchActive(status) ? [message.id + "/" + status] : [];
+  }).join(","), [messages]);
   const ready = !creation && (threadId ? !!thread && !threadError : canCreate);
   const visibleNotice = chat.notice || problem;
 
   useLayoutEffect(() => {
-    if (ready && threadId && threadId === focusThread && matchMedia("(pointer: fine)").matches) {
-      composer.current?.focus();
+    if (!ready || !threadId || threadId !== focusThread || focusedNewThread.current === threadId) return;
+    focusedNewThread.current = threadId;
+    const active = document.activeElement;
+    if (matchMedia("(pointer: fine)").matches &&
+      (active === document.body || active?.hasAttribute("data-create-thread"))) {
+      composer.current?.focus({preventScroll: true});
     }
   }, [focusThread, ready, threadId]);
+
+  function flushScroll() {
+    const pending = scrollWrite.current;
+    if (!pending) return;
+    scrollWrite.current = null;
+    window.clearTimeout(pending.timer);
+    try { sessionStorage.setItem(pending.key, JSON.stringify(pending.snapshot)); }
+    catch { /* The current tab still remembers positions in memory. */ }
+  }
+
+  useEffect(() => {
+    window.addEventListener("pagehide", flushScroll);
+    return () => {
+      window.removeEventListener("pagehide", flushScroll);
+      flushScroll();
+    };
+  }, []);
 
   function remember(area: HTMLElement) {
     const snapshot = { top: area.scrollTop, following: position.current.following,
       lastMessage: position.current.lastMessage, lastResearch: position.current.lastResearch };
+    const previous = savedScroll.current[threadId];
+    if (previous?.top === snapshot.top && previous.following === snapshot.following &&
+      previous.lastMessage === snapshot.lastMessage && previous.lastResearch === snapshot.lastResearch) return;
     savedScroll.current[threadId] = snapshot;
-    sessionStorage.setItem("homematch-chat-scroll:" + account + "/" + threadId, JSON.stringify(snapshot));
+    const key = "homematch-chat-scroll:" + account + "/" + threadId;
+    if (scrollWrite.current?.key === key) scrollWrite.current.snapshot = snapshot;
+    else {
+      flushScroll();
+      scrollWrite.current = {key, snapshot, timer: window.setTimeout(flushScroll, 180)};
+    }
   }
 
   useLayoutEffect(() => {
@@ -58,7 +115,7 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
       area.scrollTop = following ? area.scrollHeight : remembered.top;
       position.current = { thread: threadId, following, lastMessage: lastMessageId, lastResearch: researchVersion };
       setUnreadUpdate(null);
-      if (!following) registerUpdate(remembered);
+      if (!following && remembered) registerUpdate(remembered);
     } else if (position.current.following) {
       area.scrollTop = area.scrollHeight;
       setUnreadUpdate(null);
@@ -77,6 +134,17 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
     remember(area);
   }, [account, threadId, hidden, loading, lastMessageId, researchVersion, chat.waiting, chat.text, visibleNotice, researchUpdate]);
 
+  useLayoutEffect(() => {
+    const area = feed.current;
+    const content = reading.current;
+    if (!area || !content || hidden || loading || !threadId) return;
+    const observer = new ResizeObserver(() => {
+      if (position.current.thread === threadId && position.current.following) area.scrollTop = area.scrollHeight;
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [hidden, loading, threadId]);
+
   function recordScroll() {
     const area = feed.current;
     if (!area || hidden || position.current.thread !== threadId) return;
@@ -90,10 +158,6 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
     position.current.following = true;
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
     setUnreadUpdate(null);
-  }
-
-  function write(value: string) {
-    setDrafts(current => ({ ...current, [threadId]: value }));
   }
 
   async function send(event: FormEvent) {
@@ -118,24 +182,12 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
   return <>
     {!hidden && visibleNotice && <p className="notice" role="status">{visibleNotice}</p>}
     <section className="chat-feed" aria-label="Tin nhắn" ref={feed} onScroll={recordScroll} hidden={hidden} tabIndex={0}>
-      {!hidden && <div className="chat-reading">
+      {!hidden && <div className="chat-reading" ref={reading}>
         {loading && <p className="subdued" role="status">Đang tải cuộc trò chuyện…</p>}
         {threadError && <p role="alert">Chưa tải được cuộc trò chuyện. <button className="text-button" onClick={onRetryThread}>Thử lại</button></p>}
-        {!loading && !threadError && !messages.length && !chat.waiting && !research && <div className="chat-empty">
-          <span className="mark" aria-hidden="true"><i /><b /></span>
-          <h2>Bạn đang tìm nơi ở thế nào?</h2>
-        </div>}
-        <div role="log" aria-label="Cuộc trò chuyện" aria-live="polite" aria-relevant="additions">
-          {messages.map(message => <article key={message.id} className={"message " + message.role}>
-            <span className="message-by">{message.role === "user" ? "Bạn" : "HomeMatch"}</span><p>{message.text}</p>
-            {message.research && <ChatListings report={message.research} />}
-            {message.role === "assistant" && typeof message.profile_written === "boolean" &&
-              <div className="message-outcome">
-                <span>{message.profile_written ? "Đã lưu thay đổi vào hồ sơ" : "Lượt này chưa thay đổi hồ sơ"}</span>
-                {message.profile_written && <button type="button" className="text-button" onClick={onReview}>Xem nhu cầu</button>}
-              </div>}
-          </article>)}
-        </div>
+        {!loading && !threadError && !messages.length && !chat.waiting && !research && <WelcomeScene />}
+        <ChatTranscript account={account} threadId={threadId} messages={messages} versions={versions}
+          onReview={onReview} onOpenResearch={onOpenResearch} />
         {chat.currentDraft && messages.at(-1)?.text !== chat.currentDraft.content && <article className="message user">
           <span className="message-by">Bạn</span><p>{chat.currentDraft.content}</p>
         </article>}
@@ -157,40 +209,41 @@ export function ConversationPane({ account, threadId, thread, chat, hidden, load
         <button type="button" className="button secondary" onClick={chat.reconnect}>Kết nối lại</button>
       </div>}
       <div className="composer-line">
-        <textarea ref={composer} aria-label="Nhu cầu thuê nhà" placeholder="Nhập nhu cầu thuê nhà…"
+        <textarea ref={composer} aria-label="Nhu cầu thuê nhà" placeholder={messages.length ? "Nhắn cho HomeMatch…" : "Mô tả nơi bạn muốn thuê…"}
           maxLength={4000} rows={2} value={draft} onChange={event => write(event.target.value)} disabled={!ready}
           onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}
-          onKeyDown={onComposerKey} />
-        {chat.waiting ? <button className="button secondary" type="button" onClick={() => void chat.stop()}>Dừng</button>
-          : <button className="button primary composer-send" disabled={!ready || (!!threadId && !chat.canSend) || !draft.trim()}>
-            {creation ? "Đang mở…" : "Gửi"}
-            <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6"
-              strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 16V4m-5 5 5-5 5 5" /></svg>
+          onKeyDown={onComposerKey} onBlur={flush} />
+        <div className="compose-controls">
+          {threadId && ready && <button type="button" className="compose-preferences" onClick={onReview}>
+            <Icon name="settings" size={17}/> Hồ sơ
           </button>}
+          <span className="compose-meter" aria-live="polite">{draft.length > 3600 && draft.length + " / 4000"}</span>
+          <span className="send-hint" aria-hidden="true">Shift + Enter để xuống dòng</span>
+        {chat.waiting ? <button className="button secondary" type="button" onClick={() => void chat.stop()}>Dừng</button>
+          : <button className="button primary composer-send" disabled={!ready || (!!threadId && !chat.canSend) || !draft.trim()}
+              aria-label={creation ? "Đang mở…" : "Gửi"} title="Gửi">
+              <Icon name="send" size={22}/>
+            </button>}
+        </div>
       </div>
     </form>
   </>;
 }
 
-function ChatListings({ report }: { report: import("./contracts").ChatResearch }) {
-  if (report.status === "QUEUED" || report.status === "READING") return <p role="status" className="work-status">
-    {report.status === "QUEUED" ? "Đang chờ tìm tin thuê…" : "Đang tìm và đọc tin thuê ở Hà Nội…"}
-  </p>;
-  if (report.status === "STALE") return <p>Lượt tìm này dùng hồ sơ cũ. Bạn có thể nhắn để tìm theo nhu cầu mới.</p>;
-  if (report.status === "FAILED") return <p className="alert" role="status">Chưa đọc được nguồn tin cho lượt này. Bạn có thể nhắn để thử lại.</p>;
-  return <section className="chat-listings result-reveal" aria-label="Kết quả tìm phòng">
-    <strong>{report.area || "Hà Nội"}{report.max_rent_vnd != null && " · đến " + report.max_rent_vnd.toLocaleString("vi-VN") + " ₫/tháng"}</strong>
-    {report.leads?.length ? <><ol>{report.leads.map(lead => <li key={lead.url}>
-      <a href={lead.url} target="_blank" rel="noreferrer">{lead.title}</a>
-      <p>{lead.detail_price_quote} · {lead.source}{lead.street_address && " · " + lead.street_address}</p>
-      <ListingGaps lead={lead} minimum={report.min_floor_area_m2} conditions={report.unverified_conditions} />
-    </li>)}</ol><p>Đây là giá thuê theo tin. Tổng phí, các điều kiện khác và tình trạng còn phòng cần xác minh.</p></>
-      : !report.uncertain?.length && <p>Chưa thấy tin có bằng chứng giá tháng phù hợp trong các nguồn đã đọc.</p>}
-    <UncertainListings leads={report.uncertain} minimum={report.min_floor_area_m2}
-      conditions={report.unverified_conditions} expand={!report.leads?.length} />
-    {report.sources?.some(source => source.status !== "OK") && <p className="subdued">
-      Một số nguồn chưa phản hồi. Danh sách dựa trên các nguồn đã đọc được.
-    </p>}
-    <small>{report.sources?.map(s => s.name + (s.status === "OK" ? " · " + s.read + " thẻ tin" : " · chưa đọc được")).join(" / ")}</small>
-  </section>;
-}
+const ChatTranscript = memo(function ChatTranscript({account, threadId, messages, versions, onReview, onOpenResearch}: {
+  account: string; threadId: string; messages: Message[]; versions?: Versions;
+  onReview: () => void; onOpenResearch: (id: string) => void;
+}) {
+  return <div role="log" aria-label="Cuộc trò chuyện" aria-live="polite" aria-relevant="additions">
+    {messages.map(message => <article key={message.id} className={"message " + message.role}>
+      <span className="message-by">{message.role === "user" ? "Bạn" : "HomeMatch"}</span><p>{message.text}</p>
+      {message.research && <ChatResearchResult account={account} threadId={threadId} message={message}
+        versions={versions} onOpen={onOpenResearch} />}
+      {message.role === "assistant" && typeof message.profile_written === "boolean" &&
+        <div className="message-outcome">
+          <span>{message.profile_written ? "Đã lưu thay đổi vào hồ sơ" : "Lượt này chưa thay đổi hồ sơ"}</span>
+          {message.profile_written && <button type="button" className="text-button" onClick={onReview}>Xem nhu cầu</button>}
+        </div>}
+    </article>)}
+  </div>;
+});

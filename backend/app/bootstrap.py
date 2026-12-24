@@ -21,7 +21,11 @@ def main():
             url = checkpoint_url.set(drivername="postgresql")
             with PostgresSaver.from_conn_string(url.render_as_string(hide_password=False)) as saver:
                 saver.setup()
-        seed(make_session_factory(engine), settings.demo_password)
+        seed(
+            make_session_factory(engine),
+            settings.demo_password,
+            rotate_primary=settings.demo_username is not None,
+        )
     finally:
         engine.dispose()
 

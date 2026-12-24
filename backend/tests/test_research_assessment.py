@@ -131,6 +131,35 @@ def test_budget_classification(scope, facts, strength, verdict, group):
     assert assessment.criteria[0].verdict == verdict
 
 
+@pytest.mark.parametrize(
+    ("level", "group"),
+    [
+        ("SOFT", "MATCHES_PROVIDED_DATA"),
+        ("HARD", "NEEDS_VERIFICATION"),
+        (None, "NEEDS_VERIFICATION"),
+    ],
+)
+def test_condition_severity_changes_match_certainty_without_removing_suggestions(level, group):
+    listing = ManualListing(source_text="Room", property_type={"value": "ROOM", "quote": "Room"})
+    result = assess_listing(
+        {
+            "versions": {"current_search": 0, "persistent": 0},
+            "profile": {
+                "items": {
+                    "property_type": {"state": "KNOWN", "strength": "HARD", "value": ["ROOM"]}
+                },
+                "unresolved_notes": [
+                    {"text": "A condition", "strength": level, "state": "UNRESOLVED"},
+                    {"text": "Resolved", "strength": "HARD", "state": "RESOLVED"},
+                ],
+            },
+        },
+        listing,
+    )
+    assert result.group == group
+    assert result.unresolved_note_count == 1
+
+
 def test_unsupported_hard_and_notes_prevent_a_match_without_changing_scope():
     listing = ManualListing(
         source_text="Phòng trọ", property_type={"value": "ROOM", "quote": "Phòng trọ"}

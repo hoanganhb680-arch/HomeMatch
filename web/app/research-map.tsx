@@ -1,24 +1,10 @@
 "use client";
 
 import * as L from "leaflet";
-import { useEffect, useRef } from "react";
-import type { Feature, Geometry } from "geojson";
-import basemap from "./hanoi-overview.json";
+import { useEffect, useRef, useState } from "react";
+import { addOverview, localCoverage, streetLayer, type LayerStatus } from "./map-base";
 import { candidateLabels, rentLabel, type Candidate } from "./research-preview-data";
 
-const hanoi: L.LatLngBoundsExpression = [[21.008, 105.774], [21.055, 105.835]];
-const [west, south, east, north] = basemap.bbox;
-const coverage: L.LatLngBoundsExpression = [[south, west], [north, east]];
-const mapStyle: Record<string, L.PathOptions> = {
-  water: {stroke: false, fillOpacity: 1, fillColor: "#b0d6e8", className: "hanoi-water"},
-  park: {stroke: false, fillOpacity: 1, fillColor: "#cfdfbd", className: "hanoi-park"},
-  river: {color: "#a9cfe2", weight: 3, className: "hanoi-river"},
-  tertiary: {color: "#fffefa", weight: 1.4, className: "hanoi-road-tertiary"},
-  secondary: {color: "#fffefa", weight: 2.2, className: "hanoi-road-secondary"},
-  primary: {color: "#e1b774", weight: 2.7, className: "hanoi-road-primary"},
-  trunk: {color: "#d7a670", weight: 3.1, className: "hanoi-road-trunk"},
-  motorway: {color: "#ca9a73", weight: 3.4, className: "hanoi-road-motorway"},
-};
 const pointStates = { checking: "•", match: "✓", verify: "?", excluded: "−" };
 const fitOptions = { padding: L.point(24, 24), maxZoom: 14, animate: false };
 
@@ -28,8 +14,11 @@ export default function ResearchMap({ candidates, selectedId, onSelect, focusReq
   onSelect: (id: string) => void;
   focusRequest: { id: string } | null;
 }) {
+  const [layerStatus, setLayerStatus] = useState<LayerStatus>("overview");
+  const detailControl = useRef<ReturnType<typeof streetLayer> | null>(null);
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
+  const follow = useRef(true);
   const markers = useRef(new Map<string, { marker: L.Marker; circle?: L.Circle }>());
   const callback = useRef(onSelect);
   useEffect(() => { callback.current = onSelect; }, [onSelect]);
@@ -37,34 +26,23 @@ export default function ResearchMap({ candidates, selectedId, onSelect, focusReq
   useEffect(() => {
     if (!element.current) return;
     const instance = L.map(element.current, {
-      maxZoom: 16, minZoom: 11, maxBounds: coverage, maxBoundsViscosity: 1,
+      maxZoom: 20, minZoom: 2,
       zoomControl: false, scrollWheelZoom: false, zoomSnap: 0.5,
       zoomAnimation: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       fadeAnimation: false,
-    }).fitBounds(hanoi, fitOptions);
+    }).fitBounds(localCoverage, fitOptions);
     map.current = instance;
     instance.attributionControl.setPrefix(false);
     L.control.zoom({ zoomInTitle: "Phóng to", zoomOutTitle: "Thu nhỏ" }).addTo(instance);
-    const labels = instance.createPane("hanoi-labels");
-    labels.style.zIndex = "500";
-    labels.style.pointerEvents = "none";
-    L.geoJSON(basemap.features as Feature<Geometry, {layer: string; name?: string}>[], {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      interactive: false,
-      style: feature => feature ? mapStyle[feature.properties.layer] : {},
-      pointToLayer: (feature, point) => {
-        const text = document.createElement("span");
-        text.textContent = feature.properties.name ?? "";
-        return L.marker(point, {
-          pane: "hanoi-labels", keyboard: false, interactive: false,
-          icon: L.divIcon({ html: text, className: "hanoi-location-label", iconSize: [0, 0] }),
-        });
-      },
-    }).addTo(instance);
+    instance.on("dragstart zoomstart", () => { follow.current = false; });
+    const overview = addOverview(instance);
+    const detail = streetLayer(instance, overview, setLayerStatus);
+    detailControl.current = detail;
     const observer = new ResizeObserver(() => instance.invalidateSize({ pan: false }));
     observer.observe(element.current);
     const cache = markers.current;
     return () => {
+      detail.dispose();
       observer.disconnect();
       instance.remove();
       cache.clear();
@@ -76,6 +54,7 @@ export default function ResearchMap({ candidates, selectedId, onSelect, focusReq
     const instance = map.current;
     if (!instance) return;
     const visible = candidates.filter(item => item.position && item.status !== "excluded");
+    const hasNewPoint = visible.some(item => !markers.current.has(item.id));
     const visibleIds = new Set(visible.map(item => item.id));
     for (const [id, layers] of markers.current) {
       if (!visibleIds.has(id)) {
@@ -127,24 +106,46 @@ export default function ResearchMap({ candidates, selectedId, onSelect, focusReq
       }
       layers.marker.setZIndexOffset(selected ? 900 : candidate.status === "match" ? 400 : 0);
     }
-  }, [candidates, selectedId]);
+    if (hasNewPoint && follow.current) {
+      const bounds = L.latLngBounds([...markers.current.values()].map(({marker}) => marker.getLatLng()));
+      instance.fitBounds(bounds, fitOptions);
+      follow.current = true;
+      if (!localCoverage.contains(bounds) && layerStatus === "overview") void detailControl.current?.show();
+    }
+  }, [candidates, selectedId, layerStatus]);
 
   useEffect(() => {
     const marker = focusRequest && markers.current.get(focusRequest.id)?.marker;
     if (!marker) return;
+    follow.current = false;
     const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     map.current?.panInside(marker.getLatLng(), { padding: L.point(44, 40), animate, duration: 0.22 });
   }, [focusRequest]);
 
   function fit() {
     const points = [...markers.current.values()].map(({ marker }) => marker.getLatLng());
-    map.current?.fitBounds(points.length > 1 ? L.latLngBounds(points) : hanoi, fitOptions);
+    map.current?.fitBounds(points.length ? L.latLngBounds(points) : localCoverage, fitOptions);
+    follow.current = true;
   }
 
   const selected = candidates.find(candidate => candidate.id === selectedId);
   return <div className="research-map-frame">
     <div ref={element} className="research-map-canvas" role="group" aria-label="Bản đồ Hà Nội" />
     <button type="button" className="research-fit" onClick={fit} title="Đưa các điểm về cùng một khung nhìn">Toàn cảnh</button>
+    <button type="button" className="map-detail-toggle" disabled={layerStatus === "loading"}
+      onClick={() => {
+        if (layerStatus === "detail") {
+          detailControl.current?.hide();
+          fit();
+        }
+        else {
+          detailControl.current?.show();
+          const pin = selectedId && markers.current.get(selectedId)?.marker;
+          const instance = map.current;
+          if (instance) instance.setView(pin ? pin.getLatLng() : instance.getCenter(), 17);
+        }
+      }}>{layerStatus === "detail" ? "Về bản đồ tổng quan" : layerStatus === "loading" ? "Đang tải đường phố…" : "Xem đường phố"}</button>
+    {layerStatus === "offline" && <span className="map-layer-message" role="status">Đang dùng bản đồ tổng quan cục bộ.</span>}
     <span className="sr-only" aria-live="polite">
       {selected && selected.position ? `${selected.title}, ${rentLabel(selected)}` : ""}
     </span>

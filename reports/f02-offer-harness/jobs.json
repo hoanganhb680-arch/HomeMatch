@@ -1,0 +1,182 @@
+[
+ {
+  "case": "multiple",
+  "engine": "baseline",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [
+   [
+    3500000,
+    "NEEDS_VERIFICATION"
+   ]
+  ],
+  "outcomes": {}
+ },
+ {
+  "case": "title_dispute",
+  "engine": "baseline",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [],
+  "outcomes": {}
+ },
+ {
+  "case": "positive",
+  "engine": "baseline",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [
+   [
+    3500000,
+    "NEEDS_VERIFICATION"
+   ]
+  ],
+  "outcomes": {}
+ },
+ {
+  "case": "changed_price",
+  "engine": "baseline",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [],
+  "outcomes": {}
+ },
+ {
+  "case": "multiple",
+  "engine": "evidence",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_offers",
+    "OK"
+   ]
+  ],
+  "matched": 0,
+  "top": [],
+  "outcomes": {}
+ },
+ {
+  "case": "title_dispute",
+  "engine": "evidence",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_offers",
+    "OK"
+   ]
+  ],
+  "matched": 0,
+  "top": [],
+  "outcomes": {}
+ },
+ {
+  "case": "positive",
+  "engine": "evidence",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_offers",
+    "OK"
+   ],
+   [
+    "local_statement",
+    "OK"
+   ],
+   [
+    "local_audit",
+    "OK"
+   ]
+  ],
+  "matched": 1,
+  "top": [
+   [
+    3500000,
+    "MATCHES_LISTING"
+   ]
+  ],
+  "outcomes": {}
+ },
+ {
+  "case": "changed_price",
+  "engine": "evidence",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [],
+  "outcomes": {}
+ },
+ {
+  "case": "multiple",
+  "engine": "normalized",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_offers",
+    "OK"
+   ]
+  ],
+  "matched": 0,
+  "top": [],
+  "outcomes": {
+   "CARD_DISAGREES": 1
+  }
+ },
+ {
+  "case": "title_dispute",
+  "engine": "normalized",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_offers",
+    "OK"
+   ]
+  ],
+  "matched": 0,
+  "top": [],
+  "outcomes": {
+   "CONDITIONAL": 1
+  }
+ },
+ {
+  "case": "positive",
+  "engine": "normalized",
+  "status": "COMPLETED",
+  "calls": [
+   [
+    "local_offers",
+    "OK"
+   ],
+   [
+    "local_statement",
+    "OK"
+   ],
+   [
+    "local_audit",
+    "OK"
+   ]
+  ],
+  "matched": 1,
+  "top": [
+   [
+    3500000,
+    "MATCHES_LISTING"
+   ]
+  ],
+  "outcomes": {
+   "BOUND": 1
+  }
+ },
+ {
+  "case": "changed_price",
+  "engine": "normalized",
+  "status": "COMPLETED",
+  "calls": [],
+  "matched": 0,
+  "top": [],
+  "outcomes": {}
+ }
+]

@@ -1,9 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "leaflet/dist/leaflet.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 import "./globals.css";
+import "./login.css";
 import "./research-preview.css";
 import "./motion.css";
+import "./rentals.css";
+import "./studio.css";
 
 // Vendored from @fontsource/be-vietnam-pro 5.3.1 under OFL-1.1 (fonts/OFL.txt).
 const latin = localFont({

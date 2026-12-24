@@ -1,0 +1,5 @@
+{"group": 1, "model": [["local_screen", "OK"], ["local_offers", "OK"], ["local_statement", "OK"]], "offers": [{"gold": "private", "reader": "BUDGET", "top": "NEEDS_VERIFICATION"}, {"gold": "share", "reader": "REVIEW_SHARE", "top": null}, {"gold": "private", "reader": "RENT_ONLY", "top": "MATCHES_LISTING"}]}
+{"group": 2, "model": [["local_screen", "OK"], ["local_offers", "OK"], ["local_statement", "OK"]], "offers": [{"gold": "share", "reader": "REVIEW_SHARE", "top": null}, {"gold": "private", "reader": "RENT_ONLY", "top": "MATCHES_LISTING"}, {"gold": "commerce", "reader": "REVIEW_NON_RESIDENTIAL", "top": null}]}
+{"group": 3, "model": [["local_screen", "OK"], ["local_offers", "OK"], ["local_statement", "OK"]], "offers": [{"gold": "share", "reader": "REVIEW_SHARE", "top": null}, {"gold": "private", "reader": "RENT_ONLY", "top": "MATCHES_LISTING"}]}
+{"group": 4, "model": [["local_offers", "OK"]], "offers": [{"gold": "share", "reader": "RESTRICTION", "top": null}]}
+{"group": 5, "model": [["local_offers", "OK"]], "offers": [{"gold": "private", "reader": "RESTRICTION", "top": null}]}

@@ -6,19 +6,30 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 NUMBER = r"(?:\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*)"
-UNIT = r"triệu|tr|nghìn|ngàn|k|vnđ|vnd|đồng|đ|₫"
+UNIT = r"million\s+vnd|thousand\s+vnd|triệu|tr|nghìn|ngàn|k|vnđ|vnd|đồng|đ|₫"
 SEPARATOR = r"(?:[-–—]|\bđến\b|\btới\b|\bto\b)"
 EXPRESSION = re.compile(
     rf"(?<![\w.,])(?:(?P<start>{NUMBER})\s*(?P<start_unit>{UNIT})?\s*(?:đồng\s*)?"
     rf"{SEPARATOR}\s*)?(?P<end>{NUMBER})\s*(?P<unit>{UNIT})(?!\w)(?:\s+(?:đồng|vnd|vnđ)\b)?",
     re.IGNORECASE,
 )
-DIVISOR = re.compile(r"\s*(?:/\s*|\bper\s+)(?:(\d+)\s*)?([^\W\d_]+)", re.IGNORECASE)
+DIVISOR = re.compile(
+    r"\s*(?:/\s*|\bper\s+|\ba\s+(?=month\b))(?:(\d+)\s*)?([^\W\d_]+)", re.IGNORECASE
+)
 UNPARSED = re.compile(
-    rf"(?<!\w)(?:{UNIT})(?!\w)|(?<!\w)\d{{6,}}(?!\w)|\d{{1,3}}(?:[.,]\d{{3}}){{2,}}"
+    rf"(?<!\w){NUMBER}\s*(?:{UNIT})(?!\w)|(?<!\w)(?:vnd|vnđ|₫)(?!\w)"
+    rf"|(?<!\w)\d{{6,}}(?!\w)|\d{{1,3}}(?:[.,]\d{{3}}){{2,}}"
     rf"|\d\s*(?:tr|triệu|k)\d|#\s*{SEPARATOR}\s*\d|\d\s*{SEPARATOR}\s*#|\b\d+\s+#"
 )
-SCALES = {"triệu": 1_000_000, "tr": 1_000_000, "nghìn": 1000, "ngàn": 1000, "k": 1000}
+SCALES = {
+    "million vnd": 1_000_000,
+    "triệu": 1_000_000,
+    "tr": 1_000_000,
+    "thousand vnd": 1000,
+    "nghìn": 1000,
+    "ngàn": 1000,
+    "k": 1000,
+}
 MONTH = {"tháng", "month"}
 WHOLE_UNIT = {"phòng", "room", "căn", "unit"}
 # Explicit utility dimensions after NFKC normalization (m³ becomes m3).
@@ -71,29 +82,29 @@ def read_prices(text: str, *, omit_metered_rates: bool = False) -> list[Price]:
             return []
         start_only = re.search(r"(?:\btừ|\bfrom|≥|>=?)$", prefix)
         pos = match.end()
-        monthly = False
+        dimensions = set()
         while divisor := DIVISOR.match(text, pos):
             quantity, unit = divisor.groups()
             if quantity not in (None, "1") or (unit not in MONTH and unit not in WHOLE_UNIT):
                 return []
-            monthly |= unit in MONTH
+            dimension = "time" if unit in MONTH else "unit"
+            if dimension in dimensions:
+                return []
+            dimensions.add(dimension)
             pos = divisor.end()
         if re.match(r"\s*/", text[pos:]):
             return []
         open_upper = (start_only and not match["start"]) or re.match(r"\s*\+", text[pos:])
-        prices.append(Price(low, None if open_upper else high, monthly))
+        prices.append(Price(low, None if open_upper else high, "time" in dimensions))
     return prices
 
 
-def monthly_excerpt(text: str, rent: int) -> str | None:
-    for match in EXPRESSION.finditer(text):
-        end = match.end()
-        while divisor := DIVISOR.match(text, end):
-            end = divisor.end()
-        excerpt = text[match.start() : end]
-        if read_prices(excerpt) == [Price(rent, rent, True)]:
-            return excerpt
-    return None
+def maximum_verdict(lower: int, upper: int | None, maximum: int) -> str:
+    if lower > maximum:
+        return "FAIL"
+    if upper is not None and upper <= maximum:
+        return "PASS"
+    return "UNKNOWN"
 
 
 def supports_bounds(source: str, quote: str, lower: int, upper: int | None) -> bool:
@@ -108,3 +119,146 @@ def supports_bounds(source: str, quote: str, lower: int, upper: int | None) -> b
         if upper is not None and not any(p.lower == lower and p.upper == upper for p in prices):
             return False
     return True
+
+
+# Closed field labels in a price table, never substrings in prose. In particular,
+# deleting words surrounding a scalar before checking its dimension is unsafe.
+HEADING_FIELDS = ("giá ", "price ")
+RENT_FIELDS = frozenset({"", "rent", "thuê", "giá thuê", "tiền thuê", "giá phòng"})
+OTHER_FIELDS = frozenset({"deposit", "fee", "cọc", "tiền cọc", "phí", "phí dịch vụ"})
+FIELD_END = re.compile(r"(?:[.;](?=\s|$)|[\r\n])+")
+
+
+def _field_label(prefix: str) -> str:
+    # Strip list punctuation and pictographs, never comparison signs or digits.
+    prefix = prefix.rstrip(" :")
+    for i, c in enumerate(prefix):
+        if not c.isspace() and unicodedata.category(c) not in {"So", "Pd", "Po", "Mn"}:
+            return prefix[i:]
+    return prefix if prefix and not any(c.isalpha() for c in prefix) else ""
+
+
+def _separate_charge(prefix: str) -> bool:
+    # Only a field label or a parenthesized rate can define a separate charge.
+    label = _field_label(prefix)
+    if label in OTHER_FIELDS:
+        return True
+    if prefix.rstrip().endswith(":") and label.split()[:1] == ["phí"]:
+        return True
+    return prefix.rstrip().endswith("(") and label.rstrip("( ").split()[-1:] == ["fee"]
+
+
+def _scalar(raw: str, *, allow_heading: bool) -> tuple[Price, str] | None:
+    text = normalize(raw)
+    match = EXPRESSION.search(text)
+    if not match:
+        return None
+    label = _field_label(text[: match.start()])
+    end = match.end()
+    while unit := DIVISOR.match(text, end):
+        end = unit.end()
+    if label not in RENT_FIELDS or end != len(text):
+        if not allow_heading:
+            return None
+        # A headline can corroborate a labeled detail field but cannot on its
+        # own establish the rent. Require an isolated key/value section.
+        sections = re.split(r"\s+[–—|•-]\s+|,\s+", text)
+        amounts = [v for v in sections if EXPRESSION.search(v)]
+        if len(amounts) != 1 or not amounts[0].startswith(HEADING_FIELDS):
+            return None
+        return _scalar(amounts[0].split(" ", 1)[1], allow_heading=False)
+    prices = read_prices(text)
+    if len(prices) != 1:
+        return None
+    return prices[0], label
+
+
+@dataclass(frozen=True)
+class RentTable:
+    prices: list[Price]
+    monthly_line: str | None
+
+    def compare(self, rent: int, structured_monthly: bool = False) -> str:
+        if any(p.lower > rent or (p.upper is not None and p.upper < rent) for p in self.prices):
+            return "CONFLICT"
+        if any(p.lower != rent or p.upper != rent for p in self.prices):
+            return "UNKNOWN"
+        return "VERIFIED" if structured_monthly or self.monthly_line else "UNKNOWN"
+
+    def excerpt(self) -> str | None:
+        # Return only the matched scalar, preserving the source spelling.
+        if not self.monthly_line:
+            return None
+        match = EXPRESSION.search(self.monthly_line)
+        return self.monthly_line[match.start() :].strip() if match else None
+
+
+def _cells(source: str):
+    """Retain sentence boundaries so a soft wrap isn't treated as a complete field."""
+    start = 0
+    for boundary in FIELD_END.finditer(source):
+        raw = source[start : boundary.start()]
+        if raw.strip():
+            yield raw, normalize(raw), boundary.group()[0] in ".;"
+        start = boundary.end()
+    if source[start:].strip():
+        yield source[start:], normalize(source[start:]), True
+
+
+def read_rent_table(source: str, *, allow_heading: bool = False) -> RentTable | None:
+    """Read a price table. Unknown monetary prose invalidates whole-unit inference."""
+    rents = []
+    headings = []
+    labeled = False
+    monthly_line = None
+    cells = list(_cells(source))
+    for index, (raw, field, terminated) in enumerate(cells):
+        match = EXPRESSION.search(field)
+        if not match:
+            if UNPARSED.search(field):
+                return None
+            continue
+        if EXPRESSION.search(field, match.end()) or UNPARSED.search(EXPRESSION.sub(" # ", field)):
+            return None
+        if METERED_RATE.match(field, match.end()) or _separate_charge(field[: match.start()]):
+            continue
+        scalar = _scalar(raw, allow_heading=False)
+        if scalar:
+            price, label = scalar
+            # A line break may separate a value from its heading or unit.
+            # Only a self-contained field can override that surrounding context.
+            if not label and index:
+                label = _field_label(cells[index - 1][1])
+                if not label or label not in RENT_FIELDS:
+                    return None
+            following = cells[index + 1][1] if index + 1 < len(cells) else ""
+            if following.startswith(("/", "+", "(", "[", "*", "–", "—", "±", "÷", "×")):
+                return None
+            # Unlabelled prose on the next line may complete the unit. Keep the
+            # amount for contradiction checks, not as standalone proof of rent.
+            complete = (
+                terminated
+                or not following
+                or ":" in following
+                or EXPRESSION.search(following)
+                or re.search(r"\d\s*%", following)
+            )
+            if complete and price.monthly and (label or not monthly_line):
+                monthly_line = raw
+                labeled = bool(label)
+            rents.append(price)
+        else:
+            heading = _scalar(raw, allow_heading=True)
+            if not heading:
+                return None
+            headings.append(heading[0])
+    if headings and not (allow_heading or labeled):
+        return None
+    return RentTable(rents + headings, monthly_line)
+
+
+def monthly_verdict(
+    source: str, rent: int, *, structured_monthly: bool = False, allow_heading: bool = False
+) -> str:
+    table = read_rent_table(source, allow_heading=allow_heading)
+    return table.compare(rent, structured_monthly) if table else "UNKNOWN"

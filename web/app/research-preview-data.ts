@@ -79,8 +79,8 @@ export function beginPreview(threadId: string): PreviewRun {
   return { threadId, cursor: 1, status: "running", activity: replay.slice(0, 1), candidates: [] };
 }
 
-export function advancePreview(run: PreviewRun | null): PreviewRun | null {
-  if (!run || run.status !== "running") return run;
+export function advancePreview(run: PreviewRun): PreviewRun {
+  if (run.status !== "running") return run;
   const step = replay[run.cursor];
   if (!step) return run;
   const candidate = step.candidate;

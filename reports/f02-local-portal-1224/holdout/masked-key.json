@@ -1,0 +1,957 @@
+[
+  {
+    "case": 1,
+    "arm": "before-baseline",
+    "top": [
+      {
+        "doc": "667da61e80",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "288ae625d6",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "6cb0f9bd03",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "9b92ec7188",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "a6bb0f6adc",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 9,
+      "completed": 9,
+      "discovery": 4,
+      "detail": 5
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 72
+      }
+    ]
+  },
+  {
+    "case": 1,
+    "arm": "before-adaptive",
+    "top": [
+      {
+        "doc": "ce013d18f4",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "PASS",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "12466c0764",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "bede444878",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "667da61e80",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "288ae625d6",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 9,
+      "completed": 9,
+      "discovery": 4,
+      "detail": 5
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 48
+      }
+    ]
+  },
+  {
+    "case": 1,
+    "arm": "after-verified",
+    "top": [
+      {
+        "doc": "bede444878",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "PASS",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "ce013d18f4",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "PASS",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "12466c0764",
+        "fields": {
+          "location.area": "UNKNOWN",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "667da61e80",
+        "fields": {
+          "location.area": "UNKNOWN",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 9,
+      "completed": 9,
+      "discovery": 4,
+      "detail": 5
+    },
+    "audit": {
+      "cards_seen": 52,
+      "observations": 34,
+      "assessed": 5,
+      "excluded": 0,
+      "outside_top": 1,
+      "hard_units": 0,
+      "hard_offers": 2,
+      "top_identified": 0,
+      "missing_by_field": {
+        "budget.max": 3,
+        "floor_area.min": 3,
+        "location.area": 2
+      }
+    },
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 4
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 48
+      }
+    ]
+  },
+  {
+    "case": 2,
+    "arm": "before-baseline",
+    "top": [
+      {
+        "doc": "83a586e291",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "dcd6b86fe4",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "1a3ad22fd6",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "1184a5611c",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "1bffba0b10",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 9,
+      "completed": 9,
+      "discovery": 4,
+      "detail": 5
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 72
+      }
+    ]
+  },
+  {
+    "case": 2,
+    "arm": "before-adaptive",
+    "top": [
+      {
+        "doc": "7883f58beb",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "454f78b575",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "83a586e291",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "dcd6b86fe4",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "1a3ad22fd6",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 9,
+      "completed": 9,
+      "discovery": 4,
+      "detail": 5
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 48
+      }
+    ]
+  },
+  {
+    "case": 2,
+    "arm": "after-verified",
+    "top": [
+      {
+        "doc": "7883f58beb",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "PASS",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "b4d4a46ae7",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "PASS",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "454f78b575",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "PASS",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "a05b43857e",
+        "fields": {
+          "location.area": "UNKNOWN",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 9,
+      "completed": 9,
+      "discovery": 4,
+      "detail": 5
+    },
+    "audit": {
+      "cards_seen": 57,
+      "observations": 47,
+      "assessed": 5,
+      "excluded": 0,
+      "outside_top": 1,
+      "hard_units": 0,
+      "hard_offers": 3,
+      "top_identified": 0,
+      "missing_by_field": {
+        "budget.max": 2,
+        "floor_area.min": 2,
+        "location.area": 1
+      }
+    },
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 9
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 48
+      }
+    ]
+  },
+  {
+    "case": 3,
+    "arm": "before-baseline",
+    "top": [
+      {
+        "doc": "4a0e86a218",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "a82c80e403",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "3ccc01c349",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "6105948e3e",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "1591255b20",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 9,
+      "completed": 9,
+      "discovery": 4,
+      "detail": 5
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 72
+      }
+    ]
+  },
+  {
+    "case": 3,
+    "arm": "before-adaptive",
+    "top": [
+      {
+        "doc": "4a0e86a218",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "a82c80e403",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "3ccc01c349",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "6105948e3e",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "1591255b20",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 9,
+      "completed": 9,
+      "discovery": 4,
+      "detail": 5
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 48
+      }
+    ]
+  },
+  {
+    "case": 3,
+    "arm": "after-verified",
+    "top": [
+      {
+        "doc": "4a0e86a218",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "PASS",
+          "floor_area.min": "PASS"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "a82c80e403",
+        "fields": {
+          "location.area": "UNKNOWN",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "3ccc01c349",
+        "fields": {
+          "location.area": "UNKNOWN",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      },
+      {
+        "doc": "6105948e3e",
+        "fields": {
+          "location.area": "UNKNOWN",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 9,
+      "completed": 9,
+      "discovery": 4,
+      "detail": 5
+    },
+    "audit": {
+      "cards_seen": 68,
+      "observations": 44,
+      "assessed": 5,
+      "excluded": 0,
+      "outside_top": 1,
+      "hard_units": 0,
+      "hard_offers": 1,
+      "top_identified": 0,
+      "missing_by_field": {
+        "budget.max": 4,
+        "floor_area.min": 4,
+        "location.area": 3
+      }
+    },
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 20
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 48
+      }
+    ]
+  },
+  {
+    "case": 4,
+    "arm": "before-baseline",
+    "top": [],
+    "usage": {
+      "attempted": 4,
+      "completed": 4,
+      "discovery": 3,
+      "detail": 1
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 24
+      },
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      }
+    ]
+  },
+  {
+    "case": 4,
+    "arm": "before-adaptive",
+    "top": [],
+    "usage": {
+      "attempted": 4,
+      "completed": 4,
+      "discovery": 3,
+      "detail": 1
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 24
+      }
+    ]
+  },
+  {
+    "case": 4,
+    "arm": "after-verified",
+    "top": [],
+    "usage": {
+      "attempted": 8,
+      "completed": 8,
+      "discovery": 3,
+      "detail": 5
+    },
+    "audit": {
+      "cards_seen": 24,
+      "observations": 8,
+      "assessed": 0,
+      "excluded": 0,
+      "outside_top": 0,
+      "hard_units": 0,
+      "hard_offers": 0,
+      "top_identified": 0,
+      "missing_by_field": {}
+    },
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 24
+      }
+    ]
+  },
+  {
+    "case": 5,
+    "arm": "before-baseline",
+    "top": [],
+    "usage": {
+      "attempted": 5,
+      "completed": 5,
+      "discovery": 3,
+      "detail": 2
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 24
+      },
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      }
+    ]
+  },
+  {
+    "case": 5,
+    "arm": "before-adaptive",
+    "top": [],
+    "usage": {
+      "attempted": 5,
+      "completed": 5,
+      "discovery": 3,
+      "detail": 2
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 24
+      }
+    ]
+  },
+  {
+    "case": 5,
+    "arm": "after-verified",
+    "top": [],
+    "usage": {
+      "attempted": 8,
+      "completed": 8,
+      "discovery": 3,
+      "detail": 5
+    },
+    "audit": {
+      "cards_seen": 24,
+      "observations": 15,
+      "assessed": 0,
+      "excluded": 0,
+      "outside_top": 0,
+      "hard_units": 0,
+      "hard_offers": 0,
+      "top_identified": 0,
+      "missing_by_field": {}
+    },
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 0
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 24
+      }
+    ]
+  },
+  {
+    "case": 6,
+    "arm": "before-baseline",
+    "top": [
+      {
+        "doc": "7ec1a33a20",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 4,
+      "completed": 4,
+      "discovery": 3,
+      "detail": 1
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 5
+      },
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 7
+      }
+    ]
+  },
+  {
+    "case": 6,
+    "arm": "before-adaptive",
+    "top": [
+      {
+        "doc": "7ec1a33a20",
+        "fields": {
+          "location.area": "PASS",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 4,
+      "completed": 4,
+      "discovery": 3,
+      "detail": 1
+    },
+    "audit": null,
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 7
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 5
+      }
+    ]
+  },
+  {
+    "case": 6,
+    "arm": "after-verified",
+    "top": [
+      {
+        "doc": "7ec1a33a20",
+        "fields": {
+          "location.area": "UNKNOWN",
+          "budget.max": "UNKNOWN",
+          "floor_area.min": "UNKNOWN"
+        },
+        "identified": false,
+        "local_code": false
+      }
+    ],
+    "usage": {
+      "attempted": 8,
+      "completed": 8,
+      "discovery": 3,
+      "detail": 5
+    },
+    "audit": {
+      "cards_seen": 13,
+      "observations": 5,
+      "assessed": 4,
+      "excluded": 0,
+      "outside_top": 3,
+      "hard_units": 0,
+      "hard_offers": 0,
+      "top_identified": 0,
+      "missing_by_field": {
+        "budget.max": 4,
+        "floor_area.min": 4,
+        "location.area": 3
+      }
+    },
+    "sources": [
+      {
+        "name": "eno.vn",
+        "status": "OK",
+        "read": 8
+      },
+      {
+        "name": "Trọ Hà Nội",
+        "status": "OK",
+        "read": 5
+      }
+    ]
+  }
+]

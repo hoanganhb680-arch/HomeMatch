@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .domain import FIELD_POLICIES, contains_quote
 
 CORE = (("location.area", "location.anchor"), ("budget.target", "budget.max"), ("property_type",))
+SEARCH_QUESTION_DIRECTIVES = {"REQUEST_SEARCH", "CONTINUE_SEARCH"}
 DIRECTIVE_REASON = {
     "STOP_QUESTIONS": "USER_REQUESTED_STOP",
     "SKIP_REMAINDER": "USER_SKIPPED_REMAINING",
@@ -110,9 +111,23 @@ def fresh_state():
     }
 
 
-def resolved_fields(profile):
+def begin_turn_state(state):
+    """A malformed reply suppresses questions for that turn only."""
+    if not state:
+        return fresh_state()
+    if state.get("mode") == "PAUSED" and state.get("stop_reason") == "ENVELOPE_INVALID":
+        return {**state, "mode": "ACTIVE", "stop_reason": None}
+    return state
+
+
+def resolved_fields(profile, *, include_defaults=True):
     items = profile["profile"]["items"]
-    return {k for k, v in items.items() if v["state"] in ("KNOWN", "INDIFFERENT")}
+    return {
+        k
+        for k, v in items.items()
+        if v["state"] in ("KNOWN", "INDIFFERENT")
+        and (include_defaults or v.get("scope") != "PERSISTENT")
+    }
 
 
 def missing(profile, state):
@@ -122,22 +137,20 @@ def missing(profile, state):
     return [group[0] for group in CORE if not handled.intersection(group)]
 
 
-def eligible(profile, state):
+def eligible(profile, state, *, include_defaults=True):
     if state["mode"] == "PAUSED" or state["consecutive_question_turns"] >= 3:
         return set()
-    items = profile["profile"]["items"]
-    excluded = set(state["skipped_fields"] + state["deferred_fields"])
-    return {
-        k
-        for k, p in FIELD_POLICIES.items()
-        if p.priority != "LEARNED"
-        and k not in excluded
-        and items.get(k, {}).get("state") not in {"KNOWN", "INDIFFERENT"}
-    }
+    excluded = set(state["skipped_fields"] + state["deferred_fields"]) | resolved_fields(
+        profile, include_defaults=include_defaults
+    )
+    return {k for k, p in FIELD_POLICIES.items() if p.priority != "LEARNED" and k not in excluded}
 
 
 def current_dialogue_state(profile, state):
-    resolved = resolved_fields(profile)
+    pending = state.get("pending_search")
+    resolved = resolved_fields(
+        profile, include_defaults=not (pending and not pending.get("interrupted"))
+    )
     return {
         **state,
         "core_resolved": not missing(profile, state),
@@ -212,11 +225,15 @@ def advance(previous, text, profile, reply, turn_id, message_id):
         raise ValueError("question count mismatch")
     if reply.questions and (state["mode"] != "ACTIVE" or state["consecutive_question_turns"] >= 3):
         raise ValueError("question budget exhausted")
-    allowed = eligible(profile, state)
+    allowed = eligible(profile, state, include_defaults=kind not in SEARCH_QUESTION_DIRECTIVES)
     pending = []
     for q in reply.questions:
         if q.kind == "DISCOVERY":
-            if q.field is not None or state["open_discovery_asked"] or missing(profile, state):
+            if (
+                q.field is not None
+                or state["open_discovery_asked"]
+                or (kind not in {"REQUEST_SEARCH", "CONTINUE_SEARCH"} and missing(profile, state))
+            ):
                 raise ValueError("discovery unavailable")
             state["open_discovery_asked"] = True
         elif not q.field or q.field not in allowed:
@@ -239,16 +256,14 @@ def advance(previous, text, profile, reply, turn_id, message_id):
 
 
 def recap(receipts):
-    changed = [
-        FIELD_POLICIES[c["field"]].label
-        for r in receipts
-        for c in r["committed_changes"]
-        if c["field"] in FIELD_POLICIES
-    ]
+    fields = dict.fromkeys(
+        change["field"] for receipt in receipts for change in receipt["committed_changes"]
+    )
+    changed = [FIELD_POLICIES[field].label for field in fields if field in FIELD_POLICIES]
+    if "unresolved_notes" in fields:
+        changed.append("ghi chú về điều kiện thuê")
     if changed:
         return "Đã lưu " + ", ".join(changed).lower() + "."
-    if any(r["status"] == "SUCCESS" for r in receipts):
-        return "Đã lưu ghi chú về điều kiện thuê của bạn."
     if receipts:
         return "Hồ sơ đã có thông tin này."
     return "Bạn có thể bổ sung nhu cầu thuê nhà bất cứ lúc nào."

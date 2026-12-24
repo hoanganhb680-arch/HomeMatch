@@ -1,0 +1,7377 @@
+[
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 3,
+  "case": "new-01",
+  "details": 3,
+  "extra": [
+   "92667563ea7f2ed2",
+   "36be0254b94f61a0"
+  ],
+  "model": [],
+  "ms": 3437,
+  "price_proof": [
+   "92667563ea7f2ed2"
+  ],
+  "reads": 6,
+  "stop": "NO_MORE_ACTIONS",
+  "top": [
+   "d58fc64ad5788950"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 33,
+   "excluded": 2,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 4,
+    "floor_area.min": 2
+   },
+   "observations": 8,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "MISSING_UNIT": 1,
+    "NO_PRICE_DECISION": 2
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 8,
+  "case": "new-01",
+  "details": 6,
+  "extra": [
+   "43e3deeeb8029dc6",
+   "800884b475d56654"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    577
+   ],
+   [
+    "local_statement",
+    "OK",
+    633
+   ],
+   [
+    "local_audit",
+    "OK",
+    494
+   ]
+  ],
+  "ms": 11594,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "ec8b72376f5c13cd",
+   "0ef32d6c2d8baa2d",
+   "1be1a2d412a686f6",
+   "bdf5b37357f8031d"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 33,
+   "excluded": 2,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 4,
+    "floor_area.min": 2
+   },
+   "observations": 8,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 3,
+    "NO_PRICE_DECISION": 2
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 8,
+  "case": "new-01",
+  "details": 6,
+  "extra": [
+   "43e3deeeb8029dc6",
+   "800884b475d56654"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    603
+   ],
+   [
+    "local_statement",
+    "OK",
+    549
+   ]
+  ],
+  "ms": 7828,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "ec8b72376f5c13cd",
+   "0ef32d6c2d8baa2d",
+   "1be1a2d412a686f6",
+   "bdf5b37357f8031d"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 39,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 12,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 12,
+  "case": "new-01",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 2641,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 8,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 8,
+  "case": "new-02",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 8328,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 8,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 8,
+  "case": "new-02",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 515,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 8,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 8,
+  "case": "new-02",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 500,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 5,
+  "case": "new-02",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 735,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 26,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 4
+   },
+   "observations": 9,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 4,
+    "UNBOUND_PERIOD": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 9,
+  "case": "new-03",
+  "details": 6,
+  "extra": [
+   "1db3d9c187424b3e"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    726
+   ],
+   [
+    "local_offers",
+    "OK",
+    532
+   ],
+   [
+    "local_statement",
+    "OK",
+    503
+   ]
+  ],
+  "ms": 16562,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "60b6ef5a9edc2701",
+   "16f90cfe208c24f1",
+   "a14b5f1c70e1efb9",
+   "4e9382e7d4ddf84a",
+   "6ac63c754eff4ab4"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 26,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 7,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 7,
+  "case": "new-03",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 2016,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 35,
+  "case": "new-03",
+  "details": 6,
+  "extra": [
+   "1e960a4884bc41e6"
+  ],
+  "model": [],
+  "ms": 1844,
+  "price_proof": [
+   "20a7ff257bd59860",
+   "4c3034cb2a5e8275"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "d36e278d0f494e45",
+   "20a7ff257bd59860",
+   "4c3034cb2a5e8275",
+   "b70ac7d17a10eb68",
+   "957363d981f7b5ab"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [
+   "fc57f245bb08dbb8"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 26,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 4
+   },
+   "observations": 9,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 9,
+  "case": "new-03",
+  "details": 6,
+  "extra": [
+   "1db3d9c187424b3e"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    566
+   ],
+   [
+    "local_check",
+    "OK",
+    459
+   ],
+   [
+    "local_audit",
+    "OK",
+    443
+   ]
+  ],
+  "ms": 7578,
+  "price_proof": [
+   "fc57f245bb08dbb8"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "fc57f245bb08dbb8",
+   "60b6ef5a9edc2701",
+   "a14b5f1c70e1efb9",
+   "4e9382e7d4ddf84a",
+   "6ac63c754eff4ab4"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 11,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 11,
+  "case": "new-04",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 4515,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 28,
+  "case": "new-04",
+  "details": 6,
+  "extra": [
+   "2363c6ba43225e16"
+  ],
+  "model": [],
+  "ms": 2860,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "bfa894d00e42e039",
+   "5792cb359074ed19",
+   "add0430280be8ca8",
+   "5ad8063f6a857997",
+   "9928d1c4fff5a1db"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNRESOLVED_PRIOR_REVIEW": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "new-04",
+  "details": 6,
+  "extra": [
+   "1ac4ce99c0e40a33"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    485
+   ],
+   [
+    "local_statement",
+    "OK",
+    455
+   ],
+   [
+    "local_audit",
+    "OK",
+    415
+   ]
+  ],
+  "ms": 7890,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "770eeb1f4509fb0a",
+   "aaa9e1d11efb5976",
+   "6fe508c6d218d7f3",
+   "bff0efd71ca7a060",
+   "8280b90b26eb7f82"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "CARD_DISAGREES": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 10,
+  "case": "new-04",
+  "details": 6,
+  "extra": [
+   "770eeb1f4509fb0a"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    640
+   ],
+   [
+    "local_offers",
+    "OK",
+    564
+   ]
+  ],
+  "ms": 7688,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "aaa9e1d11efb5976",
+   "6fe508c6d218d7f3",
+   "bff0efd71ca7a060",
+   "8280b90b26eb7f82",
+   "1ac4ce99c0e40a33"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 0,
+  "case": "new-05",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 3032,
+  "price_proof": [],
+  "reads": 3,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-05",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 2281,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-05",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 94,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 24,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 1,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 1,
+  "case": "new-05",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 2031,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [
+   "e050375cea052a6d"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 10,
+  "case": "new-06",
+  "details": 6,
+  "extra": [
+   "83acd3a51bd575c0"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    505
+   ],
+   [
+    "local_check",
+    "OK",
+    426
+   ]
+  ],
+  "ms": 6906,
+  "price_proof": [
+   "e050375cea052a6d"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "e050375cea052a6d",
+   "41a52fdd49d4444f",
+   "bfe026289387bfe9",
+   "c4e69bc5dca0292a",
+   "9de188b26a99eed3"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "UNBOUND_PERIOD": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 10,
+  "case": "new-06",
+  "details": 6,
+  "extra": [
+   "83acd3a51bd575c0"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    509
+   ],
+   [
+    "local_offers",
+    "OK",
+    556
+   ]
+  ],
+  "ms": 7125,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "41a52fdd49d4444f",
+   "bfe026289387bfe9",
+   "7dab41fee40c6ac1",
+   "c4e69bc5dca0292a",
+   "9de188b26a99eed3"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 3,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 3,
+  "case": "new-06",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 1844,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 47,
+  "case": "new-06",
+  "details": 6,
+  "extra": [
+   "4e54685da0b7068b"
+  ],
+  "model": [],
+  "ms": 1531,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "f748e6049c7cc54f",
+   "bfe78b1fc6c6e1de",
+   "73f0d22ce0e9d6cf",
+   "2b24b1d57ff44f1a",
+   "c80e95d2bd7c9107"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 18,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "UNKNOWN": 2
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 18,
+  "case": "new-07",
+  "details": 6,
+  "extra": [
+   "83628d72ba906622"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    527
+   ],
+   [
+    "local_offers",
+    "OK",
+    521
+   ]
+  ],
+  "ms": 8703,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "866ca71608a31226",
+   "b061774fb3bd02ab",
+   "2c463e140b5e025d",
+   "0a59b1216123ae71",
+   "c43cfd8a11e301b7"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 5,
+   "cards_seen": 24,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5
+   },
+   "observations": 13,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 4,
+    "NO_PRICE_DECISION": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 13,
+  "case": "new-07",
+  "details": 6,
+  "extra": [],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    523
+   ],
+   [
+    "local_statement",
+    "OK",
+    499
+   ]
+  ],
+  "ms": 6953,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "866ca71608a31226",
+   "2c463e140b5e025d",
+   "0a59b1216123ae71",
+   "c43cfd8a11e301b7",
+   "83628d72ba906622"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 57,
+  "case": "new-07",
+  "details": 6,
+  "extra": [
+   "9dad23210b6ce382"
+  ],
+  "model": [],
+  "ms": 2969,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "e7f60552e43acc84",
+   "beb67b9d0ccdfe0f",
+   "6dbdc6832fa2ab86",
+   "4f0cf3c59f1009f3",
+   "4a862786a602b36d"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 18,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 5
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 18,
+  "case": "new-07",
+  "details": 6,
+  "extra": [
+   "83628d72ba906622"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    524
+   ],
+   [
+    "local_statement",
+    "OK",
+    535
+   ]
+  ],
+  "ms": 5937,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "866ca71608a31226",
+   "b061774fb3bd02ab",
+   "2c463e140b5e025d",
+   "0a59b1216123ae71",
+   "c43cfd8a11e301b7"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 62,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 5
+   },
+   "observations": 23,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "READ_FAILED": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 23,
+  "case": "new-08",
+  "details": 6,
+  "extra": [
+   "cb545bf0253997e7"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "UNAVAILABLE",
+    null
+   ],
+   [
+    "local_offers",
+    "OK",
+    513
+   ]
+  ],
+  "ms": 13797,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "093421f07cd1388e",
+   "9138e5c854b61c30",
+   "39aa3386e9763b08",
+   "c8ca1446ed3e050e",
+   "06e77586d479a518"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 49,
+  "case": "new-08",
+  "details": 6,
+  "extra": [
+   "c3fb36a96f0034f2"
+  ],
+  "model": [],
+  "ms": 2422,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "dc570c45d8ed35f1",
+   "7ffb7f0ce2074878",
+   "33e9df69d2ec3d96",
+   "8fa41bd1442f82c8",
+   "c3f0858e1585e169"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 38,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 5
+   },
+   "observations": 11,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNRESOLVED_PRIOR_REVIEW": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 11,
+  "case": "new-08",
+  "details": 6,
+  "extra": [
+   "cb545bf0253997e7"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    552
+   ],
+   [
+    "local_statement",
+    "OK",
+    527
+   ],
+   [
+    "local_audit",
+    "OK",
+    454
+   ]
+  ],
+  "ms": 8453,
+  "price_proof": [],
+  "reads": 10,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "7e6a77f05b275158",
+   "9138e5c854b61c30",
+   "39aa3386e9763b08",
+   "c8ca1446ed3e050e",
+   "06e77586d479a518"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 38,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 5
+   },
+   "observations": 11,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "UNKNOWN": 2
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 11,
+  "case": "new-08",
+  "details": 6,
+  "extra": [
+   "cb545bf0253997e7"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    548
+   ],
+   [
+    "local_offers",
+    "OK",
+    513
+   ]
+  ],
+  "ms": 7672,
+  "price_proof": [],
+  "reads": 10,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "7e6a77f05b275158",
+   "9138e5c854b61c30",
+   "39aa3386e9763b08",
+   "c8ca1446ed3e050e",
+   "06e77586d479a518"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [
+   "4115e06c9f1e2455",
+   "f5b2ab777d329be6"
+  ],
+  "audit": {},
+  "calls": 0,
+  "cards": 20,
+  "case": "new-09",
+  "details": 6,
+  "extra": [
+   "afcf7cc63416f2c3"
+  ],
+  "model": [],
+  "ms": 2907,
+  "price_proof": [
+   "4115e06c9f1e2455",
+   "f5b2ab777d329be6"
+  ],
+  "reads": 10,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "4115e06c9f1e2455",
+   "f5b2ab777d329be6",
+   "b80aeec1ca56bc2c",
+   "cb824077eb4e80a3",
+   "77c396198f691575"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [
+   "459739c1a50bfda1"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 25,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5
+   },
+   "observations": 19,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BOUND": 1,
+    "BUDGET": 5
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 19,
+  "case": "new-09",
+  "details": 6,
+  "extra": [
+   "d9d379e3551f4dce"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "OK",
+    554
+   ],
+   [
+    "local_check",
+    "OK",
+    442
+   ],
+   [
+    "local_audit",
+    "OK",
+    439
+   ]
+  ],
+  "ms": 8953,
+  "price_proof": [
+   "459739c1a50bfda1"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "459739c1a50bfda1",
+   "48062ec861e90c95",
+   "58a3c5cfb7159ba2",
+   "9451770e4b1778a9",
+   "8b6da4d7f69e162c"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 25,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 19,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 5
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 19,
+  "case": "new-09",
+  "details": 6,
+  "extra": [
+   "d9d379e3551f4dce"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    521
+   ],
+   [
+    "local_statement",
+    "OK",
+    497
+   ]
+  ],
+  "ms": 7437,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "01eba14bd90638d4",
+   "48062ec861e90c95",
+   "58a3c5cfb7159ba2",
+   "9451770e4b1778a9",
+   "8b6da4d7f69e162c"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 25,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 11,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 11,
+  "case": "new-09",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 2656,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 21,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 3
+   },
+   "observations": 12,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "ABSTAINED": 1,
+    "NO_PRICE_DECISION": 1,
+    "OFFLINE": 4
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 1,
+  "cards": 12,
+  "case": "new-10",
+  "details": 6,
+  "extra": [
+   "aac41b3366e45005"
+  ],
+  "model": [
+   [
+    "local_terms",
+    "UNAVAILABLE",
+    null
+   ]
+  ],
+  "ms": 9813,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "5b1371d0d077aef9",
+   "5d2aa22dc7f4a62a",
+   "e972ed2011722d9f",
+   "80a255129c4becdd",
+   "ef78eae40dccf70f"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 21,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 3
+   },
+   "observations": 12,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "EXTRACT_FAILED": 1,
+    "NO_PRICE_DECISION": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 12,
+  "case": "new-10",
+  "details": 6,
+  "extra": [
+   "aac41b3366e45005"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    628
+   ],
+   [
+    "local_statement",
+    "UNAVAILABLE",
+    null
+   ]
+  ],
+  "ms": 10578,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "5b1371d0d077aef9",
+   "5d2aa22dc7f4a62a",
+   "e972ed2011722d9f",
+   "80a255129c4becdd",
+   "ef78eae40dccf70f"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 27,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 2,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 2,
+  "case": "new-10",
+  "details": 6,
+  "extra": [],
+  "model": [],
+  "ms": 2547,
+  "price_proof": [],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 12,
+  "case": "new-10",
+  "details": 6,
+  "extra": [
+   "24f1154c31708c18"
+  ],
+  "model": [],
+  "ms": 703,
+  "price_proof": [
+   "2bdb942bdef4ad45"
+  ],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "2bdb942bdef4ad45",
+   "e2ab34cf441be2ea",
+   "830bd251d89ff4ce",
+   "c6228582e4ce5312",
+   "24db0fab88ff5be5"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 6
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 2,
+    "NO_NUMERIC_ANCHOR": 2,
+    "REVIEW_MULTIPLE": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-11",
+  "details": 6,
+  "extra": [
+   "6ef6d05056c4bec7"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    504
+   ],
+   [
+    "local_offers",
+    "OK",
+    514
+   ]
+  ],
+  "ms": 9641,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "718a8269009ec6fb",
+   "a0772d655260acd6",
+   "2e80a9a830fb0802",
+   "f0cdc67c74b10290",
+   "ff546566596d95a4"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 6
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 2,
+    "NO_NUMERIC_ANCHOR": 2,
+    "REVIEW_MULTIPLE": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-11",
+  "details": 6,
+  "extra": [
+   "6ef6d05056c4bec7"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    504
+   ],
+   [
+    "local_offers",
+    "OK",
+    514
+   ]
+  ],
+  "ms": 6031,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "718a8269009ec6fb",
+   "a0772d655260acd6",
+   "2e80a9a830fb0802",
+   "f0cdc67c74b10290",
+   "ff546566596d95a4"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "helprent",
+    "OK",
+    7
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 7,
+  "case": "new-11",
+  "details": 6,
+  "extra": [
+   "910e7234d424a8c9"
+  ],
+  "model": [],
+  "ms": 453,
+  "price_proof": [
+   "412471289e3f0a6e",
+   "676625a4d9a09fe5",
+   "d7dde15eb4dc376c",
+   "75b9fd808ab27e14",
+   "11ddf86617047c40",
+   "910e7234d424a8c9"
+  ],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "412471289e3f0a6e",
+   "676625a4d9a09fe5",
+   "d7dde15eb4dc376c",
+   "75b9fd808ab27e14",
+   "11ddf86617047c40"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 6
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 2,
+    "NO_NUMERIC_ANCHOR": 2,
+    "REVIEW_MULTIPLE": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-11",
+  "details": 6,
+  "extra": [
+   "6ef6d05056c4bec7"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    504
+   ],
+   [
+    "local_statement",
+    "OK",
+    437
+   ]
+  ],
+  "ms": 4250,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "718a8269009ec6fb",
+   "a0772d655260acd6",
+   "2e80a9a830fb0802",
+   "f0cdc67c74b10290",
+   "ff546566596d95a4"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 2,
+    "NO_NUMERIC_ANCHOR": 2,
+    "REVIEW_MULTIPLE": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-12",
+  "details": 6,
+  "extra": [
+   "0f459a4d569c607d"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    466
+   ],
+   [
+    "local_offers",
+    "OK",
+    471
+   ]
+  ],
+  "ms": 7797,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "b43393b8a559fc92",
+   "428cab93e2704ef0",
+   "c284b234874afb2e",
+   "403bfca29dbb96e5",
+   "c062a581814966c0"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "helprent",
+    "OK",
+    7
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [
+   "1ed2a080a0515518",
+   "46a650d6ff25c210"
+  ],
+  "audit": {},
+  "calls": 0,
+  "cards": 6,
+  "case": "new-12",
+  "details": 6,
+  "extra": [
+   "7409a3cff47abace",
+   "ad46596a663b5fc0"
+  ],
+  "model": [],
+  "ms": 1688,
+  "price_proof": [
+   "1ed2a080a0515518",
+   "46a650d6ff25c210",
+   "7409a3cff47abace",
+   "ad46596a663b5fc0"
+  ],
+  "reads": 8,
+  "stop": "NO_MORE_ACTIONS",
+  "top": [
+   "1ed2a080a0515518",
+   "46a650d6ff25c210"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 2,
+    "NO_NUMERIC_ANCHOR": 2,
+    "REVIEW_MULTIPLE": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-12",
+  "details": 6,
+  "extra": [
+   "0f459a4d569c607d"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    466
+   ],
+   [
+    "local_statement",
+    "OK",
+    421
+   ]
+  ],
+  "ms": 3672,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "b43393b8a559fc92",
+   "428cab93e2704ef0",
+   "c284b234874afb2e",
+   "403bfca29dbb96e5",
+   "c062a581814966c0"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 2,
+    "NO_NUMERIC_ANCHOR": 2,
+    "REVIEW_MULTIPLE": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-12",
+  "details": 6,
+  "extra": [
+   "0f459a4d569c607d"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    466
+   ],
+   [
+    "local_offers",
+    "OK",
+    471
+   ]
+  ],
+  "ms": 4656,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "b43393b8a559fc92",
+   "428cab93e2704ef0",
+   "c284b234874afb2e",
+   "403bfca29dbb96e5",
+   "c062a581814966c0"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "helprent",
+    "OK",
+    7
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 6,
+  "case": "new-13",
+  "details": 6,
+  "extra": [
+   "6e29f04e79da5042",
+   "48431e42adf93788"
+  ],
+  "model": [],
+  "ms": 1625,
+  "price_proof": [
+   "6e29f04e79da5042",
+   "48431e42adf93788"
+  ],
+  "reads": 8,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 2
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 5
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-13",
+  "details": 6,
+  "extra": [
+   "9f6652f4362ab952"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    565
+   ],
+   [
+    "local_statement",
+    "OK",
+    418
+   ]
+  ],
+  "ms": 7438,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "cbeb81f3e6d1e411",
+   "5601800ae3b6dd66",
+   "e64bd95a1e39b9ae",
+   "d2c4eda138c550e3",
+   "6f260e9875eb1d6a"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 2
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-13",
+  "details": 6,
+  "extra": [
+   "9f6652f4362ab952"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    565
+   ],
+   [
+    "local_offers",
+    "OK",
+    491
+   ]
+  ],
+  "ms": 6031,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "cbeb81f3e6d1e411",
+   "5601800ae3b6dd66",
+   "e64bd95a1e39b9ae",
+   "d2c4eda138c550e3",
+   "6f260e9875eb1d6a"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 2
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-13",
+  "details": 6,
+  "extra": [
+   "9f6652f4362ab952"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    565
+   ],
+   [
+    "local_offers",
+    "OK",
+    491
+   ]
+  ],
+  "ms": 6078,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "cbeb81f3e6d1e411",
+   "5601800ae3b6dd66",
+   "e64bd95a1e39b9ae",
+   "d2c4eda138c550e3",
+   "6f260e9875eb1d6a"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 3,
+    "NO_NUMERIC_ANCHOR": 1,
+    "REVIEW_NON_RESIDENTIAL": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-14",
+  "details": 6,
+  "extra": [
+   "5840f4f24fd8846b"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    461
+   ],
+   [
+    "local_statement",
+    "OK",
+    413
+   ]
+  ],
+  "ms": 6547,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "5bf7007417389143",
+   "152513cf16151e42",
+   "040eea1ce7aeda2e",
+   "86d7502c991981a6",
+   "7276a7009731bec5"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "NO_NUMERIC_ANCHOR": 1,
+    "REVIEW_NON_RESIDENTIAL": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-14",
+  "details": 6,
+  "extra": [
+   "5840f4f24fd8846b"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    461
+   ],
+   [
+    "local_offers",
+    "OK",
+    469
+   ]
+  ],
+  "ms": 4500,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "5bf7007417389143",
+   "152513cf16151e42",
+   "040eea1ce7aeda2e",
+   "86d7502c991981a6",
+   "7276a7009731bec5"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "OK",
+    7
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 10,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 6,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "NO_NUMERIC_ANCHOR": 1,
+    "REVIEW_NON_RESIDENTIAL": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 6,
+  "case": "new-14",
+  "details": 6,
+  "extra": [
+   "5840f4f24fd8846b"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    461
+   ],
+   [
+    "local_offers",
+    "OK",
+    469
+   ]
+  ],
+  "ms": 4484,
+  "price_proof": [],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "5bf7007417389143",
+   "152513cf16151e42",
+   "040eea1ce7aeda2e",
+   "86d7502c991981a6",
+   "7276a7009731bec5"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "helprent",
+    "OK",
+    7
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 8,
+  "case": "new-14",
+  "details": 6,
+  "extra": [
+   "ae1a17e588f9ea07",
+   "b0abd450499fcd1c"
+  ],
+  "model": [],
+  "ms": 1719,
+  "price_proof": [
+   "ae1a17e588f9ea07",
+   "b0abd450499fcd1c"
+  ],
+  "reads": 8,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 10,
+  "case": "new-15",
+  "details": 6,
+  "extra": [
+   "bda348ad04407da9"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "UNAVAILABLE",
+    null
+   ],
+   [
+    "local_offers",
+    "OK",
+    520
+   ]
+  ],
+  "ms": 12640,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "276a5ef5d89b5f9f",
+   "5f616a690bdfd6b7",
+   "d467a892b8da62b8",
+   "45b631c66f5c94fd",
+   "7502d34b288c5a03"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 10,
+  "case": "new-15",
+  "details": 6,
+  "extra": [
+   "bda348ad04407da9"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "INVALID",
+    null
+   ],
+   [
+    "local_offers",
+    "OK",
+    520
+   ]
+  ],
+  "ms": 9703,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "276a5ef5d89b5f9f",
+   "5f616a690bdfd6b7",
+   "d467a892b8da62b8",
+   "45b631c66f5c94fd",
+   "7502d34b288c5a03"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 10,
+  "case": "new-15",
+  "details": 6,
+  "extra": [
+   "c4e3320888ecf468"
+  ],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 7,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "f0c2d551fda561d4",
+   "4b88c357f292a05e",
+   "eac8b73071961854",
+   "a431a6084adeca8e",
+   "3bf256d693cfc0c2"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 5
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 10,
+  "case": "new-15",
+  "details": 6,
+  "extra": [
+   "bda348ad04407da9"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "INVALID",
+    null
+   ],
+   [
+    "local_statement",
+    "OK",
+    447
+   ]
+  ],
+  "ms": 8063,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "276a5ef5d89b5f9f",
+   "5f616a690bdfd6b7",
+   "d467a892b8da62b8",
+   "45b631c66f5c94fd",
+   "7502d34b288c5a03"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 4,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 2,
+    "floor_area.min": 1
+   },
+   "observations": 20,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "NO_PRICE_DECISION": 4,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "new-16",
+  "details": 6,
+  "extra": [
+   "64d716463441bd87",
+   "4eabab99a14fc8da"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    512
+   ],
+   [
+    "local_offers",
+    "OK",
+    913
+   ],
+   [
+    "local_statement",
+    "OK",
+    829
+   ]
+  ],
+  "ms": 15094,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "bc71dea572d324c7",
+   "a4990d86fb7470a5"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 20,
+  "case": "new-16",
+  "details": 6,
+  "extra": [
+   "70ae146256bd4df0",
+   "13d08c25a883dd90"
+  ],
+  "model": [],
+  "ms": 16,
+  "price_proof": [],
+  "reads": 7,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "5f39ba251c73a78c",
+   "7991e431862c8c7c"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 2,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 4,
+    "floor_area.min": 1
+   },
+   "observations": 20,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 2,
+    "BUDGET": 2,
+    "NO_PRICE_DECISION": 2
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "new-16",
+  "details": 6,
+  "extra": [
+   "4eabab99a14fc8da",
+   "c28d2682f1ae2ff0"
+  ],
+  "model": [
+   [
+    "local_statement",
+    "OK",
+    434
+   ],
+   [
+    "local_statement",
+    "OK",
+    436
+   ]
+  ],
+  "ms": 4328,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "bc71dea572d324c7",
+   "dc9151b78aca1a8f",
+   "30f36abba752159e",
+   "a4990d86fb7470a5"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 2,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 4,
+    "floor_area.min": 1
+   },
+   "observations": 20,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BUDGET": 2,
+    "NO_PRICE_DECISION": 2,
+    "UNKNOWN": 2
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "new-16",
+  "details": 6,
+  "extra": [
+   "4eabab99a14fc8da",
+   "c28d2682f1ae2ff0"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    509
+   ],
+   [
+    "local_offers",
+    "OK",
+    508
+   ]
+  ],
+  "ms": 7391,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "bc71dea572d324c7",
+   "dc9151b78aca1a8f",
+   "30f36abba752159e",
+   "a4990d86fb7470a5"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 20,
+  "case": "new-17",
+  "details": 6,
+  "extra": [
+   "832a722076745e82"
+  ],
+  "model": [],
+  "ms": 1421,
+  "price_proof": [],
+  "reads": 7,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "3601ea209867ae5f",
+   "4c690449a709b3a1",
+   "d77b5e3c20ea48fb",
+   "e6e3a3ed80b60b32",
+   "b02b976c0c220a6c"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 5
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "new-17",
+  "details": 6,
+  "extra": [
+   "48998e839c91a2ed"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    724
+   ],
+   [
+    "local_statement",
+    "OK",
+    431
+   ]
+  ],
+  "ms": 8329,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "5a6358cbc5cd6b1e",
+   "29c973cba378007a",
+   "d986ac30965fb26b",
+   "dab870e6946a49ed",
+   "179005bd356606d0"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "new-17",
+  "details": 6,
+  "extra": [
+   "48998e839c91a2ed"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    724
+   ],
+   [
+    "local_offers",
+    "OK",
+    507
+   ]
+  ],
+  "ms": 6437,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "5a6358cbc5cd6b1e",
+   "29c973cba378007a",
+   "d986ac30965fb26b",
+   "dab870e6946a49ed",
+   "179005bd356606d0"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "new-17",
+  "details": 6,
+  "extra": [
+   "48998e839c91a2ed"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    724
+   ],
+   [
+    "local_offers",
+    "OK",
+    507
+   ]
+  ],
+  "ms": 6391,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "5a6358cbc5cd6b1e",
+   "29c973cba378007a",
+   "d986ac30965fb26b",
+   "dab870e6946a49ed",
+   "179005bd356606d0"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 2
+   },
+   "observations": 20,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 2,
+    "BUDGET": 3,
+    "NO_PRICE_DECISION": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "new-18",
+  "details": 6,
+  "extra": [
+   "54da6c565c03ef1c"
+  ],
+  "model": [
+   [
+    "local_statement",
+    "OK",
+    443
+   ],
+   [
+    "local_statement",
+    "OK",
+    438
+   ]
+  ],
+  "ms": 6641,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "61cd5bca1b354f7c",
+   "3aae0aa08cda376e",
+   "bd01129521de5136",
+   "57715140ed20b61a",
+   "0bfa759454869635"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 2
+   },
+   "observations": 20,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "NO_PRICE_DECISION": 1,
+    "UNKNOWN": 2
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "new-18",
+  "details": 6,
+  "extra": [
+   "54da6c565c03ef1c"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    518
+   ],
+   [
+    "local_offers",
+    "OK",
+    512
+   ]
+  ],
+  "ms": 7281,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "61cd5bca1b354f7c",
+   "3aae0aa08cda376e",
+   "bd01129521de5136",
+   "57715140ed20b61a",
+   "0bfa759454869635"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 3,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 3,
+    "floor_area.min": 2
+   },
+   "observations": 20,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 1,
+    "NO_PRICE_DECISION": 3,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "new-18",
+  "details": 6,
+  "extra": [
+   "385c908f898f92b2",
+   "54da6c565c03ef1c"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    512
+   ],
+   [
+    "local_offers",
+    "OK",
+    672
+   ],
+   [
+    "local_statement",
+    "OK",
+    613
+   ]
+  ],
+  "ms": 10719,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "61cd5bca1b354f7c",
+   "57715140ed20b61a",
+   "0bfa759454869635"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 20,
+  "case": "new-18",
+  "details": 6,
+  "extra": [
+   "6244134c71e76f77",
+   "8b389f53de2c5c17"
+  ],
+  "model": [],
+  "ms": 16,
+  "price_proof": [],
+  "reads": 7,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "876eab66b1258593",
+   "533aad66e16d5685",
+   "c90fa87df9c70150"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5
+   },
+   "observations": 9,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "NO_PRICE_DECISION": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 9,
+  "case": "new-19",
+  "details": 6,
+  "extra": [
+   "2d240aff8e28f135"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "INVALID",
+    null
+   ],
+   [
+    "local_offers",
+    "OK",
+    518
+   ]
+  ],
+  "ms": 13562,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "8fa9ecff52d359ca",
+   "356e9a53630a1369",
+   "8b5ee04f3a494e73",
+   "2d2911ca49809f17",
+   "85a1a93266803155"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 3,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 3
+   },
+   "observations": 9,
+   "outside_top": 3,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 3,
+    "REVIEW_MULTIPLE": 3
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 1,
+  "cards": 9,
+  "case": "new-19",
+  "details": 6,
+  "extra": [
+   "f9bb6700cfc08d1b",
+   "8b5ee04f3a494e73"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    541
+   ]
+  ],
+  "ms": 6313,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 9,
+  "case": "new-19",
+  "details": 6,
+  "extra": [
+   "2dfec30596259eb3",
+   "f772fe1dba35de0a"
+  ],
+  "model": [],
+  "ms": 15,
+  "price_proof": [],
+  "reads": 7,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "f259a37c1e4bbc88",
+   "107e55a323e2fec7",
+   "a12661e3481b2c97"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5
+   },
+   "observations": 9,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 4,
+    "NO_PRICE_DECISION": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 9,
+  "case": "new-19",
+  "details": 6,
+  "extra": [
+   "2d240aff8e28f135"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "INVALID",
+    null
+   ],
+   [
+    "local_statement",
+    "OK",
+    443
+   ]
+  ],
+  "ms": 7922,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "8fa9ecff52d359ca",
+   "356e9a53630a1369",
+   "8b5ee04f3a494e73",
+   "2d2911ca49809f17",
+   "85a1a93266803155"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "NO_NUMERIC_ANCHOR": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "new-20",
+  "details": 6,
+  "extra": [
+   "00e1f9c1a88ebf5c"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "UNAVAILABLE",
+    null
+   ],
+   [
+    "local_offers",
+    "OK",
+    515
+   ]
+  ],
+  "ms": 13328,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "aad56b495b6ffe82",
+   "6b0ae33324f6d2ce",
+   "9430a759359d1944",
+   "567efa3338b7e96c",
+   "cee6111f8049aa78"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 20,
+  "case": "new-20",
+  "details": 6,
+  "extra": [
+   "fae3316dd4c0d44c"
+  ],
+  "model": [],
+  "ms": 16,
+  "price_proof": [],
+  "reads": 7,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "45172ba2ebf96e20",
+   "19b8742281341fd5",
+   "babae25812072fa9",
+   "87b43372b90588c3",
+   "0bcbccb0d9055c8a"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BASIS_UNKNOWN": 1,
+    "BUDGET": 4,
+    "NO_NUMERIC_ANCHOR": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "new-20",
+  "details": 6,
+  "extra": [
+   "00e1f9c1a88ebf5c"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "INVALID",
+    null
+   ],
+   [
+    "local_statement",
+    "OK",
+    442
+   ]
+  ],
+  "ms": 8047,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "aad56b495b6ffe82",
+   "6b0ae33324f6d2ce",
+   "9430a759359d1944",
+   "567efa3338b7e96c",
+   "cee6111f8049aa78"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "NO_NUMERIC_ANCHOR": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "new-20",
+  "details": 6,
+  "extra": [
+   "00e1f9c1a88ebf5c"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "INVALID",
+    null
+   ],
+   [
+    "local_offers",
+    "OK",
+    515
+   ]
+  ],
+  "ms": 9734,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "top": [
+   "aad56b495b6ffe82",
+   "6b0ae33324f6d2ce",
+   "9430a759359d1944",
+   "567efa3338b7e96c",
+   "cee6111f8049aa78"
+  ]
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 0,
+  "case": "new-21",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 531,
+  "price_proof": [],
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 2,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-21",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 407,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 2,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-21",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 2,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-21",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-22",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 562,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-22",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 16,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-22",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 0,
+  "case": "new-22",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-23",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 407,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-23",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 0,
+  "case": "new-23",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-23",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "rotation",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 8,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-24",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 531,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "baseline",
+  "asserted": [],
+  "audit": {},
+  "calls": 0,
+  "cards": 0,
+  "case": "new-24",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 1,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 8,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-24",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "normalized",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 8,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "new-24",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "top": []
+ }
+]
