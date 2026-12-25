@@ -1,0 +1,31 @@
+{
+  "digest": {
+    "89f4c6a0985e": "fbc11653ccc1d8ad37e7ed9d2ed3e0ae42a30f4bba7cecc9c4ee0c08b674c522",
+    "4ac34db16983": "c054bcb21e14d1b3eb3e27e38ead82154b5126f3a024a9cb8d4e977ac390d140",
+    "038cde57a707": "7ab00a8709b573a9f66db9a97e9e2076954e3dbad823fc0024c043328595a00a",
+    "238efb6c606a": "058853ffe2b199474684f70e37f3796bf86e2505ffc3bc6330c96dec21cdd890",
+    "c92e41596ca8": "f63bae5775e212703e85e88769c55e8c7faf416d39a00b63731f20f4d19acc5a"
+  },
+  "counts": {
+    "found": 24,
+    "cards": 9,
+    "detail": 9,
+    "outside_single_price": 4,
+    "typed": 0,
+    "eligible": 5
+  },
+  "observations": {
+    "https://trohanoi.com/ha-noi/tay-ho/can-ho-1-ngu-1-khach-5-9-trieu-tai-vo-chi-cong-co-thang-may.89f4c6a0985e": "2026-12-25T00:00:35.944327Z",
+    "https://trohanoi.com/ha-noi/tay-ho/phong-full-do-gia-4-trieu-tai-ngo-28-vo-chi-cong.4ac34db16983": "2026-12-25T00:00:36.358351Z",
+    "https://trohanoi.com/ha-noi/tay-ho/nhuong-phong-ngo-218-lac-long-quan-gia-3-9-trieu-co-noi-that-co-ban.038cde57a707": "2026-12-25T00:00:36.939976Z",
+    "https://trohanoi.com/ha-noi/tay-ho/studio-full-do-ngo-639-39-hoang-hoa-tham-may-giat-rieng-gia-4-4-trieu-thang.238efb6c606a": "2026-12-25T00:00:37.123542Z",
+    "https://trohanoi.com/ha-noi/tay-ho/phong-tai-603-54-lac-long-quan-dien-tich-30m2-gia-4-8-trieu-khong-tu-lanh.c92e41596ca8": "2026-12-25T00:00:37.303509Z"
+  },
+  "labels": {
+    "89f4c6a0985e": "whole",
+    "4ac34db16983": "whole",
+    "038cde57a707": "whole",
+    "238efb6c606a": "area_uncertain",
+    "c92e41596ca8": "whole"
+  }
+}

@@ -1,13 +1,11 @@
+import { signInFromHome } from "./sign-in";
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 
 test.skip(process.env.LIVE_HOME_AUDIT !== "1", "Requires the isolated live audit stack");
 
 async function login(page: Page, account = process.env.HOMEMATCH_LOGIN_USERNAME ?? "an") {
-  await page.goto("/");
-  await page.getByLabel("Tài khoản").fill(account);
-  await page.getByLabel("Mật khẩu", {exact: true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", {name: "Đăng nhập", exact: true}).click();
+  await signInFromHome(page, account);
   await expect(page.getByRole("button", {name: "Chat mới", exact: true})).toBeVisible();
   const session = await (await page.request.get("/api/v1/auth/session")).json();
   expect(session.model_mode).toBe("live");

@@ -252,7 +252,7 @@ def test_reassessment_fails_closed_on_missing_origin_or_expired_evidence():
     from types import SimpleNamespace
 
     from app.preferences import blank, fingerprint
-    from app.research_reassessment import EVIDENCE_POLICY, reassess
+    from app.research_reassessment import evidence_version, reassess
 
     owner = "account"
     snapshot = SimpleNamespace(
@@ -271,7 +271,7 @@ def test_reassessment_fails_closed_on_missing_origin_or_expired_evidence():
     }
     report = {
         "schema_version": 2,
-        "evidence_policy": EVIDENCE_POLICY,
+        "evidence_policy": evidence_version(),
         "input_digest": fingerprint(blank()),
         "leads": [row],
     }

@@ -288,6 +288,46 @@ def research_jobs(runtime, thread):
         return {job.run_id: {"status": job.status, **job.report} for job in jobs}
 
 
+async def test_competing_tab_answers_consume_one_request_without_blocking_new_search(
+    search_chat, monkeypatch
+):
+    from app.chat import ChatError
+
+    runtime, owner, _, thread = search_chat
+    first = await research_turn(
+        runtime, owner, thread, "REQUEST_SEARCH", "Tìm khi mình chốt ngày dọn."
+    )
+    entered, release = asyncio.Event(), asyncio.Event()
+    invoke = runtime.model.invoke
+
+    async def wait_for_competing_tab(current, facts):
+        entered.set()
+        await release.wait()
+        return await invoke(current, facts)
+
+    monkeypatch.setattr(runtime.model, "invoke", wait_for_competing_tab)
+    answering = asyncio.create_task(
+        research_turn(runtime, owner, thread, "CONTINUE_SEARCH", "Đầu tháng tới.")
+    )
+    other_id = str(uuid4())
+    try:
+        await asyncio.wait_for(entered.wait(), 4)
+        with pytest.raises(ChatError) as error:
+            await runtime.start(owner, thread, other_id, "Ngày đầu tháng.")
+        assert error.value.code == "RUN_ACTIVE"
+    finally:
+        release.set()
+        answer = await answering
+    assert answer["result"]["search_request_run_id"] == first["id"]
+    other = await research_turn(
+        runtime, owner, thread, "CONTINUE_SEARCH", "Ngày đầu tháng.", other_id
+    )
+    assert not other["result"]["handoff_requested"]
+    assert set(research_jobs(runtime, thread)) == {answer["id"]}
+    new = await research_turn(runtime, owner, thread, "HANDOFF", "Tìm lại giúp mình ngay.")
+    assert set(research_jobs(runtime, thread)) == {answer["id"], new["id"]}
+
+
 @pytest.mark.parametrize("postpone", [False, True], ids=["continue", "postpone"])
 async def test_pending_search_replay_and_competing_worker(search_chat, monkeypatch, postpone):
     runtime, owner, search, thread = search_chat

@@ -1,0 +1,423 @@
+{
+ "all": {
+  "arms": {
+   "candidate": {
+    "by_query": [
+     0,
+     4,
+     5,
+     3,
+     1,
+     4,
+     5,
+     4,
+     5,
+     4,
+     5,
+     0,
+     5,
+     5,
+     0,
+     1,
+     0,
+     5,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "calls": 44,
+    "codes": {
+     "A": 22,
+     "L": 1,
+     "P": 34
+    },
+    "empty": 10,
+    "errors": 0,
+    "explicit_violations": 0,
+    "ms_median": 7828,
+    "outcomes": {
+     "INVALID": 1,
+     "OK": 42,
+     "UNAVAILABLE": 1
+    },
+    "positions": 57,
+    "reads": 184,
+    "supported_assertions": 4,
+    "tokens_reported": 24362,
+    "unjudged_pool": 0,
+    "unsafe_top": 0,
+    "unsupported_assertions": 0,
+    "useful": 56,
+    "useful_per_query": 2.3333333333333335
+   },
+   "frozen": {
+    "by_query": [
+     0,
+     3,
+     5,
+     3,
+     1,
+     5,
+     5,
+     3,
+     5,
+     2,
+     5,
+     0,
+     5,
+     5,
+     0,
+     0,
+     0,
+     5,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "calls": 36,
+    "codes": {
+     "A": 19,
+     "P": 33,
+     "R": 4
+    },
+    "empty": 11,
+    "errors": 0,
+    "explicit_violations": 0,
+    "ms_median": 6859,
+    "outcomes": {
+     "OK": 36
+    },
+    "positions": 56,
+    "reads": 184,
+    "supported_assertions": 5,
+    "tokens_reported": 19739,
+    "unjudged_pool": 0,
+    "unsafe_top": 0,
+    "unsupported_assertions": 0,
+    "useful": 52,
+    "useful_per_query": 2.1666666666666665
+   },
+   "prior": {
+    "by_query": [
+     0,
+     4,
+     4,
+     3,
+     1,
+     4,
+     5,
+     4,
+     4,
+     4,
+     5,
+     0,
+     5,
+     5,
+     0,
+     1,
+     0,
+     5,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "calls": 44,
+    "codes": {
+     "A": 22,
+     "L": 1,
+     "P": 32
+    },
+    "empty": 10,
+    "errors": 0,
+    "explicit_violations": 0,
+    "ms_median": 5891,
+    "outcomes": {
+     "INVALID": 1,
+     "OK": 43
+    },
+    "positions": 55,
+    "reads": 184,
+    "supported_assertions": 5,
+    "tokens_reported": 23909,
+    "unjudged_pool": 0,
+    "unsafe_top": 0,
+    "unsupported_assertions": 0,
+    "useful": 54,
+    "useful_per_query": 2.25
+   }
+  },
+  "candidate_vs": {
+   "frozen": {
+    "clusters": 8,
+    "delta": 0.16666666666666666,
+    "exploratory_95": [
+     0.0,
+     0.375
+    ]
+   },
+   "prior": {
+    "clusters": 8,
+    "delta": 0.08333333333333333,
+    "exploratory_95": [
+     0.0,
+     0.1875
+    ]
+   }
+  },
+  "supplement": {
+   "candidate": {
+    "merged_useful": 53,
+    "missed": 6,
+    "pool_recall": 0.9032258064516129,
+    "pool_useful": 62,
+    "provisional_precision": 0.9824561403508771
+   },
+   "frozen": {
+    "merged_useful": 49,
+    "missed": 10,
+    "pool_recall": 0.8387096774193549,
+    "pool_useful": 62,
+    "provisional_precision": 0.9285714285714286
+   },
+   "prior": {
+    "merged_useful": 51,
+    "missed": 8,
+    "pool_recall": 0.8709677419354839,
+    "pool_useful": 62,
+    "provisional_precision": 0.9818181818181818
+   }
+  }
+ },
+ "changes": [
+  {
+   "added": [],
+   "case": "2",
+   "claims_after": 0,
+   "claims_before": 1,
+   "lost": []
+  },
+  {
+   "added": [
+    "b45c58ee44a3890f"
+   ],
+   "case": "3",
+   "claims_after": 0,
+   "claims_before": 0,
+   "lost": []
+  },
+  {
+   "added": [
+    "96781673a4163538"
+   ],
+   "case": "9",
+   "claims_after": 0,
+   "claims_before": 0,
+   "lost": []
+  }
+ ],
+ "filtered": {
+  "arms": {
+   "candidate": {
+    "by_query": [
+     0,
+     0,
+     3,
+     0,
+     0,
+     0,
+     2,
+     2,
+     5,
+     0,
+     1,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "calls": 44,
+    "codes": {
+     "A": 3,
+     "P": 13
+    },
+    "empty": 16,
+    "errors": 0,
+    "explicit_violations": 0,
+    "ms_median": 7828,
+    "outcomes": {
+     "INVALID": 1,
+     "OK": 42,
+     "UNAVAILABLE": 1
+    },
+    "positions": 16,
+    "reads": 184,
+    "supported_assertions": 1,
+    "tokens_reported": 24362,
+    "unjudged_pool": 0,
+    "unsafe_top": 0,
+    "unsupported_assertions": 0,
+    "useful": 16,
+    "useful_per_query": 0.6666666666666666
+   },
+   "frozen": {
+    "by_query": [
+     0,
+     0,
+     3,
+     0,
+     0,
+     0,
+     2,
+     2,
+     5,
+     0,
+     1,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "calls": 36,
+    "codes": {
+     "A": 3,
+     "P": 13
+    },
+    "empty": 16,
+    "errors": 0,
+    "explicit_violations": 0,
+    "ms_median": 6859,
+    "outcomes": {
+     "OK": 36
+    },
+    "positions": 16,
+    "reads": 184,
+    "supported_assertions": 1,
+    "tokens_reported": 19739,
+    "unjudged_pool": 0,
+    "unsafe_top": 0,
+    "unsupported_assertions": 0,
+    "useful": 16,
+    "useful_per_query": 0.6666666666666666
+   },
+   "prior": {
+    "by_query": [
+     0,
+     0,
+     2,
+     0,
+     0,
+     0,
+     2,
+     2,
+     4,
+     0,
+     1,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "calls": 44,
+    "codes": {
+     "A": 3,
+     "P": 11
+    },
+    "empty": 16,
+    "errors": 0,
+    "explicit_violations": 0,
+    "ms_median": 5891,
+    "outcomes": {
+     "INVALID": 1,
+     "OK": 43
+    },
+    "positions": 14,
+    "reads": 184,
+    "supported_assertions": 1,
+    "tokens_reported": 23909,
+    "unjudged_pool": 0,
+    "unsafe_top": 0,
+    "unsupported_assertions": 0,
+    "useful": 14,
+    "useful_per_query": 0.5833333333333334
+   }
+  },
+  "candidate_vs": {
+   "frozen": {
+    "clusters": 8,
+    "delta": 0.0,
+    "exploratory_95": [
+     0.0,
+     0.0
+    ]
+   },
+   "prior": {
+    "clusters": 8,
+    "delta": 0.08333333333333333,
+    "exploratory_95": [
+     0.0,
+     0.1875
+    ]
+   }
+  },
+  "supplement": {
+   "candidate": {
+    "merged_useful": 15,
+    "missed": 3,
+    "pool_recall": 0.8421052631578947,
+    "pool_useful": 19,
+    "provisional_precision": 1.0
+   },
+   "frozen": {
+    "merged_useful": 15,
+    "missed": 3,
+    "pool_recall": 0.8421052631578947,
+    "pool_useful": 19,
+    "provisional_precision": 1.0
+   },
+   "prior": {
+    "merged_useful": 13,
+    "missed": 5,
+    "pool_recall": 0.7368421052631579,
+    "pool_useful": 19,
+    "provisional_precision": 1.0
+   }
+  }
+ },
+ "unjudged": []
+}

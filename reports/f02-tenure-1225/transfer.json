@@ -1,0 +1,21 @@
+{
+  "relocation": [
+    [false, "Mình ở sẵn, nhượng chỗ nằm cạnh cửa sổ. Phần thuê bạn chịu 3,5 triệu/tháng."],
+    [true, "Nhà cho thuê 3,5 triệu/tháng, bàn giao trọn căn với ba giường gỗ, có thể tháo bớt."],
+    [false, "Bên mình chỉ nhận thuê ngắn ngày. Giá cho một tuần là 3.500.000 đồng."],
+    [true, "Furnished twin room, sole use for one couple. Monthly rent for the room is 3,500,000 VND."],
+    [true, "Phòng gia đình cho thuê trọn phòng, 3.500.000đ/tháng. Có sẵn giường em bé và giường lớn."],
+    [false, "Phòng đôi giá 3,5 triệu/tháng. Cập nhật hôm nay không còn căn nào."]
+  ],
+  "compound": [
+    [false, "Giá ở ghép căn này là 3.500.000 đồng mỗi người mỗi tháng."],
+    [false, "Cho thuê nguyên phòng 3,5 triệu/tháng trong tháng đầu, sau đó thu 5 triệu mỗi tháng."],
+    [true, "Gác xép có hai giường và tủ áo. Cho thuê nguyên căn 3,5 triệu/tháng, không tách hợp đồng."],
+    [false, "Tầng hai còn một chỗ trong phòng chung, cho thuê chỗ đó 3,5 triệu/tháng."],
+    [false, "Flat with two beds for 3,500,000 VND monthly. Update from owner: already let."],
+    [true, "Lease the entire townhouse for 3,500,000 VND per month. Twin beds upstairs, double bed downstairs."],
+    [true, "Cho thuê nguyên phòng 3.500.000 đồng/tháng có hai giường đơn. Phí nước thu riêng theo số người."],
+    [false, "Còn chỗ ngủ cho khách lẻ, 3,5 triệu/tháng một suất, dùng chung phòng với khách khác."],
+    [false, "Giữ chỗ 3,5 triệu. Thuê cả căn giá 6 triệu/tháng."]
+  ]
+}

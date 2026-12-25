@@ -1,0 +1,435 @@
+{
+ "requests": 78,
+ "results": [
+  {
+   "case": "2",
+   "arm": "prior",
+   "top": [
+    "8f8761ad28de1396"
+   ],
+   "asserted": [
+    "8f8761ad28de1396"
+   ],
+   "calls": [
+    [
+     "local_screen",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_offers",
+     "OK",
+     null
+    ],
+    [
+     "local_statement",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {
+    "P": 1
+   },
+   "error": null,
+   "reads": 11
+  },
+  {
+   "case": "2",
+   "arm": "candidate",
+   "top": [
+    "7303c40c1a7fc99c",
+    "620e5d01740d9658",
+    "633fbeb19d5112fe",
+    "8f8761ad28de1396"
+   ],
+   "asserted": [],
+   "calls": [
+    [
+     "local_screen",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_price_review",
+     "OK",
+     null
+    ],
+    [
+     "local_recovery",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {
+    "P": 4
+   },
+   "error": null,
+   "reads": 11
+  },
+  {
+   "case": "3",
+   "arm": "candidate",
+   "top": [
+    "f9c5108710f25367"
+   ],
+   "asserted": [],
+   "calls": [
+    [
+     "local_screen",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_price_review",
+     "OK",
+     null
+    ],
+    [
+     "local_recovery",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {
+    "P": 1
+   },
+   "error": null,
+   "reads": 9
+  },
+  {
+   "case": "3",
+   "arm": "prior",
+   "top": [],
+   "asserted": [],
+   "calls": [
+    [
+     "local_screen",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_offers",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {},
+   "error": null,
+   "reads": 9
+  },
+  {
+   "case": "4",
+   "arm": "prior",
+   "top": [
+    "40eeaed02db74010"
+   ],
+   "asserted": [
+    "40eeaed02db74010"
+   ],
+   "calls": [
+    [
+     "local_screen",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_offers",
+     "OK",
+     null
+    ],
+    [
+     "local_statement",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {
+    "P": 1
+   },
+   "error": null,
+   "reads": 11
+  },
+  {
+   "case": "4",
+   "arm": "candidate",
+   "top": [
+    "40eeaed02db74010",
+    "1e8bd7cd7f511581",
+    "9ca64ef3dee5f283",
+    "aba2c44e251223a4"
+   ],
+   "asserted": [],
+   "calls": [
+    [
+     "local_screen",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_price_review",
+     "OK",
+     null
+    ],
+    [
+     "local_recovery",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {
+    "P": 1,
+    "A": 2,
+    "L": 1
+   },
+   "error": null,
+   "reads": 11
+  },
+  {
+   "case": "5",
+   "arm": "candidate",
+   "top": [],
+   "asserted": [],
+   "calls": [
+    [
+     "local_tenure",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_catalog",
+     "OK",
+     null
+    ],
+    [
+     "local_recovery",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {},
+   "error": null,
+   "reads": 9
+  },
+  {
+   "case": "5",
+   "arm": "prior",
+   "top": [],
+   "asserted": [],
+   "calls": [
+    [
+     "local_tenure",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ]
+   ],
+   "codes": {},
+   "error": null,
+   "reads": 9
+  },
+  {
+   "case": "6",
+   "arm": "prior",
+   "top": [
+    "bf71a83379370747"
+   ],
+   "asserted": [],
+   "calls": [
+    [
+     "local_screen",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_offers",
+     "OK",
+     null
+    ],
+    [
+     "local_statement",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {
+    "A": 1
+   },
+   "error": null,
+   "reads": 11
+  },
+  {
+   "case": "6",
+   "arm": "candidate",
+   "top": [
+    "bf71a83379370747",
+    "7f7b76c1cef904e9",
+    "9fe85afd61937617",
+    "a977d313d752f450"
+   ],
+   "asserted": [],
+   "calls": [
+    [
+     "local_screen",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_price_review",
+     "OK",
+     null
+    ],
+    [
+     "local_recovery",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {
+    "A": 4
+   },
+   "error": null,
+   "reads": 11
+  },
+  {
+   "case": "7",
+   "arm": "candidate",
+   "top": [],
+   "asserted": [],
+   "calls": [
+    [
+     "local_tenure",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_catalog",
+     "OK",
+     null
+    ],
+    [
+     "local_recovery",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {},
+   "error": null,
+   "reads": 9
+  },
+  {
+   "case": "7",
+   "arm": "prior",
+   "top": [],
+   "asserted": [],
+   "calls": [
+    [
+     "local_tenure",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ]
+   ],
+   "codes": {},
+   "error": null,
+   "reads": 9
+  },
+  {
+   "case": "11",
+   "arm": "prior",
+   "top": [],
+   "asserted": [],
+   "calls": [
+    [
+     "local_tenure",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ]
+   ],
+   "codes": {},
+   "error": null,
+   "reads": 9
+  },
+  {
+   "case": "11",
+   "arm": "candidate",
+   "top": [
+    "7633bcb24d2cf4b9",
+    "65d5d26ce893c901",
+    "952d50c58c0acfd6",
+    "73b6b0af98ca79dc",
+    "aeb79f90288cb9ea"
+   ],
+   "asserted": [],
+   "calls": [
+    [
+     "local_tenure",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_catalog",
+     "OK",
+     null
+    ],
+    [
+     "local_recovery",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {
+    "P": 5
+   },
+   "error": null,
+   "reads": 9
+  },
+  {
+   "case": "13",
+   "arm": "candidate",
+   "top": [
+    "f65c35398c8b794f",
+    "7aeb1d013f668979",
+    "943ed5f57fac0159",
+    "47c281e791386c3d",
+    "7b66493fbac4e260"
+   ],
+   "asserted": [],
+   "calls": [
+    [
+     "local_tenure",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ],
+    [
+     "local_catalog",
+     "OK",
+     null
+    ],
+    [
+     "local_recovery",
+     "OK",
+     null
+    ]
+   ],
+   "codes": {
+    "P": 5
+   },
+   "error": null,
+   "reads": 9
+  },
+  {
+   "case": "13",
+   "arm": "prior",
+   "top": [],
+   "asserted": [],
+   "calls": [
+    [
+     "local_tenure",
+     "UNAVAILABLE",
+     "ReadTimeout"
+    ]
+   ],
+   "codes": {},
+   "error": null,
+   "reads": 9
+  }
+ ]
+}

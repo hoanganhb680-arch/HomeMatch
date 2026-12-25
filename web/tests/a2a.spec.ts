@@ -22,11 +22,24 @@ test("the published A2A address reopens the task created in chat", async ({ requ
   })).json();
   const key = randomUUID();
   const thread = "/api/v1/conversations/" + chat.id;
-  const stream = await request.post(thread + "/messages:stream", {
-    data: { request_id: key, content: "Tìm ngay cho tôi" },
+  // Overlapping reconnects can arrive before the first accepted event.
+  const resend = (content: string) => request.post(thread + "/messages:stream", {
+    data: { request_id: key, content },
   });
-  expect(stream.ok()).toBeTruthy();
+  const streams = await Promise.all(Array.from({length: 5}, () => resend("Tìm ngay cho tôi")));
+  const refused = await resend("Mình thay đổi ý định");
+  expect(refused.status()).toBe(409);
+  expect((await refused.json()).status).toBe("REQUEST_MISMATCH");
   const { run_id } = await (await request.get(thread + "/runs/by-request/" + key)).json();
+  for (const stream of streams) {
+    expect(stream.ok()).toBeTruthy();
+    const events = (await stream.text()).split("\n").filter(line => line.startsWith("data:"))
+      .map(line => JSON.parse(line.slice(5)));
+    expect([...new Set(events.map(event => event.run_id))]).toEqual([run_id]);
+    expect(events.filter(event => event.type === "message.completed")).toHaveLength(1);
+  }
+  const {messages} = await (await request.get(thread)).json();
+  expect(messages.map((message: {role:string}) => message.role)).toEqual(["user", "assistant"]);
   const { result } = await (await request.get("/api/v1/runs/" + run_id)).json();
   expect(result.research_job_id).toBe(run_id);
   const resubmitted = await (await rpc("SendMessage", {

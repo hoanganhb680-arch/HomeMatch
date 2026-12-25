@@ -1,0 +1,14 @@
+{
+  "contract": [
+    [false,"Nhượng hợp đồng đang thuê","Tôi chuyển đi, nhượng phần ở của tôi cho một người. Bạn chung phòng ở lại, mỗi người chịu 3,5 triệu/tháng."],
+    [true,"Phòng riêng có giường đôi","Cho thuê phòng riêng giá 3,5 triệu/tháng. Lối đi và phòng giặt dùng cùng chủ nhà."],
+    [true,"Sang hợp đồng thuê","Chuyển tỉnh nên mình trả căn hộ đang ở. Chủ đồng ý cho khách mới thuê cả căn giá 3,5 triệu/tháng."],
+    [false,"Cho thuê căn hộ","Mình đăng giúp bạn đang muốn thuê căn hộ tầm 3,5 triệu/tháng. Ai có căn trống báo bạn mình."]
+  ],
+  "timeline": [
+    [true,"Cho thuê nhà nhỏ","Nhà có gác và bếp, cho thuê nguyên căn giá 3,5 triệu/tháng. Miễn phí vệ sinh tháng đầu."],
+    [false,"Cho thuê nhà nhỏ","Nhà có gác và bếp, cho thuê nguyên căn giá 3,5 triệu/tháng. Miễn tiền thuê tháng đầu nếu ở đủ hai năm."],
+    [false,"Phòng còn trống","Phòng còn trống giá 3,5 triệu/tháng. Sửa tin lần cuối, khách mới đã ký hợp đồng, cảm ơn mọi người."],
+    [true,"Studio giá tháng","Studio cho thuê riêng giá 3,5 triệu/tháng. Đóng đầu tháng, cọc một tháng, hoàn cọc khi hết hạn."]
+  ]
+}

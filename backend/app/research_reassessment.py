@@ -10,10 +10,8 @@ from .listing_evidence import Lead
 from .preferences import fingerprint
 from .research_matching import assess_leads
 from .research_plan import compile_search
+from .research_runtime import evidence_version
 from .research_web import publisher_url
-
-# Bump when the meaning of a stored source observation changes.
-EVIDENCE_POLICY = 3
 
 
 def eligible_report(job, now: float) -> bool:
@@ -22,8 +20,8 @@ def eligible_report(job, now: float) -> bool:
         and job.expires_at
         and job.expires_at > now
         and job.report.get("schema_version") == 2
-        and job.report.get("evidence_policy") == EVIDENCE_POLICY
-        and job.report.get("leads")
+        and job.report.get("evidence_policy") == evidence_version()
+        and (job.report.get("leads") or job.report.get("uncertain"))
         and reusable(job, now)
     )
 
@@ -48,9 +46,13 @@ def publication_key(row: Lead):
     return (row.source, publication, row.room_code)
 
 
+def observations(job):
+    return [*job.report["leads"], *job.report.get("uncertain", [])]
+
+
 def reusable(job, now, ttl=None):
     try:
-        candidates = [Lead.model_validate(v) for v in job.report["leads"]]
+        candidates = [Lead.model_validate(v) for v in observations(job)]
     except (KeyError, TypeError, ValidationError):
         return []
     keys = Counter(map(publication_key, candidates))
@@ -96,7 +98,7 @@ def reassess(job, snapshot, profile, ttl: int):
         "versions": profile["versions"],
         "expires_at": expiry,
         "same_inputs": previous == current,
-        "skipped": len(job.report["leads"]) - len(rows),
+        "skipped": len(observations(job)) - len(rows),
         "conditions": open_conditions(current.document),
         "assessments": assessments,
     }

@@ -1,3 +1,4 @@
+import { signInFromHome } from "./sign-in";
 import {test, expect} from "@playwright/test";
 
 test("routes between selected Hanoi places on a real listing and discards a previous journey", async ({page}) => {
@@ -13,9 +14,7 @@ test("routes between selected Hanoi places on a real listing and discards a prev
   });
   page.on("pageerror", error => errors.push(error.message));
   await page.setViewportSize({width: 1440, height: 930});
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", {exact: true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", {name: "Đăng nhập", exact: true}).click();
+  await signInFromHome(page);
   await page.getByRole("button", {name: "Chat mới", exact: true}).click();
   await page.getByRole("button", {name: "Đối chiếu tin thuê", exact: true}).click();
   const panel = page.getByRole("complementary", {name: "Đối chiếu tin thuê"});

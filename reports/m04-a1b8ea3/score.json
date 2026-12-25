@@ -1,0 +1,257 @@
+{
+  "arms": {
+    "frozen": {
+      "positions": 65,
+      "codes": {
+        "P": 33,
+        "A": 31,
+        "M": 1
+      },
+      "useful": 64,
+      "useful_per_query": 2.6666666666666665,
+      "by_query": [
+        5,
+        5,
+        5,
+        3,
+        5,
+        5,
+        0,
+        5,
+        1,
+        0,
+        5,
+        5,
+        0,
+        4,
+        0,
+        0,
+        0,
+        5,
+        5,
+        0,
+        2,
+        0,
+        4,
+        0
+      ],
+      "empty": 9,
+      "errors": 0,
+      "unsafe_top": 0,
+      "explicit_violations": 0,
+      "supported_assertions": 4,
+      "unsupported_assertions": 0,
+      "unjudged_pool": 1,
+      "ms_median": 7657,
+      "reads": 172,
+      "calls": 37,
+      "tokens_reported": 20675,
+      "outcomes": {
+        "OK": 37
+      }
+    },
+    "safety": {
+      "positions": 20,
+      "codes": {
+        "P": 6,
+        "A": 14
+      },
+      "useful": 20,
+      "useful_per_query": 0.8333333333333334,
+      "by_query": [
+        4,
+        1,
+        0,
+        0,
+        2,
+        0,
+        0,
+        3,
+        0,
+        0,
+        3,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "empty": 16,
+      "errors": 0,
+      "unsafe_top": 0,
+      "explicit_violations": 0,
+      "supported_assertions": 5,
+      "unsupported_assertions": 0,
+      "unjudged_pool": 1,
+      "ms_median": 6250,
+      "reads": 172,
+      "calls": 38,
+      "tokens_reported": 21937,
+      "outcomes": {
+        "OK": 38
+      }
+    },
+    "rotation": {
+      "positions": 9,
+      "codes": {
+        "P": 2,
+        "A": 7
+      },
+      "useful": 9,
+      "useful_per_query": 0.375,
+      "by_query": [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "empty": 20,
+      "errors": 0,
+      "unsafe_top": 0,
+      "explicit_violations": 0,
+      "supported_assertions": 2,
+      "unsupported_assertions": 0,
+      "unjudged_pool": 1,
+      "ms_median": 2110,
+      "reads": 173,
+      "calls": 28,
+      "tokens_reported": 16107,
+      "outcomes": {
+        "OK": 28
+      }
+    },
+    "candidate": {
+      "positions": 28,
+      "codes": {
+        "P": 7,
+        "A": 21
+      },
+      "useful": 28,
+      "useful_per_query": 1.1666666666666667,
+      "by_query": [
+        5,
+        1,
+        0,
+        0,
+        4,
+        0,
+        0,
+        5,
+        0,
+        0,
+        4,
+        0,
+        0,
+        5,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "empty": 16,
+      "errors": 0,
+      "unsafe_top": 0,
+      "explicit_violations": 0,
+      "supported_assertions": 5,
+      "unsupported_assertions": 0,
+      "unjudged_pool": 1,
+      "ms_median": 7672,
+      "reads": 172,
+      "calls": 40,
+      "tokens_reported": 24162,
+      "outcomes": {
+        "OK": 40
+      }
+    }
+  },
+  "supplement": {
+    "candidate": {
+      "pool_useful": 73,
+      "missed": 45,
+      "pool_recall": 0.3835616438356164,
+      "provisional_precision": 1.0,
+      "merged_useful": 28
+    },
+    "frozen": {
+      "pool_useful": 73,
+      "missed": 9,
+      "pool_recall": 0.8767123287671232,
+      "provisional_precision": 1.0,
+      "merged_useful": 59
+    },
+    "rotation": {
+      "pool_useful": 73,
+      "missed": 64,
+      "pool_recall": 0.1232876712328767,
+      "provisional_precision": 1.0,
+      "merged_useful": 9
+    },
+    "safety": {
+      "pool_useful": 73,
+      "missed": 53,
+      "pool_recall": 0.273972602739726,
+      "provisional_precision": 1.0,
+      "merged_useful": 20
+    }
+  },
+  "candidate_vs": {
+    "frozen": {
+      "clusters": 7,
+      "delta": -1.5,
+      "exploratory_95": [
+        -2.5757575757575757,
+        -0.25
+      ]
+    },
+    "safety": {
+      "clusters": 7,
+      "delta": 0.3333333333333333,
+      "exploratory_95": [
+        0.0,
+        0.9411764705882353
+      ]
+    },
+    "rotation": {
+      "clusters": 7,
+      "delta": 0.7916666666666666,
+      "exploratory_95": [
+        0.0,
+        2.235294117647059
+      ]
+    }
+  }
+}

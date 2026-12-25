@@ -8,7 +8,8 @@ from copy import deepcopy
 from pydantic import ValidationError
 from sqlalchemy import func, select
 
-from .chat_research import ChatResearch, interrupt_search, resolve_search_turn, visible_research
+from .chat_completion import complete_turn
+from .chat_research import ChatResearch, interrupt_search, visible_research
 from .db import (
     Message,
     Privacy,
@@ -23,19 +24,13 @@ from .db import (
     uid,
 )
 from .elicitation import (
-    SEARCH_QUESTION_DIRECTIVES,
-    Envelope,
-    advance,
     begin_turn_state,
-    control,
     current_dialogue_state,
     fresh_state,
     missing,
     recap,
-    resolved_fields,
 )
 from .fixture_agent import fixture_patch, fixture_reply
-from .gemini_wire import GeminiReply, message_segments
 from .mcp_tools import McpTools, ReadInput, UpdateInput
 from .preferences import fingerprint
 from .research_a2a import ResearchA2A
@@ -86,6 +81,7 @@ class Turn:
         self.run_id, self.owner, self.deadline = run.id, run.owner_id, run.deadline
         self.message, self.thread, self.profile = message, thread, profile
         self.counters = dict(run.counters)
+        self.http_started_at: float | None = None
         self.state = begin_turn_state(thread.state)
         self.seen = set()
         self.write_lock = asyncio.Lock()
@@ -537,119 +533,29 @@ class ChatRuntime:
         )
         db.add(snapshot)
         counters = dict(counters or run.counters)
-        state = (
-            begin_turn_state(thread.state)
-            if status == "COMPLETED"
-            else (thread.state or fresh_state())
-        )
+        # The model timeout cannot cover a delayed database lock or a provider
+        # returning after cancellation. Recheck before dispatch under that lock.
+        if status == "COMPLETED" and time.time() >= run.deadline:
+            status, error = "FAILED", "DEADLINE"
+            counters["fallback"] = True
         answer = Message(id=uid(), thread_id=thread.id, run_id=run.id, role="assistant")
-        blocked_handoff = False
-        search_origin = None
+        completion = None
         if status == "COMPLETED":
-            phase = "provider_envelope"
-            question_proposed = False
-            try:
-                if isinstance(reply, GeminiReply):
-                    provider_reply, reply = reply, None
-                    question_proposed = bool(
-                        provider_reply.questions or provider_reply.rejected_questions
-                    )
-                    segments = message_segments(source.text)
-                    reply = provider_reply.envelope(segments)
-                    directive = reply.user_directive
-                    asking_for_search = directive and directive.kind in SEARCH_QUESTION_DIRECTIVES
-                    resolved = resolved_fields(profile, include_defaults=not asking_for_search)
-                    if resolved.intersection(reply.question_fields):
-                        # A form edit can resolve even a first question during the model call.
-                        questions = [q for q in provider_reply.questions if q.field not in resolved]
-                        reply = provider_reply.model_copy(update={"questions": questions}).envelope(
-                            segments
-                        )
-                if reply is None:
-                    raise ValueError("missing or invalid structured reply")
-                phase = "directive"
-                if reply.question_control:
-                    if reply.user_directive is None or reply.user_directive.kind not in {
-                        "REQUEST_SEARCH",
-                        "CONTINUE_SEARCH",
-                        "DEFER_SEARCH",
-                        "HANDOFF",
-                    }:
-                        raise ValueError("a separate question control requires a search directive")
-                    # Apply question permissions before rendering the model's decision.
-                    state = control(state, source.text, reply.question_control)
-                if unconfirmed_write:
-                    directive = reply.user_directive
-                    if directive and directive.kind in {
-                        "HANDOFF",
-                        "REQUEST_SEARCH",
-                        "CONTINUE_SEARCH",
-                    }:
-                        control(
-                            state, source.text, directive
-                        )  # Check grounding without applying the pause.
-                        blocked_handoff = True
-                        state = interrupt_search(state)
-                        directive = None
-                    reply = Envelope(
-                        reply_text="Có mục chưa cập nhật được trong hồ sơ.",
-                        user_directive=directive,
-                    )
-                pending = state.get("pending_search")
-                dispatch = None
-                phase = "search_intent"
-                if not unconfirmed_write or (
-                    reply.user_directive and reply.user_directive.kind == "DEFER_SEARCH"
-                ):
-                    reply, pending, dispatch = resolve_search_turn(
-                        state, reply, profile, run.id, question_proposed=question_proposed
-                    )
-                phase = "write_claim"
-                if reply.claims_profile_write:
-                    raise ValueError("only the runtime may report persistence")
-                phase = "dialogue_policy"
-                state = advance(state, source.text, profile, reply, run.id, answer.id)
-                if pending:
-                    state["pending_search"] = pending
-                else:
-                    state.pop("pending_search", None)
-                if dispatch:
-                    search_origin = dispatch
-                    state.update(
-                        mode="PAUSED", stop_reason="HANDOFF_REQUESTED", pending_questions=[]
-                    )
-                answer.text = (
-                    f"{recap(receipts)} {reply.reply_text}" if receipts else reply.reply_text
-                )
-            except ValueError:
-                counters.update(
-                    fallback=True,
-                    envelope_errors=counters["envelope_errors"] + 1,
-                    fallback_stage=counters.get("structured_error_stage", phase),
-                    fallback_committed_writes=sum(
-                        receipt["status"] == "SUCCESS" for receipt in receipts
-                    ),
-                )
-                state = interrupt_search(state)
-                directive = reply.user_directive if reply is not None else None
-                if directive and directive.kind in {"STOP_QUESTIONS", "SKIP_REMAINDER"}:
-                    try:
-                        state = control(state, source.text, directive)
-                    except ValueError:
-                        pass
-                reply = Envelope(reply_text=recap(receipts))
-                state = control(state, source.text)
-                if state["mode"] == "ACTIVE":
-                    state.update(mode="PAUSED", stop_reason="ENVELOPE_INVALID")
-                state.update(
-                    last_applied_turn_id=run.id,
-                    consecutive_question_turns=0,
-                    pending_questions=[],
-                    core_resolved=not missing(profile, state),
-                )
-                answer.text = reply.reply_text
-            thread.state = state
+            completion = complete_turn(
+                state=begin_turn_state(thread.state),
+                text=source.text,
+                profile=profile,
+                reply=reply,
+                receipts=receipts,
+                counters=counters,
+                unconfirmed_write=unconfirmed_write,
+                run_id=run.id,
+                answer_id=answer.id,
+            )
+            thread.state = state = completion.state
+            answer.text = completion.text
         else:
+            state = thread.state or fresh_state()
             if state.get("pending_search"):
                 thread.state = interrupt_search(state)
             base = "Đã dừng lượt chat." if status == "CANCELLED" else "Lượt chat đã gián đoạn."
@@ -669,6 +575,7 @@ class ChatRuntime:
         )
         run.status = status
         run.counters = counters
+        search_origin = completion.search_origin if completion else None
         unresolved = missing(profile, state)
         items = profile["profile"]["items"]
         if (
@@ -686,7 +593,7 @@ class ChatRuntime:
             "committed_operation_ids": [r["operation_id"] for r in receipts],
             "receipts": receipts,
         }
-        if blocked_handoff:
+        if completion and completion.blocked_handoff:
             run.result = dict(run.result, handoff_blocked_reason="UNCONFIRMED_PROFILE_WRITE")
         if run.result["handoff_requested"]:
             self.research_a2a.enqueue_chat(db, run, snapshot)
@@ -763,10 +670,22 @@ class ChatRuntime:
             if turn:
                 turn.counters["fallback"] = True
                 trace = turn.counters.get("model_http_trace", [])
-                if isinstance(exc, TimeoutError) and trace and trace[-1]["status"] is None:
+                if (
+                    isinstance(exc, TimeoutError)
+                    and trace
+                    and turn.http_started_at is not None
+                    and (
+                        trace[-1]["status"] is None
+                        or trace[-1].get("phase") == "receive_response_body"
+                    )
+                ):
                     error = "MODEL_DEADLINE"
+                    trace[-1]["elapsed_ms"] = round(
+                        (time.monotonic() - turn.http_started_at) * 1000
+                    )
                 elif (
                     isinstance(exc, ModelUnavailable)
+                    or turn.counters.get("model_cooldown")
                     or getattr(exc, "code", None) == 503
                     or getattr(exc, "status_code", None) == 503
                 ):

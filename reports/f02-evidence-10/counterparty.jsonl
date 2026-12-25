@@ -1,0 +1,12 @@
+{"pool": "conditions", "index": 0, "status": "stop", "text": "kind: ROOM\nbilling: REGULAR\ndwelling: phòng"}
+{"pool": "conditions", "index": 1, "status": "stop", "text": "kind: CLOSED\nbilling: REGULAR\ndwelling: studio"}
+{"pool": "conditions", "index": 2, "status": "stop", "text": "kind: HOME\nbilling: REGULAR\ndwelling: căn hộ"}
+{"pool": "conditions", "index": 3, "status": "stop", "text": "kind: ROOM\nbilling: REGULAR\ndwelling: Phòng"}
+{"pool": "conditions", "index": 4, "status": "stop", "text": "kind: HOME\nbilling: REGULAR\ndwelling: nhà"}
+{"pool": "conditions", "index": 5, "status": "stop", "text": "kind: HOME\nbilling: REGULAR\ndwelling: Studio"}
+{"pool": "roles", "index": 0, "status": "stop", "text": "kind: SEEKING\nbilling: REGULAR\ndwelling: room"}
+{"pool": "roles", "index": 1, "status": "stop", "text": "HOME"}
+{"pool": "roles", "index": 2, "status": "stop", "text": "kind: ROOM\nbilling: REGULAR\ndwelling: phòng"}
+{"pool": "roles", "index": 3, "status": "stop", "text": "kind: ROOM\nbilling: REGULAR\ndwelling: Phòng riêng"}
+{"pool": "roles", "index": 4, "status": "stop", "text": "kind: CONDITIONAL\nbilling: LIMITED\ndwelling: Apartment"}
+{"pool": "roles", "index": 5, "status": "stop", "text": "kind: HOME\nbilling: REGULAR\ndwelling: flat"}

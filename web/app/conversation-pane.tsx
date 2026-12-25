@@ -40,6 +40,12 @@ export function ConversationPane({ account, threadId, thread, versions, chat, hi
   research?: ReactNode; researchUpdate?: number;
 }) {
   const {draft, write, flush} = useChatDraft(account, threadId);
+  const {rejected, removeRejected} = chat;
+  useLayoutEffect(() => {
+    if (!rejected || draft) return;
+    write(rejected.content);
+    removeRejected(rejected.requestId);
+  }, [draft, rejected, removeRejected, write]);
   const [unreadUpdate, setUnreadUpdate] = useState<ChatUpdate | null>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const focusedNewThread = useRef("");
@@ -204,6 +210,10 @@ export function ConversationPane({ account, threadId, thread, versions, chat, hi
       }}>{unreadUpdate === "message" ? "Tin nhắn mới" : "Kết quả tìm đã cập nhật"}</button>
     </div>}
     <form className="composer" onSubmit={send} hidden={hidden}>
+      {rejected && <div className="retry">
+        <div role="status">Tin chưa gửi<p style={{overflowWrap:"anywhere", maxHeight:"5em", overflow:"auto"}}>{rejected.content}</p></div>
+        <button type="button" className="button secondary" onClick={() => removeRejected(rejected.requestId)}>Bỏ tin này</button>
+      </div>}
       {chat.canReconnect && <div className="retry">
         <span>Tin nhắn đang chờ xác nhận.</span>
         <button type="button" className="button secondary" onClick={chat.reconnect}>Kết nối lại</button>

@@ -2,12 +2,12 @@
 
 import itertools
 import json
-import os
 from functools import lru_cache
 from pathlib import Path
 
 from .publisher_locality import area_key
-from .research_geo import COSTING, PlaceQuery, lookup_places
+from .research_geo import COSTING, PlaceQuery, lookup_places, valhalla_url
+from .research_plan import known_value
 
 
 def inside_ring(point, ring):
@@ -27,13 +27,10 @@ def locality_samples():
 
 
 async def discovery_areas(reads, document):
-    def known(field):
-        item = document["items"].get(field, {})
-        return item.get("value") if item.get("state") == "KNOWN" else None
-
-    anchor = known("location.anchor")
-    modes = known("commute.mode") or []
-    minutes = known("commute.max") or known("commute.target")
+    items = document["items"]
+    anchor = known_value(items, "location.anchor")
+    modes = known_value(items, "commute.mode") or []
+    minutes = known_value(items, "commute.max") or known_value(items, "commute.target")
     if not anchor or len(modes) != 1 or modes[0] not in COSTING or not minutes:
         return []
     places = await lookup_places(reads, PlaceQuery(query=anchor))
@@ -47,7 +44,7 @@ async def discovery_areas(reads, document):
         "contours": [{"time": minutes}],
         "polygons": True,
     }
-    endpoint = os.getenv("F02_VALHALLA_URL", "https://valhalla1.openstreetmap.de").rstrip("/")
+    endpoint = valhalla_url()
     response = await reads.get(endpoint + "/isochrone", params={"json": json.dumps(params)})
     response.raise_for_status()
     polygons = []

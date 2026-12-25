@@ -1,0 +1,10 @@
+{
+  "renewal": [
+    [false, "Cho thuê căn hộ có ban công. Hỗ trợ người mới mức 3,5 triệu/tháng trong hai kỳ đầu. Sau đó tính lại theo giá thị trường."],
+    [true, "Chính chủ cho thuê nguyên căn khép kín 3.500.000 đồng/tháng, đặt hai giường và tủ áo."],
+    [true, "Cho thuê cả phòng có bếp. Hợp đồng 12 tháng. Tiền phòng là 3,5 triệu/tháng, giữ nguyên suốt hợp đồng."],
+    [false, "Cần một người chia đôi phòng với mình, bạn trả 3,5 triệu/tháng. Mỗi người có một giường."],
+    [true, "Private apartment for rent at 3,500,000 VND/month. Two bedrooms, washing machine included."],
+    [false, "Căn hộ cho thuê giá 3,5 triệu/tháng. Xin phép đóng tin, khách vừa ký hợp đồng tối nay."]
+  ]
+}

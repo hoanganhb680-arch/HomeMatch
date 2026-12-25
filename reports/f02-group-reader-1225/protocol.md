@@ -1,0 +1,8 @@
+# Quy ước trước khi chạy
+
+So sánh trên 24 truy vấn chưa có trong pilot. Mỗi bộ chạy từ đầu với cùng ngân sách tối đa 5 đọc danh sách, 6 đọc chi tiết, 3 gọi Qwen local, 45 giây. Giữ nguyên giới hạn đầu ra của reader, ghi token thực tế. Không gọi HelpRent do đợt trước đã hết hạn mức. Cùng cache mạng tạm trong mỗi truy vấn, đảo vòng thứ tự ba phương pháp. Không truyền nhãn, thứ hạng hoặc kết luận từ bộ khác.
+
+- frozen dùng a1b8ea3. prior dùng cây làm việc trước sửa lần này với compact. candidate dùng cây thử mới với compact. Ghi hash ngay khi bắt đầu. Lần trước cho số 28 ở thời điểm khác với prior, không suy ra là cùng file.
+- Chấm mù nội bộ bằng AI trên gói theo mã băm từ phản hồi nhà đăng, giữ nguyên quy ước pilot. P khi có loại hình thuê nhà ở, khu, giá tháng khả dĩ trong trần và đủ diện tích tối thiểu nếu có. A khi chỉ thiếu diện tích. M chưa chấm nếu không có dữ liệu. S thuê ghép, D nhỏ hơn yêu cầu, X quá trần, G lệch khu, C phi nhà ở, R mâu thuẫn hoặc điều kiện không rõ, L thiếu khu, U giá không rõ. Không coi giá niêm yết là chứng minh giá thuê nguyên căn. Không tuyên bố chủ nhà xác nhận.
+- Chấm hết hợp Top 5 và tối đa 2 mẫu ngoài mỗi Top. Khóa nhãn trước khi mở kết quả. Đếm P+A theo cụm URL và mã căn trên từng nhu cầu, kể cả nhu cầu rỗng. Chỉ số chính loại các cụm đã gặp trong labels.json của m04 sau xếp hạng, không đôn bù. Báo thêm kết quả đầy đủ, độ nhạy nếu gộp cả tin nghi đăng lại và recall trên tập đã chấm. Không dùng mã tin làm mã phòng thật.
+- Chênh lệch theo cặp với prior và frozen, bootstrap 10000 lần theo cụm tỉnh/thành. Giữ phiên bản hiện hành khi cận dưới 95% chưa dương, chất lượng HARD giảm, có lỗi an toàn, kết luận phụ thuộc gộp tin hoặc thiếu kiểm chứng độc lập. Chưa đủ để chứng minh hiệu quả toàn quốc.

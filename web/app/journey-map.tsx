@@ -9,7 +9,7 @@ export type PinRole = "origin" | "destination";
 const coords = (p: MapPoint): L.LatLngTuple => [p.lat, p.lon];
 const labels = {origin: "Điểm đi", destination: "Điểm đến"};
 
-export type ListingPin = {url: string; rank: number; title: string; point: MapPoint; price?: string};
+type ListingPin = {url: string; rank: number; title: string; point: MapPoint; price?: string};
 
 type MapProps = {
   pins: ListingPin[]; selectedUrl: string; onSelect: (url: string) => void;

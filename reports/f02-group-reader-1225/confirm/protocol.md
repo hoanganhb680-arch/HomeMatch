@@ -1,0 +1,3 @@
+# Tái kiểm định sau khi xem đợt 1
+
+Giữ nguyên [quy ước chấm và giới hạn đợt 1](../protocol.md). Cả 24 truy vấn có tổ hợp địa điểm và tiêu chí mới. Một phần tái sử dụng địa bàn để kiểm tra khả năng tìm ở phân khúc khác, vì thế không tuyên bố độc lập về địa lý. Tách toàn bộ cụm URL và mã căn đã có ở pilot và đợt 1 khỏi chỉ số chính bằng [exclusions.json](exclusions.json) trước khi xem kết quả. Không đôn tin thay thế. Báo thêm điểm chưa loại, số truy vấn rỗng và độ nhạy gộp tin nghi đăng lại. Ba phương pháp vẫn là frozen từ Git, prior từ cây trước phiên này, candidate sau lần sửa thứ hai. Cùng nguồn đã cho phép, không gọi nguồn HelpRent đã bị giới hạn. Kết luận chỉ dùng để đánh giá nội bộ, không quyết định thay mặc định nếu thiếu đối chứng độc lập.

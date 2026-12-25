@@ -1,0 +1,29 @@
+{
+  "duplex": [
+    [true, "Cho một hộ thuê trọn gác lửng 3,5 triệu/tháng, kê sẵn giường tầng và giường đôi."],
+    [false, "Phòng tám giường. Mỗi suất 3,5 triệu một tháng, chung bếp."],
+    [false, "Giá 3,5 triệu/tháng là phần của bạn khi vào ở với tụi mình."],
+    [true, "Hai giường đơn có thể ghép đôi. Cho thuê nguyên phòng 3.500.000 đồng/tháng, khóa cửa riêng."],
+    [false, "Trọn căn giá 3,5 triệu/tháng. Đính chính: đã bàn giao cho khách mới."],
+    [true, "Entire furnished loft, two bunk beds included, rent for the flat is 3,500,000 VND per month."]
+  ],
+  "residence": [
+    [false, "Còn một giường dưới trong phòng bốn người, 3.500.000đ/tháng."],
+    [true, "Cho thuê nhà riêng giá 3,5 triệu/tháng. Phòng ngủ lớn có hai giường, chủ để lại cả hai."],
+    [false, "Cần người ghép căn hai phòng ngủ, mỗi bên 3,5 triệu/tháng chưa kể điện."],
+    [false, "Cho thuê căn hộ hai giường giá 3.500.000đ/tháng. Hết hạn đăng, nhà đã cho thuê."],
+    [true, "Căn studio có hai giường cho gia đình nhỏ. Tiền thuê nguyên căn 3,5 triệu/tháng."],
+    [false, "One bed in a shared house. Your monthly share is 3,500,000 VND."],
+    [false, "Chỉ cần cọc 3,5 triệu. Thuê nguyên nhà 7 triệu mỗi tháng."],
+    [true, "Rent the complete two-bed cottage for 3,500,000 VND/month. Utilities split by headcount."],
+    [false, "Cho thuê hai giường giá 3,5 triệu/tháng mỗi chỗ, khách khác ở cùng phòng."]
+  ],
+  "no_match": [
+    [false, "3,5 triệu/tháng mỗi đầu người, cần thêm hai bạn cùng thuê."],
+    [false, "Cho thuê phòng đôi 3,5 triệu/tháng. Xin đóng bài vì đã ký với khách."],
+    [false, "Nhận sang nhượng giường, tủ và bàn cả bộ 3.500.000 đồng."],
+    [false, "Double room for rent, 3,500,000 VND per week, no monthly stays."],
+    [false, "Private studio 3,500,000 VND/month. No longer on the market."],
+    [false, "Tôi muốn thuê phòng hai giường. Chi được 3,5 triệu/tháng."]
+  ]
+}

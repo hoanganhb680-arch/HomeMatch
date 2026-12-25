@@ -34,6 +34,31 @@ def soft_penalty(gap: CriterionGap) -> float:
     return 1.0
 
 
+def provisional_rent(row: Lead) -> bool:
+    """An in-range published amount may support a lead, never a HARD pass.
+
+    Require a verified dwelling scope and preserve the price-basis gap. This
+    fallback cannot substitute for evidence of a requested location or amenity.
+    """
+    return bool(
+        row.observed_at
+        and row.scope_excerpt
+        and not row.unit_scope_pending
+        and not row.review_reason
+        and not row.conflicting_fields
+        and row.published_monthly_vnd == row.rent_vnd
+        and row.match_group == "NEEDS_VERIFICATION"
+        and row.criteria_findings
+        and all(
+            f.field == "budget.max"
+            and f.status == "UNKNOWN"
+            and f.reason == "RENT_BASIS"
+            and row.rent_vnd <= f.value
+            for f in row.criteria_findings
+        )
+    )
+
+
 def shortlists(
     rows,
     *,
@@ -87,6 +112,7 @@ def shortlists(
         row
         for row in ordered
         if row.evidence == "MONTHLY_MENTION"
+        or provisional_rent(row)
         or (row.unit_scope_pending and row.observed_at and row.published_monthly_vnd)
         # A scoped city is enough for a lead, never for a proximity PASS.
         or (

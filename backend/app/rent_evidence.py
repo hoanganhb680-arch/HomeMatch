@@ -8,11 +8,20 @@ from decimal import Decimal
 NUMBER = r"(?:\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*)"
 UNIT = r"million\s+vnd|thousand\s+vnd|triệu|tr|nghìn|ngàn|k|vnđ|vnd|đồng|đ|₫"
 SEPARATOR = r"(?:[-–—]|\bđến\b|\btới\b|\bto\b)"
-EXPRESSION = re.compile(
-    rf"(?<![\w.,])(?:(?P<start>{NUMBER})\s*(?P<start_unit>{UNIT})?\s*(?:đồng\s*)?"
-    rf"{SEPARATOR}\s*)?(?P<end>{NUMBER})\s*(?P<unit>{UNIT})(?!\w)(?:\s+(?:đồng|vnd|vnđ)\b)?",
-    re.IGNORECASE,
-)
+
+
+def _expression(units: str) -> re.Pattern[str]:
+    return re.compile(
+        rf"(?<![\w.,])(?:(?P<start>{NUMBER})\s*(?P<start_unit>{units})?\s*(?:đồng\s*)?"
+        rf"{SEPARATOR}\s*)?(?P<end>{NUMBER})\s*(?P<unit>{units})(?!\w)(?:\s+(?:đồng|vnd|vnđ)\b)?",
+        re.IGNORECASE,
+    )
+
+
+EXPRESSION = _expression(UNIT)
+# A bare scale without an explicit currency can block a shortcut, but
+# cannot establish the currency for a positive price verdict.
+POSSIBLE_AMOUNT = _expression(UNIT + r"|million|thousand")
 DIVISOR = re.compile(
     r"\s*(?:/\s*|\bper\s+|\ba\s+(?=month\b))(?:(\d+)\s*)?([^\W\d_]+)", re.IGNORECASE
 )
@@ -146,6 +155,51 @@ def _separate_charge(prefix: str) -> bool:
     if prefix.rstrip().endswith(":") and label.split()[:1] == ["phí"]:
         return True
     return prefix.rstrip().endswith("(") and label.rstrip("( ").split()[-1:] == ["fee"]
+
+
+def competing_amount(text: str, expected: int, *, upper_only: bool = False) -> bool:
+    """Detect competing monetary values, never grant a price or infer intent.
+
+    Check separate clauses so a malformed divisor cannot hide a different
+    amount elsewhere. Explicit fee fields and metered tariffs are independent.
+    """
+    for raw in FIELD_END.split(text):
+        clause = normalize(raw)
+        for match in POSSIBLE_AMOUNT.finditer(clause):
+            if METERED_RATE.match(clause, match.end()) or _separate_charge(clause[: match.start()]):
+                continue
+            unit = match["unit"]
+            if unit in {"million", "thousand"}:
+                unit += " vnd"
+            value = amount(match["end"], unit)
+            if match["start"] or value is None or value > expected:
+                return True
+            if not upper_only and value != expected:
+                return True
+    return False
+
+
+def separate_rate_candidate(text: str, expected: int) -> bool:
+    """Only route independently dimensioned rates to semantic review.
+
+    A denominator alone is not evidence of a service. It can also refer to
+    a berth, a shorter billing period or an unrelated offer.
+    """
+    clause = normalize(text)
+    matches = list(POSSIBLE_AMOUNT.finditer(clause))
+    if not matches or competing_amount(clause, expected, upper_only=True):
+        return False
+    for match in matches:
+        rate = DIVISOR.match(clause, match.end())
+        if (
+            match["start"]
+            or not rate
+            or rate[2] in MONTH
+            or DIVISOR.match(clause, rate.end())
+            or clause[rate.end() :].lstrip().startswith("/")
+        ):
+            return False
+    return True
 
 
 def _scalar(raw: str, *, allow_heading: bool) -> tuple[Price, str] | None:

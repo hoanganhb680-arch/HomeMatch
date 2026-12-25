@@ -1,3 +1,4 @@
+export type Session = { account: string; model_mode?: string; display_name?: string };
 export type Scope = "CURRENT_SEARCH" | "PERSISTENT";
 export type ViewScope = Scope | "EFFECTIVE";
 export type Versions = { persistent: number; current_search: number };
@@ -14,7 +15,7 @@ export type Profile = {
   profile: { items: Record<string, Item>; unresolved_notes: Note[] };
 };
 export type Condition = { text: string; strength?: Strength | null; scope?: Scope | null };
-export type Note = Condition & { state?: string; status?: string };
+type Note = Condition & { state?: string; status?: string };
 
 export function formatCondition(note: Condition) {
   if (note.strength === "HARD") return note.text + " (bắt buộc)";
@@ -55,6 +56,9 @@ export type RentalLead = {
   fee_coverage_quote?: string | null;
   conflicting_fields?: string[];
   occupants_missing?: boolean;
+  review_reason?: "AREA" | "NON_RESIDENTIAL" | "SHARE" | "MULTIPLE" | "RESTRICTION" | "CONDITIONAL" | "CARD_DISAGREES" | "UNVERIFIED" | "AMBIGUOUS_REGION" | null;
+  published_property_type?: string | null;
+  scope_excerpt?: string | null;
   reader_review?: boolean;
   reader_notes?: {kind: string; quote: string; amount: number | null}[];
   availability?: "PUBLISHED_VACANT" | "UNCONFIRMED";
@@ -112,7 +116,7 @@ export type Run = {
 export type Privacy = {
   memory_enabled: boolean; provider: "zep" | "graphiti" | "offline"; bound_provider?: "zep" | "graphiti" | "offline" | "unresolved" | null; deletion: { status: string };
 };
-export type ChatEvent = {
+type ChatEvent = {
   type: string; run_id: string; event_id: string; sequence: number; timestamp: number;
   text?: string; receipt?: Receipt; result?: Run["result"];
 };

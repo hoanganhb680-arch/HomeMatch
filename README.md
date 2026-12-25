@@ -96,17 +96,25 @@ Lệnh bật SearXNG local, chạy đối chứng với baseline, dựng gói ch
 
 ### F02 mặc định và khởi động model local
 
+F02 dùng `normalized` và Linked v10 (`F02_READER_POLICY=linked`) mặc định, với Qwen3.5 4B Q4_K_M trên máy local. Khi đã kết nối bộ đọc local, bộ đọc đối chiếu vai trò người đăng, quyền thuê và giá tháng. Tin nhiều căn, nhu cầu ở ghép hoặc tổng chi phí vẫn có bước đọc chi tiết riêng. Khi timeout, một số tin đúng có thể vắng mặt trong Top 5. Xem [kết quả và giới hạn](reports/f02-reader-contest/README.md).
+
+Để quay lại bộ đọc trước, chờ hết job đang chạy rồi đặt `F02_READER_POLICY=corroborated` (v7) cho cả API và worker và tạo lại hai dịch vụ. Để trở lại mặc định, bỏ biến này hoặc đặt `linked`. Các chế độ so sánh cũ chỉ dùng khi đo hồi quy.
+
 Chế độ `F02_RESEARCH_ENGINE=evidence` chỉ dành cho thử nghiệm, [xem số đo và giới hạn](reports/f02-evidence-1224/README.md). Đặt cùng cấu hình ở API và worker. Để đọc nghĩa giá bằng model local, khởi động dịch vụ tương thích llama.cpp trong cùng môi trường mạng và đặt `F02_PORTAL_LOCAL_PORT` bằng cổng loopback của dịch vụ đó. Trong container, 127.0.0.1 trỏ về chính container. Không mở cổng model ra mạng ngoài. Khi bỏ trống cổng hoặc model lỗi, hệ thống vẫn đối chiếu các dữ kiện độc lập còn dùng được. Nhánh này không chuyển sang Gemini. Đặt `F02_RESEARCH_ENGINE=baseline` nếu cần quay về bộ cũ.
 
 **Mặc định là `F02_RESEARCH_ENGINE=normalized`.** API ghi lựa chọn này vào job mới. Worker dùng engine đã lưu cho cả lượt đọc và khi khôi phục. Job cũ chưa có trường engine giữ cách xử lý baseline. Reader kiểm tra đối tượng thuê trước khi đối chiếu giá. Kiểm tra `audit.reader_outcomes` để phân biệt thiếu lượt, chưa rõ chứng cứ và lỗi đọc. [Kết quả chấm mù và các giới hạn](reports/f02-source-audit/README.md). Tin cần kiểm tra có thể vẫn xuất hiện khi chưa xác minh được tiền thuê. Phân loại thuê ghép có thể giữ nhầm cả phòng riêng.
 
-Trên Windows với Docker Desktop và bộ nhớ Graphiti, đặt binary llama.cpp kèm DLL trong `%LOCALAPPDATA%\HomeMatch\reader\vulkan` và model Qwen3.5-4B Q4_K_M ở `%LOCALAPPDATA%\HomeMatch\reader\35.gguf`. Từ thư mục chứa bản mới, chạy PowerShell dưới đây với đường dẫn tới tệp cấu hình local. Thêm `-Build` khi cần dựng lại image. Script khởi động reader nếu chưa chạy, chờ kiểm tra sức khỏe và kiểm tra kết nối từ worker. Dùng lại project Compose `homematch` và volume hiện có.
+Trên Windows với Docker Desktop và bộ nhớ Graphiti, đặt binary llama.cpp kèm DLL trong `%LOCALAPPDATA%\HomeMatch\reader\vulkan` và tệp trọng số GGUF trong `%LOCALAPPDATA%\HomeMatch\reader`. Mặc định giữ tệp `35.gguf` của Qwen3.5-4B Q4_K_M. Từ thư mục chứa bản mới, chạy PowerShell dưới đây với đường dẫn tới tệp cấu hình local. Thêm `-Build` khi cần dựng lại image. Script khởi động reader nếu chưa chạy, chờ kiểm tra sức khỏe và kiểm tra kết nối từ API. Dùng lại project Compose `homematch` và volume hiện có.
 
 ```powershell
 .\tools\start-homematch.ps1 -EnvFile .\.env -Build
 ```
 
-Reader chỉ mở trên 127.0.0.1, mặc định cổng 17827. Dùng `-Port` và `-Device` để chọn cổng và GPU. Script đặt `F02_READER_NETWORK=docker-desktop` để worker gọi máy chủ qua `host.docker.internal`. Khi chạy backend ngoài Docker, dùng `loopback` với `F02_PORTAL_LOCAL_PORT` tương ứng. Không cấu hình cổng sẽ chỉ đối chiếu được dữ kiện độc lập với model. Không tự gửi tin sang Gemini khi reader offline. Sau khi khởi động lại máy, chạy lại script để khởi động cả model và ứng dụng.
+Đổi tệp bằng `-ModelFile`, chọn quy trình đọc bằng `-ReaderPolicy` và chỉnh số lớp trên GPU bằng `-GpuLayers` (giữ mặc định `99`, có thể chọn `auto`). Khi cần giảm bộ nhớ tạm lúc xử lý prompt, đặt `-MicroBatchSize` lúc khởi động reader mới. Script kiểm tra đường dẫn model qua `/props` và cấp `F02_READER_SHA256` cho Compose. Khi đổi model, chờ xong các job cũ rồi dừng reader cũ trước khi khởi động model mới. Trên máy VRAM ít, hai tiến trình cùng nạp trọng số có thể khiến Windows chuyển một phần dữ liệu GPU sang RAM và làm việc đọc bị timeout. Khi tự khởi động ngoài script, đặt cùng SHA-256 của tệp model trong API và worker để tách biên nhận cùng kết quả kiểm tra lại giữa các phiên bản. Nếu để trống biến này, cơ chế cũ chỉ phân biệt phiên bản bộ đọc. Không tái sử dụng cổng cho model khác khi một phiên còn hoạt động.
+
+Trong ma trận đánh giá, v10 với Qwen có độ phủ cao nhất nhưng có hai lần gắn đạt sai khi mất lượt đọc. Tin vẫn cần được xác minh với bên cho thuê. Grounded đã được lưu trữ cùng thử nghiệm, không dùng trong ứng dụng. Đặt cùng lựa chọn trên API và worker. Hệ thống không tự gọi Gemini khi đổi tệp GGUF.
+
+Reader chỉ mở trên 127.0.0.1, mặc định cổng 17827. Dùng `-Port` và `-Device` để chọn cổng và GPU. Script đặt `F02_READER_NETWORK=docker-desktop` để API gọi máy chủ qua `host.docker.internal`. Khi chạy backend ngoài Docker, dùng `loopback` với `F02_PORTAL_LOCAL_PORT` tương ứng. Không cấu hình cổng sẽ chỉ đối chiếu được dữ kiện độc lập với model. Không tự gửi tin sang Gemini khi reader offline. Sau khi khởi động lại máy, chạy lại script để khởi động cả model và ứng dụng.
 
 Đặt `F02_RESEARCH_ENGINE=federated` cho API và worker để thử [tìm đa nguồn](reports/f02-multisource/README.md). Chế độ này giữ hạn mức theo job, có thêm Hausto, tìm theo địa danh mà nguồn công bố và có thể dùng SearXNG. Tùy chọn `F02_MODEL_PLANNER=1` cho phép model đề xuất thêm cụm truy vấn khi còn ngân sách và thiếu bằng chứng. Mặc định tắt. Không cần khóa Gemini cho tìm theo danh mục. Cấu hình `F02_WEB_ENGINES` chỉ dùng với overlay SearXNG và engine đã bật, đủ quyền. Không bật truy cập trực tiếp nhóm Facebook.
 

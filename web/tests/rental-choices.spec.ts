@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { signInFromHome } from "./sign-in";
 import type { Field, Profile, ResearchJob, Run, Thread } from "../app/contracts";
 import { createDraft, formatValue, prepareEdit } from "../app/preference-model";
 
@@ -41,10 +42,7 @@ test("saved ranked choices match the receipt, live cards and job after reload", 
     expect(response.ok()).toBe(true);
     return response.json();
   };
-  await page.goto("/");
-  await page.getByLabel("Tài khoản").fill(process.env.HOMEMATCH_REPLAY_ACCOUNT!);
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD!);
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page, process.env.HOMEMATCH_REPLAY_ACCOUNT ?? process.env.HOMEMATCH_LOGIN_USERNAME);
   await page.locator(`[data-thread-id="${threadId}"]`).click();
   const run = await get<Run>("runs/" + runId);
   const thread = await get<Thread>("conversations/" + threadId);

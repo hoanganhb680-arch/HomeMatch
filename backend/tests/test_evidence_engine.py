@@ -7,7 +7,7 @@ import pytest
 from app.listing_evidence import Lead
 from app.research_intelligence import ResearchModel
 from app.research_matching import assess_leads
-from app.research_reassessment import EVIDENCE_POLICY, eligible_report
+from app.research_reassessment import eligible_report, evidence_version
 from app.research_scheduler import Action, Search
 
 RENT = "Thuê trọn phòng 3,5 triệu/tháng."
@@ -156,7 +156,7 @@ def test_no_reassessment_button_for_unsupported_or_duplicate_records():
     job = SimpleNamespace(
         status="COMPLETED",
         expires_at=time.time() + 1000,
-        report={"schema_version": 2, "evidence_policy": EVIDENCE_POLICY},
+        report={"schema_version": 2, "evidence_policy": evidence_version()},
     )
     for rows, can in (
         ([row, row], False),

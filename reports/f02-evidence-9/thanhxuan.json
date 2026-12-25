@@ -1,0 +1,33 @@
+{
+  "digest": {
+    "397a151c8dc1": "6f04a71ff8f07481a9534990762009da2990c0a20b06a6e447c31c1c5525f484",
+    "589db3aa8584": "b5678100f59e12ab530520ce6aaf4ba29f221541c21eb865075b83545041d7db",
+    "dff906be1818": "2f22a16f0265f5b17d0d76863a52230248a9609d154e54019f0c26c3c7f05884",
+    "da29a1382f5b": "f1ad79682a8549c82568c766099a8ce99e39aa03e1147ca72366d4303e509b2b",
+    "44a5a0cb4fad": "36fdc51923699b9a2ddad5c8af6333f1eb124b4a7d89631a9ac348dcedc968fe",
+    "94eae2ece1d1": "e6ec44e5aec5543cbd137400132abae4374820fa1803d21594c52ba327c6048b"
+  },
+  "counts": {
+    "found": 24,
+    "cards": 9,
+    "detail": 6,
+    "typed": 0,
+    "eligible": 6
+  },
+  "observations": {
+    "https://trohanoi.com/ha-noi/thanh-xuan/studio-full-do-co-ban-cong-may-giat-rieng-tai-ngo-72-chinh-kinh.397a151c8dc1": "2026-12-24T23:41:34.034993Z",
+    "https://trohanoi.com/ha-noi/thanh-xuan/phong-studio-rong-rai-tai-387-vu-tong-phan-gio-giac-tu-do.589db3aa8584": "2026-12-24T23:41:34.220081Z",
+    "https://trohanoi.com/ha-noi/thanh-xuan/homestay-giuong-tang-day-du-noi-that-gia-tu-1-1-trieu-dong-moi-nguoi.dff906be1818": "2026-12-24T23:41:34.401274Z",
+    "https://trohanoi.com/ha-noi/thanh-xuan/phong-tro-full-do-2-5-trieu-tai-kim-giang-thanh-xuan-ban-cong-rong.da29a1382f5b": "2026-12-24T23:41:34.574325Z",
+    "https://trohanoi.com/ha-noi/thanh-xuan/studio-co-thang-may-tai-ngach-40-ngo-73-hoang-ngan-gia-4-1-trieu.44a5a0cb4fad": "2026-12-24T23:41:34.749310Z",
+    "https://trohanoi.com/ha-noi/thanh-xuan/phong-gac-xep-full-noi-that-ban-cong-view-ho-tai-144-quan-nhan.94eae2ece1d1": "2026-12-24T23:41:34.984977Z"
+  },
+  "labels": {
+    "397a151c8dc1": "whole",
+    "589db3aa8584": "whole",
+    "dff906be1818": "share",
+    "da29a1382f5b": "promo",
+    "44a5a0cb4fad": "whole",
+    "94eae2ece1d1": "whole"
+  }
+}

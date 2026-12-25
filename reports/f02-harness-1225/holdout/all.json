@@ -1,0 +1,197 @@
+{
+  "arms": {
+    "frozen": {
+      "positions": 56,
+      "codes": {
+        "P": 33,
+        "R": 4,
+        "A": 19
+      },
+      "useful": 52,
+      "useful_per_query": 2.1666666666666665,
+      "by_query": [
+        0,
+        3,
+        5,
+        3,
+        1,
+        5,
+        5,
+        3,
+        5,
+        2,
+        5,
+        0,
+        5,
+        5,
+        0,
+        0,
+        0,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "empty": 11,
+      "errors": 0,
+      "unsafe_top": 0,
+      "explicit_violations": 0,
+      "supported_assertions": 5,
+      "unsupported_assertions": 0,
+      "unjudged_pool": 0,
+      "ms_median": 6859,
+      "reads": 184,
+      "calls": 36,
+      "tokens_reported": 19739,
+      "outcomes": {
+        "OK": 36
+      }
+    },
+    "prior": {
+      "positions": 55,
+      "codes": {
+        "P": 32,
+        "A": 22,
+        "L": 1
+      },
+      "useful": 54,
+      "useful_per_query": 2.25,
+      "by_query": [
+        0,
+        4,
+        4,
+        3,
+        1,
+        4,
+        5,
+        4,
+        4,
+        4,
+        5,
+        0,
+        5,
+        5,
+        0,
+        1,
+        0,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "empty": 10,
+      "errors": 0,
+      "unsafe_top": 0,
+      "explicit_violations": 0,
+      "supported_assertions": 5,
+      "unsupported_assertions": 0,
+      "unjudged_pool": 0,
+      "ms_median": 5890,
+      "reads": 184,
+      "calls": 44,
+      "tokens_reported": 23909,
+      "outcomes": {
+        "OK": 43,
+        "INVALID": 1
+      }
+    },
+    "candidate": {
+      "positions": 55,
+      "codes": {
+        "P": 32,
+        "A": 22,
+        "L": 1
+      },
+      "useful": 54,
+      "useful_per_query": 2.25,
+      "by_query": [
+        0,
+        4,
+        4,
+        3,
+        1,
+        4,
+        5,
+        4,
+        4,
+        4,
+        5,
+        0,
+        5,
+        5,
+        0,
+        1,
+        0,
+        5,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "empty": 10,
+      "errors": 0,
+      "unsafe_top": 0,
+      "explicit_violations": 0,
+      "supported_assertions": 5,
+      "unsupported_assertions": 0,
+      "unjudged_pool": 0,
+      "ms_median": 5891,
+      "reads": 184,
+      "calls": 44,
+      "tokens_reported": 23909,
+      "outcomes": {
+        "OK": 43,
+        "INVALID": 1
+      }
+    }
+  },
+  "supplement": {
+    "candidate": {
+      "pool_useful": 62,
+      "missed": 8,
+      "pool_recall": 0.8709677419354839,
+      "provisional_precision": 0.9818181818181818,
+      "merged_useful": 51
+    },
+    "frozen": {
+      "pool_useful": 62,
+      "missed": 10,
+      "pool_recall": 0.8387096774193549,
+      "provisional_precision": 0.9285714285714286,
+      "merged_useful": 49
+    },
+    "prior": {
+      "pool_useful": 62,
+      "missed": 8,
+      "pool_recall": 0.8709677419354839,
+      "provisional_precision": 0.9818181818181818,
+      "merged_useful": 51
+    }
+  },
+  "candidate_vs": {
+    "frozen": {
+      "clusters": 8,
+      "delta": 0.08333333333333333,
+      "exploratory_95": [
+        -0.1875,
+        0.375
+      ]
+    },
+    "prior": {
+      "clusters": 8,
+      "delta": 0.0,
+      "exploratory_95": [
+        0.0,
+        0.0
+      ]
+    }
+  }
+}

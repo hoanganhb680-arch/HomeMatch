@@ -41,6 +41,20 @@ def assess_leads(rows, document: dict, area: str | None, *, strict_region=False)
     }
     assessed = []
     for row in rows:
+        # A shared vacancy is a proposal only when the renter accepts that tenure.
+        # Recompute on reassessment, including when the preference has been removed.
+        if row.scope_excerpt and (
+            row.review_reason == "SHARE" or row.property_type_locator == "description.scope"
+        ):
+            shared = "SHARED_ROOM" in requests.get("property_type", {}).get("value", [])
+            row = row.model_copy(
+                update={
+                    "review_reason": None if shared else "SHARE",
+                    "published_property_type": "SHARED_ROOM",
+                    "property_type_locator": "description.scope",
+                    "unit_scope_pending": True,
+                }
+            )
         lower = None
         if row.evidence == "MONTHLY_MENTION" and "budget.max" not in row.conflicting_fields:
             lower = row.rent_vnd
@@ -74,7 +88,12 @@ def assess_leads(rows, document: dict, area: str | None, *, strict_region=False)
         hard = [f for f in findings if f.strength == "HARD"]
         if any(rejects_offer(f) for f in findings):
             group = "EXCLUDED"
-        elif pending or any(f.status != "PASS" for f in hard):
+        elif (
+            row.review_reason
+            or row.unit_scope_pending
+            or pending
+            or any(f.status != "PASS" for f in hard)
+        ):
             group = "NEEDS_VERIFICATION"
         elif hard:
             group = "MATCHES_LISTING"

@@ -1,0 +1,29 @@
+{
+  "shared_home": [
+    [false, "Mình còn ở phòng này tới hè, muốn chia nửa không gian. Bạn mới góp 3,5 triệu/tháng, đã có nệm."],
+    [true, "Căn hộ cho thuê nguyên căn 3.500.000 đồng/tháng, hai giường, tiền nước chia theo số người."],
+    [false, "Tìm căn để hai mẹ con ở, dự trù 3,5 triệu/tháng, ưu tiên phòng có hai giường."],
+    [true, "Full private apartment for 3,500,000 VND per month. Two loft beds included in the lease."],
+    [false, "Your half comes to 3,500,000 VND monthly. I keep the big bed in our room."],
+    [true, "Cho gia đình thuê trọn phòng 3,5 triệu/tháng. Sẵn giường tầng, bàn học, bếp dùng chung tầng."]
+  ],
+  "beds": [
+    [false, "Giá một suất 3,5 triệu/tháng, mỗi người có ô tủ và đệm riêng, phòng 6 người."],
+    [false, "Studio 3.500.000đ/tháng. Xin lỗi mình đã giao chìa khóa cho khách khác sáng nay."],
+    [true, "Nguyên căn nhà thuê 3,5 triệu/tháng. Phía sau có hai giường gấp để khách dùng."],
+    [false, "Looking for one more person for my flat. Share of rent 3,500,000 VND/month."],
+    [true, "Tháng nào cũng vậy, giá thuê cả phòng 3.500.000 đồng/tháng, đủ ba giường cho ba anh em."],
+    [false, "Cần tìm người thay mình một vị trí trong phòng ba, mỗi tháng đóng 3,5 triệu."],
+    [true, "Entire furnished flat to rent at 3,500,000 VND each month including bunk beds, electricity metered."],
+    [false, "Căn có hai phòng ngủ, đặt trước 3,5 triệu giữ chỗ. Tiền nhà mỗi tháng 8 triệu."],
+    [false, "Chỉ nhận khách theo tuần, nguyên phòng 3,5 triệu/tuần."]
+  ],
+  "vacancy": [
+    [false, "Căn hộ giá 3,5 triệu/tháng. Khách cũ đã gia hạn, chủ ngừng nhận người mới."],
+    [false, "Mình cần qua lại công tác, xin tìm studio 3.500.000 đồng/tháng."],
+    [false, "Ngủ ghép với hai người khác. Chỗ trống cạnh ban công mỗi tháng 3,5 triệu."],
+    [false, "Studio available on weekly contracts only. Price per week 3,500,000 VND."],
+    [false, "3,5 triệu/tháng là số tiền bạn góp. Mình ở lại cùng bạn, đã mua bếp và giường."],
+    [false, "Giá thuê nguyên căn 3,5 triệu/tháng chỉ áp dụng tháng đầu. Tháng sau 6 triệu."]
+  ]
+}

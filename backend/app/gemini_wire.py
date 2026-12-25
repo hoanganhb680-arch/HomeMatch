@@ -59,9 +59,13 @@ Khi người thuê muốn xem lựa chọn thực tế ngay, kể cả qua câu 
 REQUEST_LISTINGS_NOW. Dịch vụ trả kết quả riêng. Có thể tìm nhiều loại nhà và nhiều nơi.
 Để mở tiêu chí chưa nêu, kể cả CORE. WAIT_FOR_CLARIFICATION chỉ khi còn điều kiện chờ
 do người thuê đặt hoặc cách hiểu xung đột có thể khiến tìm sai. Hỏi làm rõ nếu được phép.
-WAIT_FOR_CLARIFICATION và REQUEST_LISTINGS_NOW cần listing_request_quote chứa nguyên văn
-đoạn giao việc và điều kiện chờ (nếu có). Chép đúng từ tin mới hoặc chép cả tin nếu
-cần giữ ngữ cảnh. Đừng rút gọn, diễn giải hay chèn dấu ngoặc kép. Nếu người thuê
+Xét toàn bộ tin mới, kể cả các vế thay đổi thời điểm hoặc đặt điều kiện sau yêu cầu ban đầu.
+Khi giao tìm, chờ, tiếp tục hoặc hoãn, tham chiếu toàn bộ tin mới bằng
+listing_request_quote={{"turn":"CURRENT"}}. Đây chỉ là căn cứ cho quyết định tìm.
+Trả kết quả tối giản. Bỏ trường tùy chọn không dùng và scope mặc định CURRENT_SEARCH.
+Khi sửa hồ sơ hay giao tìm, để reply_text rỗng vì backend sẽ phản hồi từ kết quả thật.
+Yêu cầu xem tin không phải câu hỏi thông tin độc lập.
+Không dùng tham chiếu này cho bằng chứng ghi tiêu chí. Nếu người thuê
 chỉ nêu nhu cầu hoặc hỏi thông tin, để KEEP_SEARCH_STATE và listing_request_quote=null.
 Với pending_search, đọc request_text của người thuê và question_text của trợ lý để hiểu
 tin mới. Dùng điều kiện trong lời người thuê để diễn giải câu trả lời, kể cả khi câu hỏi
@@ -74,8 +78,7 @@ Sau khi đã tìm, một lời xác nhận hoặc nhắc ngân sách riêng lẻ
 Danh sách field được hỏi không quy định điều kiện tìm.
 Chọn POSTPONE khi người thuê hoãn hoặc hủy, kể cả trong câu trả lời rất ngắn.
 Chọn KEEP_SEARCH_STATE khi tin mới không trả lời điều đang chờ và cũng không thay đổi việc tìm.
-Với CONTINUE hoặc POSTPONE, trích đúng đoạn trả lời hoặc hoãn trong tin mới.
-Nếu chỉ có một đoạn, có thể để listing_request_quote=null.
+Khi cần đợi câu trả lời, dùng WAIT_FOR_CLARIFICATION kèm questions.
 Người thuê nói sẽ tự tìm, trích lời người khác hoặc hỏi giả định chưa giao việc cho HomeMatch.
 
 {PREFERENCE_RULES}Không đổi giá trị gốc của relative update khi có xung đột version.
@@ -91,7 +94,8 @@ Chọn câu hỏi từ các field đang phù hợp.
 Ưu tiên một câu liên quan theo priority và impact, tối đa hai ý. Mỗi câu kết thúc bằng đúng một dấu ?.
 Chỉ DISCOVERY có thể thiếu field. Khi được yêu cầu hỏi lại, dùng eligible_question_fields_if_resumed
 cùng chỉ thị RESUME_QUESTIONS có căn cứ. Không lặp câu hỏi đang chờ, hỏi lại field đã skip/defer
-hoặc mặc định lâu dài trừ khi người thuê muốn chốt lại. Chỉ hiểu “có” khi tham chiếu đã rõ.
+hoặc mặc định lâu dài trừ khi người thuê muốn chốt lại. Nếu thiếu eligible_question_fields_if_resumed,
+dùng eligible_question_fields. Chỉ hiểu “có” khi tham chiếu đã rõ.
 Khi CONTINUE vẫn cần đợi câu trả lời, có questions. Khi tiếp tục tìm với thông tin hiện có, để rỗng.
 Chỉ đọc hồ sơ qua get_preferences khi cần. Dùng recall_context=true khi được phép và người thuê
 thực sự cần thông tin đã trao đổi mà bối cảnh hiện tại chưa có.
@@ -139,6 +143,19 @@ def gemini_generation_schema(schema: dict) -> dict:
         catalog_operation["required"] = [*catalog_operation["required"], "value"]
     result["propertyOrdering"] = list(result["properties"])
     if "listing_request_quote" in result["properties"]:
+        # Generate a typed reference only. A union with a free string made the
+        # provider stringify objects and repeat long user messages. Keep parsing
+        # legacy verbatim quotes, never reinterpret a string as authorization.
+        evidence = result["properties"]["listing_request_quote"]
+        evidence["anyOf"] = [v for v in evidence["anyOf"] if v.get("type") != "string"]
+        evidence["description"] = "Reference the current message. Null for KEEP_SEARCH_STATE."
+        # Put the no-answer branch first. Listing requests already have a dedicated reply.
+        info = result["properties"]["information_answer"]
+        info["anyOf"].sort(key=lambda variant: variant.get("type") != "null")
+        info["description"] = (
+            "Null unless the user asks an independent factual question. Never repeat a "
+            "listing request, acknowledge edits or describe next steps here."
+        )
         # Require explicit decisions about profile edits, search evidence and Q&A. Checkpoints
         # from older versions remain readable without this provider-only requirement.
         result["required"] = list(
@@ -169,6 +186,27 @@ BASIS_DESCRIPTION = (
 
 class GeminiObject(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class SearchReview(GeminiObject):
+    """Reconcile the current message as a whole without changing the renter profile."""
+
+    decision: Literal[
+        "WAIT_FOR_CLARIFICATION",
+        "POSTPONE",
+        "CONTINUE",
+        "REQUEST_LISTINGS_NOW",
+        "KEEP_SEARCH_STATE",
+    ]
+    evidence: str = Field(
+        description="Verbatim current message phrase supporting this decision. Empty if none."
+    )
+
+
+class CurrentRequest(GeminiObject):
+    """Resolve against the authenticated current message, never the dialogue history."""
+
+    turn: Literal["CURRENT"]
 
 
 class GeminiFieldQuestion(GeminiObject):
@@ -395,9 +433,9 @@ class GeminiReply(GeminiObject):
     ] = Field(
         description="REQUEST_LISTINGS_NOW delegates an actual search to the connected listings service, including requests phrased as questions. WAIT_FOR_CLARIFICATION waits for a meaningful clarification or an unmet condition set by the renter. CONTINUE uses a relevant answer in this turn and launches if the renter's waiting condition is met. POSTPONE defers it. KEEP_SEARCH_STATE is for a turn unrelated to the pending request."
     )
-    listing_request_quote: str | None = Field(
+    listing_request_quote: CurrentRequest | str | None = Field(
         default=None,
-        description="Verbatim current-message evidence is required for a new search. Quote the supporting part for multipart CONTINUE or POSTPONE. A single segment can be referenced with null. Use null if the search state is unchanged.",
+        description='For any search transition reference the complete user message with {"turn":"CURRENT"} or give a verbatim quote. Null only for KEEP_SEARCH_STATE.',
     )
     search_evidence_segment: int | None = Field(
         default=None,
@@ -412,7 +450,7 @@ class GeminiReply(GeminiObject):
         ),
     )
     reply_text: str = Field(
-        description="Conversational text. The runtime replaces this text when writing preferences."
+        description="Short conversational reply. Empty for edits or search transitions."
     )
     questions: list[GeminiQuestion] = Field(
         default_factory=list,
@@ -525,6 +563,49 @@ class GeminiReply(GeminiObject):
             data["search_decision"] = "KEEP_SEARCH_STATE"
         return data
 
+    def needs_search_review(self, text: str) -> bool:
+        segments = message_segments(text)
+        if self.search_decision not in SEARCH_DIRECTIVES:
+            return False
+        evidence = self.search_trace(segments)["evidence"]
+        if evidence != "GROUNDED":
+            # Never repair an out-of-turn quote into new authority.
+            return evidence == "MISSING"
+        if self.search_decision != "REQUEST_LISTINGS_NOW":
+            return False
+        if self.questions:
+            return True
+        quote = self.listing_request_quote
+        if len(segments) < 2 or not isinstance(quote, str):
+            return False
+        # Later clauses can change the timing. Exempt clauses already grounded as edits.
+        remainder = " ".join(segments).partition(quote)[2]
+        excerpts = []
+        if self.preference_patch:
+            for item in self.preference_patch.criteria:
+                excerpts.extend([item.evidence_text, item.scope_evidence or ""])
+        return any(
+            any(c.isalnum() for c in part)
+            and not any(contains_quote(excerpt, part.rstrip(".!?。！？")) for excerpt in excerpts)
+            for part in message_segments(remainder)
+        )
+
+    def search_trace(self, segments: list[str]) -> dict:
+        evidence = "NONE"
+        if self.search_decision in SEARCH_DIRECTIVES:
+            try:
+                grounded = self.search_evidence(" ".join(segments), segments)
+            except ValueError:
+                grounded = None
+            evidence = (
+                "GROUNDED" if grounded else ("UNBOUND" if self.listing_request_quote else "MISSING")
+            )
+        return {
+            "decision": self.search_decision,
+            "evidence": evidence,
+            "questions": len(self.questions),
+        }
+
     def envelope(self, segments: list[str]) -> Envelope:
         search_kind = SEARCH_DIRECTIVES.get(self.search_decision)
         question_control = self.question_directive(segments)
@@ -590,6 +671,8 @@ class GeminiReply(GeminiObject):
         )
 
     def search_evidence(self, joined: str, segments: list[str]) -> str | None:
+        if isinstance(self.listing_request_quote, CurrentRequest):
+            return joined or None
         if self.listing_request_quote:
             return (
                 self.listing_request_quote

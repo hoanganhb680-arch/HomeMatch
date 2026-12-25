@@ -78,6 +78,18 @@ extra_per_person_vnd is per tenant. Do not count rent, deposits or optional fees
 )
 
 
+def base_observation(row, fact):
+    """Build a base-rent finding only after validating the claim against its source."""
+    return {
+        "evidence": "MONTHLY_MENTION",
+        "detail_price_quote": fact.quote,
+        "unit_scope_pending": False,
+        "price_locator": row.price_locator + " + description",
+        "reader_review": True,
+        "reader_notes": [{"kind": "rent", "quote": fact.quote, "amount": row.rent_vnd}],
+    }
+
+
 def reconcile(row, body, fact, terms, check, *, months=1):
     if terms.rent != "EXACT_UNIT" or not check.whole_month or check.base_rent_vnd != row.rent_vnd:
         return row
@@ -86,14 +98,8 @@ def reconcile(row, body, fact, terms, check, *, months=1):
         or fact.validate_source(body) != row.published_monthly_vnd * months
     ):
         return row
-    updates = {
-        "evidence": "MONTHLY_MENTION",
-        "detail_price_quote": fact.quote,
-        "unit_scope_pending": False,
-        "price_locator": row.price_locator + " + description",
-        "reader_review": True,
-    }
-    notes = [{"kind": "rent", "quote": fact.quote, "amount": row.rent_vnd}]
+    updates = base_observation(row, fact)
+    notes = updates["reader_notes"]
     amounts = {"UNIT": 0, "PERSON": 0}
     valid = True
     spans = []

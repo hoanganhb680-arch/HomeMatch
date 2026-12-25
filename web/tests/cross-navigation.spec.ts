@@ -1,9 +1,8 @@
+import { signInFromHome } from "./sign-in";
 import { expect, test, type Page } from "@playwright/test";
 
 async function signIn(page: Page) {
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", {exact: true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", {name: "Đăng nhập", exact: true}).click();
+  await signInFromHome(page);
   await expect(page.getByRole("heading", {name: "Tìm nhà của bạn"})).toBeVisible();
 }
 

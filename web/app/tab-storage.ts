@@ -20,4 +20,10 @@ export const tabStorage = {
   },
   setItem(key: string, value: string) { write(key, value); },
   removeItem(key: string) { write(key, null); },
+  removeMatching(matches: (key: string) => boolean) {
+    const keys = new Set(volatile.keys());
+    try { for (const key of Object.keys(sessionStorage)) keys.add(key); }
+    catch { /* Storage denied. Still remove the in-memory copies. */ }
+    for (const key of keys) if (matches(key)) write(key, null);
+  },
 };

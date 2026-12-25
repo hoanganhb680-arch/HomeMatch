@@ -1,0 +1,5 @@
+# Kiểm định phục hồi F02
+
+Áp dụng [quy ước chấm cũ](../f02-group-reader-1225/protocol.md). Đã khóa 24 tổ hợp mới trong queries.json. Có sử dụng lại địa bàn, đổi diện tích và trần. Loại 203 cụm đã xuất hiện trong ba đợt m04, đọc nhóm lần 1 và xác nhận lần 2 sau khi xếp hạng, không đôn bù. Chấm toàn bộ hợp Top và mẫu ngoài Top, khóa nhãn trước khi mở kết quả. Các cụm chỉ là đại diện tin đăng. Khi có dấu hiệu đăng lại, tính thêm độ nhạy khi gộp.
+
+Ba nhánh lần lượt là Git a1b8ea3, compact đầu phiên đã lưu riêng và compact thử nghiệm. Cùng tối đa 3 lượt model, 5 khám phá, 6 đọc chi tiết và hạn 45 giây, HTTP local 6 giây. Dùng Qwen3.5-4B tại máy, xoay thứ tự, cùng phản hồi nguồn trong mỗi truy vấn. Loại HelpRent đồng đều vì hạn mức. Không tạo timeout trong phép đo thị trường. Red team và thử lỗi có kiểm soát được báo riêng. Đo số cặp hữu ích P+A, tin vi phạm, khẳng định HARD, lượt gọi, token và độ trễ. Không thay mặc định nếu thiếu bằng chứng thắng trên tập mới hoặc chưa có giám khảo độc lập.

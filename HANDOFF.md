@@ -2,6 +2,169 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
+**25/12/2026 · Bản chốt Qwen3.5 4B Q4_K_M và Linked v10.** Chốt theo yêu cầu người dùng để tạm dừng phát triển P01/P02. Mốc local trước dọn `fc9948de`. [Ma trận thử nghiệm](reports/f02-reader-contest/README.md). Không tuyên bố vượt cổng chất lượng. Qwen Linked đạt 22/28 khi đủ lượt, hai lần đạt sai cho cùng tin khi thử bỏ lượt.
+
+- F02 mặc định linked trong Python, Compose và .env.example. Loại Grounded khỏi runtime, giữ v7 đối chứng và biên nhận phân biệt phiên bản và SHA. Gỡ trọng số Gemma và Ministral đã đối chiếu SHA, 23 container thử đã dừng, 37 tag image cũ. Không thay volume dữ liệu. Lưu bản sao PostgreSQL trước triển khai.
+- Trên môi trường tách biệt, docker run với PostgreSQL 17 và python -m pytest -p no:cacheprovider -o faulthandler_timeout=40 -q --tb=short -rs tests ../tests/agent_evals -m "not live" qua 1165, loại 13 live. Hai ca cần graph qua riêng khi đặt HOMEMATCH_TEST_FALKORDB=1, GRAPHITI_HOST=hm-v10-graph và chạy python -m pytest -q tests/test_memory.py -k "original_episode or superseded_claim". Một cảnh báo Pydantic ở Graphiti. npm run typecheck và npm run test:e2e trên fixture 13053 qua 63, bỏ qua 20. Ruff, git diff --cached --check và chấm lại bằng score.py đều qua. Không gọi Gemini.
+- Reader hiện hữu trả HTTP 200 nhưng cả sáu lần đọc thật đầu của kiểm tra lại nhóm terms đều ReadTimeout, dừng sau bốn kịch bản. Probe 32 token đạt 5,53 token/giây. Cơ chế duyệt tự động chặn khởi động lại và mở tiến trình mới. Giữ nguyên timeout và ngân sách.
+
+**Việc ưu tiên tiếp theo** — Khi tiếp tục F02, xác minh lại tốc độ sau khi nạp mới Qwen một mình và chạy lại nhóm tin thật cùng các tình huống mất lượt trên v10.
+
+### Trước khi chốt bản phát hành
+
+**25/12/2026 · 08:03 · F02 so sánh ba model và ba bộ đọc local.** [Kết quả, mã băm, lệnh chạy và giới hạn](reports/f02-reader-contest/README.md). Trên main a1b8ea3 có nhiều thay đổi chưa commit từ trước. Giữ Qwen đang chạy, không deploy, không push, không gọi Gemini. HTTP 3030 trả 200 và reader 17827 báo ok. Chưa kiểm thử lại giao diện.
+
+- Thêm bộ đọc grounded trong research_linked, nối qua research_queue và research_runtime. Tách tạo payload khỏi HTTP trong research_local, tách phiên bản model trong research_intelligence và runtime, cập nhật compose, .env.example, tools/start-homematch.ps1 và README. Đã kiểm tra 20 payload trước/sau giống nhau. Có 13 ca mới trong test_reader_comparison.
+- Chạy bench.py và server.py theo báo cáo, chấm bằng score.py và validate.py. 11 tin thật và 12 bài bất lợi, 360 lượt với 276 lần suy luận local trên ma trận chính. Ministral grounded có 19/28 vị trí đúng và 0 HARD sai kể cả thử mất lượt, đổi kết quả ở 12/20 cặp. Qwen linked 22/28 và 2 HARD sai khi mất lượt. Không cấu hình nào qua cổng thay mặc định. Tám tin bổ sung ở ứng viên dẫn đầu có 24/24 timeout khi đang chạy test DB, sau khi hết tải và khởi động lại tiến trình thử đạt 6/8, không timeout nhưng đổi 8/8 cặp. Chưa chấm mù độc lập.
+- Windows python -m pytest tests/test_reader_comparison.py tests/test_linked_scope.py tests/test_linked_reader.py tests/test_batch_binding.py tests/test_lease_quorum.py tests/test_research_local_portal.py tests/test_mixed_reader.py tests/test_research_invariants.py tests/test_research_pilot.py -m "not postgres and not live" -q --tb=short trong backend qua 338. Docker PG17 riêng, python -m pytest -p no:cacheprovider -o faulthandler_timeout=40 -q --tb=short -rs tests ../tests/agent_evals -m "not live" qua 1162, bỏ qua hai FalkorDB, loại 13 live và một cảnh báo Graphiti. Đã dọn DB và mạng thử. Ruff check, format --check, docker compose config -q, kiểm tra cú pháp PowerShell và git diff --check qua.
+
+**Việc ưu tiên tiếp theo** — Đo lại Ministral grounded và Qwen linked trên một tập tin mới khi chỉ một model chiếm GPU mỗi lần, tách riêng hoán vị vị trí và tải để tìm nguyên nhân mất tin trước khi quyết định đổi mặc định.
+
+### Mốc trước · linked v10
+
+**25/12/2026 · 07:34 · F02 linked v10, chưa qua cổng thay mặc định v7.** [Báo cáo, dữ liệu và lệnh chạy](reports/f02-evidence-10/README.md). Cây main a1b8ea3 có nhiều thay đổi chưa commit từ trước. Không deploy, push hay chỉnh dữ liệu trên localhost. HTTP 3030 trả 200. Không gọi Gemini.
+
+- research_linked, research_local và research_runtime đánh số câu, tham chiếu dòng có duy nhất một giá tháng ở lượt kiểm tra tiền thuê, tăng version linked. Thêm hồi quy test_linked_scope và kiểm tra tính đầy đủ của log ở reports/f02-evidence-10/compare.py. Bỏ thử nghiệm đổi schema cho các tin có phí do kém ổn định.
+- So với v9 trên 31 tin Trọ Hà Nội đã lọc ở sáu khu, HARD đúng trong Top 5 giữ 44/46 đủ lượt và 132/138 khi mất lượt, không có HARD sai trong mẫu, đổi thành viên khi đảo giảm 3 → 0 trên 24 cặp. Tập mới 12 tin tổng hợp còn 1 lần HARD sai khi đủ lượt và 7 khi mất lượt. Chạy từng tin vẫn sai 4/12, không lỗi vận chuyển. Có đối chứng lời hướng dẫn, bỏ ràng buộc và đọc mở. Chưa chứng minh vượt v7, chưa có chấm mù độc lập.
+- Chạy python -m pytest tests/test_linked_scope.py tests/test_linked_reader.py -q --tb=short trong backend qua 92. Docker PostgreSQL 17 riêng, python -m pytest -p no:cacheprovider -o faulthandler_timeout=40 -q --tb=short -rs tests ../tests/agent_evals -m "not live" qua 1149, bỏ qua 2 FalkorDB, không chọn 13 live, một cảnh báo Graphiti. Đã dừng DB thử và gỡ mạng thử. Ruff check, format --check và git diff --check qua. Chạy Qwen local tách riêng qua các lệnh trong báo cáo. Không chạy lại UI.
+
+**Việc ưu tiên tiếp theo** — Thử yêu cầu dẫn chứng cụ thể cho đối tượng thuê, ngoại lệ giá và trạng thái cuối trước khi gán nhãn, chấm trên tập mới có tiêu đề tự nhiên và tiêu đề mâu thuẫn trong cùng ngân sách.
+
+### Mốc trước · linked v9
+
+**25/12/2026 · 07:08 · F02 linked v9, giữ v7 mặc định.** [Báo cáo, nhãn và cách tái hiện](reports/f02-evidence-9/README.md). Cây main a1b8ea3 còn nhiều chỉnh sửa từ trước, không commit/push hay thay dịch vụ trên 3030. Đối chứng là bản linked v8 đã chụp vào $env:TEMP/hm-evidence-9/app trước khi sửa, xem [manifest](reports/f02-evidence-9/manifest.json).
+
+- Sửa research_linked, research_contract, research_queue, research_intelligence, research_local, research_runtime, rent_evidence và publisher_locality. Bổ sung test_linked_scope, cập nhật test_linked_reader. Liên kết trên một đề nghị thuê được kiểm riêng, không đồng nhất căn với số câu. Kiểm tra ngoại lệ giá qua cả kỳ thuê, vai trò các phí riêng, cập nhật rút tin, receipt và retry sau mất lượt. Địa danh trùng tên ở hai cấp hành chính có thể cần xác minh. Chưa xác nhận tình trạng trống thực tế.
+- Qwen local, không gọi Gemini. 35 tin Trọ Hà Nội ở sáu khu, 2 thứ tự × 4 tình huống mỗi khu. HARD đúng đủ lượt 39 → 50/52, mất lượt 111 → 150/156. HARD sai 13 → 0 gồm 5 lượt ưu đãi và 8 lượt địa bàn của hai bài. Hoàng Mai giữ riêng đúng 40/40 vị trí nhưng đổi thành viên 3/4 cặp. Còn sót tin có phí ở Cầu Giấy và mất một ca đúng khi đủ lượt ở tập tổng hợp giữ riêng. Chưa chấm độc lập hay chứng minh vượt v7.
+- Docker PostgreSQL 17 cô lập, từ /app chạy python -m pytest -p no:cacheprovider -o faulthandler_timeout=40 -q --tb=short -rs tests ../tests/agent_evals -m "not live" qua 1145, bỏ qua 2 FalkorDB, không chọn 13 live, một cảnh báo Pydantic từ Graphiti. Sau khi chuyển kiểm tra kỳ giá lên trước và giới hạn đánh giá phí đúng bài, chạy lại python -m pytest -q tests/test_linked_scope.py tests/test_linked_reader.py tests/test_lease_quorum.py tests/test_research_pilot.py tests/test_research_invariants.py tests/test_batch_binding.py qua 265 cả Windows và Docker. Ruff check và format, git diff --check qua. Không chạy lại UI hoặc E2E full. HTTP localhost:3030 trả 200.
+
+**Việc ưu tiên tiếp theo** — Đánh giá độc lập độ ổn định của việc phân bổ phí, tiền cọc và tiền thuê khi hoán vị tin trên một tập mới có nhiều ca âm trước khi đổi mặc định.
+
+### Trước khi sửa liên kết căn và ngoại lệ giá
+
+**25/12/2026 · 06:37 · Đã thử nghiệm F02 linked và sửa điều phối Qwen, Retry-After F01. Giữ v7 mặc định.** [Kết quả, giới hạn và lệnh tái hiện](reports/f02-linked/README.md). Đã chụp backend/app trước sửa tại $env:TEMP/hm-v8-verification và lưu manifest băm. Không đổi dịch vụ thật, không commit/push. Các container test đã dừng, 3030 trả 200. Cây main a1b8ea3 có nhiều thay đổi chưa commit từ trước.
+
+- Sửa chat_model, chat_middleware, chat, chat_research, research_local, research_intelligence, research_runtime, research_contract, research_scheduler và research_queue. Thêm research_linked cùng test và phép đo. Test khởi động chat, Gemini và đăng nhập Playwright được bổ sung. Chuyển bản thử qua F02_READER_POLICY=linked trên môi trường cô lập. Hai job tranh slot vẫn có thể làm một lần HTTP timeout nếu bỏ admission. Trong lần đo có admission cả hai hoàn thành. Chưa chứng minh cold start.
+- Docker PostgreSQL 17 cô lập, từ /app chạy python -m pytest -p no:cacheprovider -o faulthandler_timeout=40 -q --tb=short -rs tests ../tests/agent_evals -m "not live" qua 1.073, 2 bỏ qua và 13 live không chọn. Chạy riêng tests/test_memory.py -k "local_graphiti_retrieval or recall_distinguishes" với FalkorDB test qua 2. Trong web chạy npm.cmd run build, npm.cmd run typecheck và npm.cmd run test:e2e, 63 qua mặc định. Sau cấu hình lại test, thêm 8 nguồn/bản đồ qua, còn 12 tùy chọn. Ruff check, format, git diff --check qua. Không gọi Gemini live.
+- Trên 6 tin giữ riêng, mất một lượt đạt 15/18 so với 0/18, đủ lượt đạt 4/6 so với 6/6, biến động khi đảo thứ tự. Trên 6 bài Thanh Xuân, với 4 bài thường, HARD 4 → 8/8 khi đủ lượt, 4 → 4/8 khi mất lượt 2. Một bài ưu đãi tháng vẫn được gắn đạt theo giá thường 3/4 lượt. Chưa qua gate thay thế, chưa có chấm mù độc lập.
+
+**Việc ưu tiên tiếp theo** — Kiểm chứng sự tương ứng giữa các cách gọi cùng căn ở nhiều câu và phạm vi thời gian áp dụng giá trên tập độc lập trước khi xét lại việc thay v7.
+
+### Mốc trước bản thử linked
+
+**25/12/2026 · 05:43 · Đã chuyển localhost:3030 sang bộ đọc F02 mới theo yêu cầu.** API 4ab0b95235c7 và worker aec19b7a434c chạy normalized, corroborated, phiên bản 7. Đối chiếu 55 tệp Python của API với backend/app đều trùng. Docker build từ cây làm việc main a1b8ea3 gồm cả thay đổi backend tồn tại từ trước, chưa commit/push. Không thay container web, DB, FalkorDB, không chạy seed hoặc migration. Đã giữ image API và worker cũ với tag before-f02-v7-0fa17216 và before-f02-v7-bb35c096. Không xóa tài liệu thí nghiệm và dữ liệu cũ.
+
+- Đồng bộ mặc định tại compose.yaml, .env.example, research_runtime, cập nhật README và tools/start-homematch.ps1. Gộp các hàm đọc cờ cũ vào ReaderPolicy, bỏ hằng phiên bản chụp lúc import, chuyển bộ kiểm chứng về research_contract và phần tách câu dùng chung về research_binding. Sửa research_local, research_scheduler, research_intelligence, research_queue, research_reassessment và các test liên quan. Giữ các chế độ so sánh rõ tên. Chuyển nhu cầu ở ghép, tổng phí, giá thiếu đơn vị và tin đơn chưa xác định kỳ thuê sang luồng đọc chi tiết. Không dùng hết lượt kiểm tra cuối cho một tin đơn đã đọc. Giữ tin đã rút và địa danh mơ hồ ngoài Top 5.
+- Trước chuyển mặc định có 1.050 test qua với PostgreSQL. Lần chạy đầu sau đổi còn 15 lỗi, gồm các giả định cũ về lượt đọc, vị trí mơ hồ và các ca dùng chung hàng đợi sau khi test phục hồi dừng giữa chừng. Sau sửa, Docker PostgreSQL 17 cô lập chạy từ backend `python -m pytest -v --tb=short -p no:cacheprovider -o faulthandler_timeout=40 tests ../tests/agent_evals -m "not live" -rs` exit 0, 1.055 qua, 2 bỏ qua đã chạy riêng FalkorDB đều qua, 13 live không chọn. 39 test_lease_quorum qua. Ruff check, format --check backend/app backend/tests và git diff --check exit 0. Còn cảnh báo graphiti_core và Git về kết thúc dòng. Chạy lại 3 lệnh replay trong [báo cáo trước](reports/f02-lease-1225/README.md) và so từng kết quả, 56/56 trùng Top 5, HARD và danh sách bỏ sót.
+- Từ repo gốc, đặt F02_READER_NETWORK=docker-desktop và F02_PORTAL_LOCAL_PORT=17827 trong tiến trình triển khai. Chạy `docker compose --project-name homematch --env-file .env -f compose.yaml -f compose.graphiti.yaml build api worker`, sau đó cùng cấu hình `up -d --wait --wait-timeout 100 --no-deps --no-build api worker`. Exit 0, web 200. Đăng nhập qua proxy web trước và sau khi đổi, sáu phản hồi của phiên đăng nhập, danh sách 22 hội thoại, hồ sơ current_search / persistent / effective và lịch sử job có cùng checksum. Đã thoát phiên kiểm tra. Toàn DB giữ 6 tài khoản, 144 hội thoại, 70 hồ sơ, 400 tin nhắn, 4 job hoàn tất.
+- Smoke từ trong container API với Qwen thật, ba tin tổng hợp trong bộ nhớ, không ghi DB. Lần đầu local_disposition timeout sau 6.069 ms, lần đọc lại và kiểm chứng còn lại không đủ căn cứ, trả rỗng. Chạy lại cùng dữ liệu và đảo thứ tự đầu vào đều chọn đúng phòng nguyên căn nhiều giường, loại tin nhượng chỗ và tin đã cho thuê. Tối đa 3 lượt mỗi lần. Không dùng Gemini, không đo lại tin thật, không chạy UI bằng trình duyệt hoặc E2E từ chat.
+
+**Việc ưu tiên tiếp theo** — Tách thời gian chờ Qwen khỏi thời gian sinh ở lần đọc đầu sau khi nghỉ, khắc phục việc rơi tin đúng khi thiếu một lượt và đo lại recall với cùng ngân sách.
+
+### Mốc trước khi chuyển mặc định
+
+
+**25/12/2026 · 05:33 · Qwen và xác nhận tiền thuê khi mất lượt.** [Số liệu, nguồn và lệnh tái hiện](reports/f02-lease-1225/README.md). Bổ sung research_contract.py, test_lease_quorum.py, thay research_queue, research_intelligence, research_local, research_terms, research_runtime, research_reassessment, chat_research, README và cách lập khóa cache của reports/f02-tenure-1225/matrix.py để hỗ trợ dữ liệu lồng. Chỉ bật thử bằng F02_READER_POLICY=corroborated, phiên bản bằng chứng 7 tách khỏi 6 mặc định. Main a1b8ea3 còn nhiều sửa đổi chưa commit từ các phiên trước. Chưa deploy, chưa đổi 3030, không gọi Gemini.
+
+Giữ ba lượt và timeout gốc. Đã chặn ca nhượng chỗ đảo thứ tự trong 8/8 phép thử nhưng nhóm này khi mất lượt chỉ giữ 0/18 cơ hội đúng. Trên 14 tin tổng hợp giữ riêng, không gây lỗi đạt HARD 12/12. Khi mất lượt, HARD 0 → 11/36, sai Top 5 1 → 0 nhưng số đúng trong Top 5 31 → 11/36. Với 12 bài từ Trọ Hà Nội ở hai quận, mất lượt có 42 xác nhận HARD đúng so với 0, Top 5 đúng 54 → 44, báo riêng một bài khuyến mại. Đây là số lần xuất hiện lặp, chưa có người chấm độc lập. Chưa chạy lại UI hay E2E toàn hệ thống.
+
+Exit 0 cho python -m pytest -v --tb=short -p no:cacheprovider -o faulthandler_timeout=40 tests ../tests/agent_evals -m "not live" -rs từ backend trong Docker PostgreSQL 17 cô lập (1.050 qua, 2 bỏ qua đã chạy riêng trên FalkorDB đều qua, 13 không chọn), 36 ca test_lease_quorum, score.py, ruff check và ruff format --check backend/app backend/tests reports/f02-lease-1225 reports/f02-tenure-1225/matrix.py, git diff --check. Còn cảnh báo Pydantic từ graphiti_core và cảnh báo kết thúc dòng Git có sẵn.
+
+**Ưu tiên tại thời điểm đó** — Đo phương án kiểm chứng quan hệ tài sản và giá bằng hai lần đọc độc lập có trích dẫn ngay khi mất một lượt, thay điều kiện vị trí đang kéo giảm recall, giữ giới hạn và chấm lại ca relocation cùng một tập mới trước khi đổi mặc định.
+
+### Mốc trước đợt đối chiếu quyền thuê
+
+
+**25/12/2026 · F02 khi Qwen đọc phòng có nhiều giường và bị mất một lượt.** [Phương pháp, bảng đo, lệnh và tệp JSONL](reports/f02-tenure-1225/README.md). Đã thay research_queue.py, research_offer_reader.py, research_intelligence.py, research_runtime.py, thêm test_reader_loss.py và reports/f02-tenure-1225. Phân biệt quyền thuê với đồ đạc, phục hồi theo nhóm khi mất lượt, giữ phạm vi có căn cứ riêng với giá và dùng lượt trống để phủ quyết sau lỗi đọc sâu. Cache v6. Không tăng timeout, số lượt hoặc tự bật hybrid. Main a1b8ea3 có nhiều thay đổi sẵn chưa commit. Không deploy, không chạm dữ liệu 3030, không gọi Gemini.
+
+Exit 0 cho backend và agent_evals với PostgreSQL 17 tạm (1.014 qua, 2 bỏ qua chạy FalkorDB riêng đều qua, 13 live không chọn), Ruff check và format, git diff --check. Qwen3.5 4B Q4_K_M local. Tập giữ riêng đầu khi chủ động mất đúng một lượt tăng 16/36 → 31/36, 0 lọt. Tập bổ sung 24/36 → 36/36 nhưng cùng một bài nhượng chỗ xuất hiện sai 3 lần thay vì 2 khi đảo vị trí. Tập kiểm tra cuối 14/18 → 18/18 không lọt. Đây là lượt lặp trên bài tổng hợp, không phải số phòng thật. Không có HARD sai trên các ma trận chính. Lúc mất lượt, bản mới chỉ khôi phục ứng viên chưa xác minh. Giá tuần đã bị loại trong kiểm tra lại. Còn sai lệch theo vị trí và tình huống bỏ sót phòng gia đình. Chưa kiểm thử lại UI hoặc thị trường thật trong phiên này.
+
+**Ưu tiên tại thời điểm đó** — Đối chiếu bộ đọc với nhãn quyền thuê cấp phòng do người độc lập chấm, gồm tin nhượng một phần chỗ ở và tin cho thuê nguyên phòng nhiều giường, giữ nguyên ngân sách và yêu cầu không tăng tin sai trước khi phát hành.
+
+### Mốc trước đợt đo phục hồi Qwen
+
+**25/12/2026 · Kiểm thử bất lợi P01 và P02.** [Báo cáo, lệnh và số đo](reports/redteam-1225/README.md) cùng [47 dòng đối chiếu](reports/redteam-1225/runs.jsonl). Main a1b8ea3 còn nhiều thay đổi chưa commit từ trước. Chỉ chạy ở stack tạm 13482 và 13486, đã dọn. Không deploy, không đổi mặc định standard và không tác động dữ liệu 3030. Trang 3030 phản hồi HTTP 200.
+
+Web sửa use-chat.ts, chat-drafts.ts, tab-storage.ts và thử lại aqua-calm.spec.ts. Xử lý dữ liệu khôi phục hỏng, phiên mất mạng và dọn nháp theo tài khoản. Backend sửa research_queue, research_local, research_intelligence, research_offer_reader, research_runtime và research_reassessment. Bằng chứng phiên bản 5, trích dẫn đúng tin, kiểm tra rút tin riêng, giữ kết quả lần đọc cuối khi worker phục hồi. Test đổi ở test_evidence_boundaries, test_normalized_research và test_reader_adversarial. Có ba bộ tin tổng hợp trong reports/redteam-1225.
+
+Exit 0 cho backend với PostgreSQL 17 (987 qua, 2 ca FalkorDB qua riêng, 13 live không chọn), Playwright mặc định 63 qua và 20 opt-in bỏ qua, chạy riêng 8 ca nguồn/bản đồ thật và 3 ca runtime live qua. Hai lượt Gemini có tổng cộng 2 HTTP attempt. Ba seed điều hướng qua, typecheck, Ruff check và format 110 file, git diff --check qua. Có cảnh báo Graphiti và xuống dòng. Số đo nguồn thật, thứ tự bản thử và phạm vi chưa chạy ghi trong báo cáo.
+
+Hybrid cuối trên mixed có 4/4 ứng viên phù hợp, 1 HARD, không lọt sai. Holdout hồi quy cũ 9/9, 2 HARD. Nhóm tenure mới 2/3, 1 HARD. Standard trên unseen 4/5, 2 HARD. Một lượt đọc không khả dụng giảm recall standard trên mixed. Đã loại bản chỉ sửa mô tả nội thất vì chấm HARD nhầm tin đã có khách. Mẫu nhỏ, chưa đủ căn cứ đổi mặc định.
+
+Mục tiêu của phiên trước là kiểm tra quyền thuê riêng và tình trạng rút tin khi đảo thứ tự và mất một lượt đọc ở ngân sách ba lượt.
+
+### Mốc trước đợt kiểm thử bất lợi
+
+**25/12/2026 · Gemini và F02 hybrid.** [Phân tích, bằng chứng và tái lập](reports/f02-hybrid-1225/README.md). Main a1b8ea3 còn thay đổi chưa commit từ nhiều phiên. Lượt này chạm chat.py, chat_model.py, chat_middleware.py, gemini_wire.py, research_queue.py, research_intelligence.py, research_offer_reader.py, research_local.py, research_runtime.py, research_scheduler.py, test_gemini_agent.py, test_hybrid_reader.py, README, .env.example và báo cáo. Không đổi default standard, chưa triển khai lên 3030.
+
+Đã tái hiện lỗi UI lưu được nhưng không tìm do tham chiếu tin mới bị biến thành chuỗi JSON. Sửa hợp đồng sinh, giữ kiểm tra trích dẫn cũ, giảm 546 token đầu vào ở ca lặp lại. Ghi mốc TCP, TLS, gửi body và nhận phản hồi, không kéo dài deadline. Không có dữ liệu đủ chi tiết từ chín timeout trước để quy lỗi cho quota hay mạng. Lượt mới có một lỗi E2E trước sửa, Tây Hồ, tổng chi phí và tiền phòng riêng qua sau sửa. Tổng 6 HTTP attempt gồm chẩn đoán. Sau ca UI cuối đã đưa kiểm tra địa danh mơ hồ lên trước bước đọc giá. Chạy lại snapshot ở cùng khu chưa rõ tỉnh tốn 0 Qwen, thêm tên thành phố có 3 tin cần xác minh, 0 HARD. Một lượt đọc local không khả dụng trước khi phục hồi.
+
+Qwen local, cùng 136 lượt đọc logic và 18 lần gọi trên sáu nhu cầu mỗi nhánh. Compact 18 lượt tin / 5 HARD, coverage 26 / 1, hybrid 26 / 5. Giữ số HARD từng ca. Holdout tổng hợp 27 tin, recall 6/9 → 8/9, precision 6/7 → 8/8, HARD đúng 1 → 2 so với compact. Còn bỏ sót phòng có giường tầng cho gia đình. Chưa xác nhận được số căn vật lý hoặc ưu thế thống kê. Không dùng kết quả này để thay mặc định.
+
+Exit 0 cho PostgreSQL 17 với 972 qua, FalkorDB 2 qua riêng, 13 backend live loại, có cảnh báo Graphiti. Playwright 61 mặc định qua và 20 opt-in bỏ qua, 8 tích hợp thật chạy riêng với hybrid qua. Ruff check và format 111 file qua, git diff --check qua. Các lệnh cụ thể và phạm vi trong báo cáo.
+
+**Việc ưu tiên tiếp theo** — Kiểm tra độc lập khả năng phân biệt thuê cả phòng có nội thất với thuê giường trên các họ tin mới, giữ nguyên giới hạn ba lượt và kiểm tra lại HARD từng truy vấn trước khi cân nhắc đổi mặc định.
+
+### Mốc trước thử nghiệm hybrid
+
+**25/12/2026 · E2E, kiểm thử bất lợi và thử nghiệm coverage.** [Phân tích, kết quả từng ca và lệnh chạy](reports/f02-ranking-1225/README.md). Main a1b8ea3 có thay đổi trước đó, chưa commit, chưa triển khai lên 3030. Bốn module thay đổi gồm research_queue, research_runtime, research_ranking và research_intelligence. Thêm test_screen_coverage, báo cáo, README và .env.example. Bản coverage thử hai nhóm và một kiểm tra độc lập, không tăng ba lượt. Giữ standard mặc định. Có 14 test mới cho đọc nhiều trang, bằng chứng giá, lời từ chối và khôi phục.
+
+Exit 0 cho PostgreSQL 952 qua, 2 FalkorDB qua riêng, 13 backend live loại, cảnh báo Graphiti. Ruff 110 file và git diff --check qua. Playwright 61 mặc định và 8 tích hợp qua. Nhóm Gemini exit 1, ba qua và tám MODEL_DEADLINE. Không tạo được dữ liệu thật để chạy replay thứ tự lựa chọn. Tổng 72 qua, 8 lỗi, 1 chưa chạy. Tính cả lần tạo dữ liệu có 11 HTTP attempt theo agent_runs. Không thấy HTTP status ở chín lượt quá hạn, chưa xác định được lỗi ở nhà cung cấp hay mạng.
+
+Hai nhóm mới với Qwen local có precision 3/6 → 5/5, recall 3/6 → 5/6 cho tin đáng xem. Ba truy vấn thật 8 → 15 lượt tin, đủ HARD 2 → 0. Tất cả 15 còn thiếu RENT_BASIS. Không coi là chứng minh vượt trội hay đủ điều kiện thay bản mặc định.
+
+**Việc ưu tiên tiếp theo** — Tách thời gian chờ phản hồi Gemini khỏi thời gian xử lý P01 trên một lượt có yêu cầu ghi hồ sơ, giữ deadline và giới hạn gọi hiện tại.
+
+### Trước đợt đo coverage
+
+**25/12/2026 · Refactor P01, P02, web và benchmark.** [Chi tiết thay đổi, lệnh và giới hạn](reports/refactor-1225.md). Mốc so là bản đang sửa trên main a1b8ea3, giữ thay đổi trước, chưa commit hoặc deploy. Tách chat_middleware, chat_prompts, chat_completion khỏi chat_model và chat. Tách research_actions khỏi research_scheduler, gom đối chiếu giá ở research_binding, dùng chung cấu hình reader và địa lý. Tách dashboard và use-workspace-data, bỏ CSS, export và import dư, bật kiểm tra TypeScript. Gom đăng nhập test vào sign-in và quy trình nạp benchmark vào f02_trial_setup.
+
+Exit 0 cho backend 938 qua, 2 FalkorDB qua riêng, 13 live loại, một cảnh báo Graphiti. Trùng kết quả từng ca backend và Playwright mặc định trước/sau, 696 đối chiếu giá và 300 snapshot. Playwright 61 mặc định và 8 bật riêng qua, 12 chưa chạy. Không gọi Gemini. Build web, typecheck, Ruff check và format trên 108 file, git diff --check qua. Quét rộng tools còn I001 và C408 trong bộ chấm cũ đã khóa. Đã dừng stack tạm, bản cũ 3030 trả 200.
+
+**Việc ưu tiên tiếp theo** — Đo nguyên nhân timeout Qwen khi nhàn và khi có tải với cùng ngân sách ba lượt đọc ở ca bỏ lọc vùng.
+
+### Trước refactor
+
+**25/12/2026 · Kiểm thử gián đoạn P01, P02 và UI.** [Số đo, lệnh và hạn chế](reports/f02-red-final-1225/README.md). Trên main a1b8ea3 giữ nguyên thay đổi cũ, chưa commit hoặc deploy. Sửa chat.py kiểm deadline khi kết thúc, research_intelligence chặn phản hồi quá hạn, rent_evidence, research_binding, research_normalize và research_queue kiểm giá mâu thuẫn cả tiêu đề và mô tả. Sửa use-chat, chat-drafts và conversation-pane cho từ chối, hai nháp, Stop đến chậm. Sửa start-homematch.ps1 kiểm reader từ API và sửa kiểu abstain trong challenge.py. Test tại test_chat, test_evidence_boundaries, test_price_disagreement, aqua-calm và a2a.
+
+Exit 0 cho pytest offline 938 qua, 2 FalkorDB chạy riêng qua, 13 live loại, 1 cảnh báo Graphiti. Ruff check và format --check 104 file, build Next, npm.cmd run typecheck, git diff --check, score.py qua. Playwright mặc định 61 qua 20 bỏ qua, chạy riêng thêm 8 ca qua với nguồn thật, A2A, hủy và đổi vùng, bản đồ và hai scope. Qwen 11/11 khi đọc bình thường, 7/11 khi vừa mất lượt đầu vừa timeout thêm. Chưa chạy 12 ca Playwright khác, không dùng Gemini. Stack tạm đã dừng. 3030 cũ vẫn trả HTTP 200.
+
+Ca đối chứng cho lượt đo tiếp theo là bỏ lọc vùng có 14/20 tin vượt sức chứa.
+
+### Các lượt trước, chỉ dùng để đối chiếu
+
+**25/12/2026 · F02 tìm lại hai tin bị thiếu.** [Báo cáo, bằng chứng và lệnh](reports/f02-recall-1225/README.md). Sửa research_queue, research_binding, research_local, research_intelligence. Thêm test_mixed_reader và báo cáo f02-recall-1225. Giữ thay đổi chưa commit của các phiên trước, chưa triển khai. Bản chính localhost 3030 a1b8ea3 trả 200. Tách gói kiểm chứng khi tin dài không được đọc, gắn giá quy đổi vào đúng hai dòng nguồn và kiểm phép nhân. Giữ trạng thái cần xác minh. Không tăng trần 3 lượt, không gọi Gemini.
+
+Chạy lại 24 truy vấn Qwen local với mã băm khớp và nhãn cũ đã khóa. Recall chính từ 14/19 lên 16/19 bằng Git. Toàn tập từ 54/62 lên 56/62. Đây là hồi quy có dùng hai ca để phát triển. Không mất tin cũ. Truy vấn 2 ReadTimeout khiến số khẳng định đủ từ 5 còn 4. Truy vấn 16 vẫn có local_statement thiếu nội dung. Còn một tin chưa rõ địa bàn trong Top. Red team 6 ca quy đổi qua. PostgreSQL riêng, python -m pytest -q --tb=short -p no:cacheprovider -o faulthandler_timeout=40 tests ../tests/agent_evals -m 'not live' -rs exit 0, 922 qua, 2 FalkorDB bỏ qua, 13 live loại, 1 cảnh báo. Bổ sung kiểm cọc và trần, chạy lại riêng test_mixed_reader 11 qua. Ruff check và format --check qua, git diff --check chỉ cảnh báo LF/CRLF. Chưa chạy E2E UI.
+
+**Việc ưu tiên tiếp theo** — Kiểm chứng cách giữ bằng chứng giá khi lượt sàng lọc chậm hoặc local_statement trả thiếu nội dung trong cùng ba lượt, trên tập mới chưa dùng để sửa. Phần dưới là lịch sử.
+
+**25/12/2026 · Harness F02, thử nghiệm compact.** [Báo cáo, quy ước, lệnh và số đo](reports/f02-harness-1225/README.md). Sửa research_queue, research_intelligence và research_local. Thêm tests/test_batch_recovery.py và báo cáo f02-harness-1225. Giữ thay đổi cũ M0–M4, QA và đọc nhóm bên dưới. Chưa commit, chưa triển khai. Web 3030 trả 200, image a1b8ea3. Không dùng Gemini. Qwen local đọc nhóm giá cấu trúc từ 2/6 lên 6/6 hai chiều. Năm nhóm tổng hợp mất lượt đầu hoặc trả toàn không chắc giữ 11/11 ở mức cần xác minh. Hai nhóm bổ sung giữ 3/4, không lọt giường ở bản cuối. Giới hạn 3 lượt, tính luôn lượt lỗi.
+
+24 truy vấn mù nội bộ, 183 yêu cầu nguồn, không kích hoạt phục hồi tự nhiên. Trước và sau cùng 54 cặp hữu ích, Git 52. Sau loại cụm từng gặp còn 14, 14 và 16. Một tin chưa rõ quận trong Top compact. Riêng 8 truy vấn tiêm lỗi lần đầu trên tin thật, 78 yêu cầu mạng, tăng từ 3 lên 22 cặp hữu ích, số xác nhận giảm 2 xuống 0. Không thay mặc định. Chưa có giám khảo độc lập và chưa đo server còn bận sau timeout.
+
+Test_batch_recovery 10 qua. Đợt Docker dùng nhầm image release thiếu num2words đã dừng 137. Dùng lại hm-m04-backend:trial đúng dependency, PostgreSQL 17 riêng, python -m pytest -q --tb=short -p no:cacheprovider -o faulthandler_timeout=40 tests ../tests/agent_evals -m 'not live' -rs exit 0, 911 qua, 2 FalkorDB bỏ qua, 13 live loại, 1 cảnh báo. Ruff check và format --check 104 file qua. git diff --check chỉ cảnh báo LF/CRLF. Không chạy UI E2E.
+
+**Việc ưu tiên tiếp theo** — Kiểm chứng phân bổ ba lượt cho nhóm pha trộn giá trong mô tả và giá có cấu trúc, bắt đầu từ hai cặp BUDGET ở truy vấn 3 và 9. Phần dưới là lịch sử.
+
+**25/12/2026 · F02 đọc nhóm, giữ bản chính a1b8ea3.** [Báo cáo, lệnh và dữ liệu ẩn danh](reports/f02-group-reader-1225/README.md). Chưa commit, chưa triển khai. Giữ các thay đổi M0–M4 và QA cũ bên dưới. Đã sửa research_queue, research_local, research_intelligence, thêm test_batch_binding, cập nhật test_paired_pilot và hai công cụ f02_paired_pilot, f02_pilot_score. Tách mã tin khỏi số dòng và rà lại giá nguồn có cấu trúc để đề xuất có điều kiện. Không nâng PUBLISHED_ONLY thành đạt HARD. Pilot cũ 28 so với 64 có 26 cặp chung, 38 mất, 2 thêm. Không đủ vết gán nguyên nhân cho toàn bộ 38.
+
+Hai đợt × 24 truy vấn × 3 nhánh dùng chung phản hồi nguồn, 365 yêu cầu thật, Qwen local, 0 Gemini. Sau khi sửa ở đợt 1, đợt xác nhận có 59 cặp hữu ích so với 21 trước sửa và 66 Git. Sau loại cụm từng gặp còn 34, 1 và 39 tương ứng. Chấm mù nội bộ trên bằng chứng rút gọn, thiếu người chấm độc lập và mã căn xác thực. Red team giữ 5/5 khi sàng lọc thành công, có lần còn 2/5 khi local_screen UNAVAILABLE. Nhóm tin hỗn hợp có giá cấu trúc chỉ giữ 2/6, không lọt ca sai trong mẫu. Không bật compact mặc định.
+
+Exit 0 cho python -m pytest -q --tb=short -o faulthandler_timeout=40 tests ../tests/agent_evals -m 'not live' -rs trong Docker với PostgreSQL riêng, 901 qua, 2 FalkorDB bỏ qua, 13 live loại, 1 cảnh báo. Ruff check và format --check qua 104 file. git diff --check chỉ cảnh báo LF/CRLF. Web localhost 3030 trả 200, image a1b8ea3. Chưa chạy lại UI trong phiên này.
+
+**Việc ưu tiên tiếp theo** — Kiểm chứng cách phục hồi khi sàng lọc cả nhóm trả OTHER hoặc UNAVAILABLE trong ba lượt model, giữ kiểm chứng giá, loại thuê và tin đã rút. Phần dưới là lịch sử.
+
+**25/12/2026 · M0–M4 thử nghiệm trên main a1b8ea3, chưa phát hành.** [Báo cáo, lệnh và giới hạn](reports/m04-a1b8ea3/README.md). Giữ lại phần kiểm định trước đó và thư mục reports/qa-a1b8ea3-2026-12-24 chưa commit. Workspace sửa P01 (chat, chat_model, gemini_wire), P02 (bằng chứng, reader, queue, scheduler, runtime, chấm lại), UI thẻ tin, Compose, dependency và lock backend, bổ sung kiểm thử, công cụ pilot và báo cáo. Không thay đổi localhost 3030. P01 live có WAIT thiếu căn cứ, sau sửa trả lời ngân sách sinh 1 job và hoãn 0, cả hai có yêu cầu chờ thật. 9 HTTP Gemini tính cả chẩn đoán. PostgreSQL chặn cạnh tranh hai tab. Qwen nhóm giữ 3/5 tin riêng, đọc lẻ 5/5, vẫn bỏ sót tiền gộp kỳ, phí theo người và số nói tắt. Trong 24 truy vấn mù nội bộ, compact có 28 cặp hữu ích sơ bộ so với 64 trên frozen, 20 trên safety và 9 trên rotation. Không bật compact mặc định. Thiếu holdout độc lập cho bản cuối, kiểm live P01 có mặc định và đo cold/warm. Có ReadTimeout khi sàng lọc dù luồng vẫn hoàn tất.
+
+Kiểm tra exit 0 cho Ruff, pytest offline trong Docker 888 qua, 2 graph qua riêng, 13 live loại khỏi lệnh chính, npm run typecheck trong image, npm run test:e2e với fixture 56 qua 20 bỏ qua, bộ Playwright 3 ca nguồn thật qua riêng, git diff --check chỉ cảnh báo LF/CRLF. Sửa lỗi thu thập do trộn môi trường graph bằng cách chạy riêng. Các ca chạy thêm, test lỗi và quyết định giữ bản cũ ghi trong báo cáo.
+
+**Việc ưu tiên tiếp theo** — Đo và sửa mất tin đủ căn cứ ở bước đọc nhóm, đối chiếu theo từng tin với đọc lẻ, bảo toàn đối tượng thuê và thời điểm giá, rồi mới khóa holdout mới. Phần dưới là lịch sử.
+
+**24–25/12/2026 · Kiểm định main a1b8ea3.** [Báo cáo, lệnh, giới hạn và các ca tái hiện](reports/qa-a1b8ea3-2026-12-24/README.md). Không đổi mã sản phẩm. Thêm báo cáo, JSON kết quả đã lọc và hai script chẩn đoán trong reports/qa-a1b8ea3-2026-12-24, chưa commit. Ruff, typecheck, validate-only 111 hội thoại qua. Pytest trên PostgreSQL riêng exit 0 với 844 qua, 2 FalkorDB qua riêng, 13 pytest live không chạy. 12 ca job_probe qua, nhưng assertion không chấm hết chất lượng. Redteam cũ không chạy được vì fixture lỗi thời, dùng bản chuyển đổi riêng và kiểm lại. Playwright 74/76 qua khi gộp các stack, hai ca pending-search exit 1 ở dòng 51. Tiếp tục bằng UI trên cùng hai thread, 4 triệu được ghi nhưng 0 job, hoãn 0 job. 17 HTTP attempts P01 trên stack live, chưa gồm Graphiti. Qwen 5/10 phép đáng ra đạt được xác nhận, 0 PASS sai trên mẫu 32 phép. Thử mới theo nhóm có 3/8 vị trí sai đối tượng hoặc giá, đều thuộc diện cần xác minh. Đã dọn các stack, volume và DB kiểm thử tạm. 3030 HTTP 200 và reader ok, số hàng dữ liệu chính không đổi. Log chẩn đoán cục bộ ở %TEMP%/hm-a1b8-qa-1224.
+
+**Việc ưu tiên tiếp theo** — Truy vết quyết định Gemini và bằng chứng qua chuyển đổi directive đến pending_search, khắc phục mất yêu cầu chờ và kiểm lại cả hai nhánh với ngân sách mặc định lẫn hồ sơ sạch. Phần dưới là lịch sử.
+
 **24/12/2026 · Đóng gói bản chính thức từ codex/architecture-verification cho main.** Người dùng yêu cầu commit, merge fast-forward nếu có thể, push main và đồng bộ localhost:3030. Điểm gốc 4eb7ed0. Bộ phát hành gồm P01, F02 normalized, UI, migration, công cụ, kiểm thử và báo cáo. Loại khỏi Git 7 tệp đánh giá theo từng tin có địa chỉ, giữ cục bộ ở worktree nghiên cứu. File cấu hình và model nằm ngoài Git. Kiểm tra trước phát hành tại worktree bằng Ruff check app tests, pytest -q tests/test_research_local_portal.py tests/test_source_scope.py tests/test_normalized_research.py tests/test_offer_replay.py ../tests/agent_evals -m 'not live' --tb=short, npm run typecheck và git diff --cached --check đều exit 0. Pytest 101 qua và 4 bỏ qua. Bộ đầy đủ và giới hạn chấm mù ghi bên dưới. Mã chính thức lấy từ git rev-parse origin/main, đối chiếu nhãn org.opencontainers.image.revision của container và mã nguồn trong image. Sau khi đồng bộ, khởi động lại từ checkout main bằng ./tools/start-homematch.ps1 -EnvFile ./.env. Giữ nguyên project homematch và hai volume hiện có.
 
 **Việc ưu tiên tiếp theo** — Đo sàng lọc Qwen trên tập tách cụm mới ở cả trạng thái nguội và nóng, ghi riêng timeout, bỏ lọt giường và giữ nhầm phòng riêng khi có phí theo đầu người. Phần dưới là lịch sử.

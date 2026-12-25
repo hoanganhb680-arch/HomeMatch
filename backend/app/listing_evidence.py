@@ -71,9 +71,12 @@ class Lead(InputModel):
             "RESTRICTION",
             "CONDITIONAL",
             "CARD_DISAGREES",
+            "UNVERIFIED",
+            "AMBIGUOUS_REGION",
         ]
         | None
     ) = None
+    scope_excerpt: str | None = None
     reader_review: bool = False
     unit_scope_pending: bool = False
     suggested_room_fee_vnd: int | None = None

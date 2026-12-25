@@ -1,0 +1,55 @@
+{
+  "observed": {
+    "whole": 4,
+    "share": 1,
+    "promo": 1
+  },
+  "source": "trohanoi.com",
+  "area": "Thanh Xu\u00e2n, H\u00e0 N\u1ed9i",
+  "scores": {
+    "corroborated": {
+      "clean": {
+        "runs": 2,
+        "slots": 8,
+        "injected": 0,
+        "unexpected": 0,
+        "promo": 2,
+        "promo_hard": 2,
+        "whole": 6,
+        "whole_hard": 4
+      },
+      "loss": {
+        "runs": 6,
+        "slots": 24,
+        "injected": 6,
+        "unexpected": 0,
+        "promo": 6,
+        "promo_hard": 5,
+        "whole": 14,
+        "whole_hard": 12
+      }
+    },
+    "linked": {
+      "clean": {
+        "runs": 2,
+        "slots": 8,
+        "injected": 0,
+        "unexpected": 0,
+        "promo": 2,
+        "promo_hard": 2,
+        "whole": 8,
+        "whole_hard": 8
+      },
+      "loss": {
+        "runs": 6,
+        "slots": 24,
+        "injected": 6,
+        "unexpected": 0,
+        "promo": 6,
+        "promo_hard": 6,
+        "whole": 12,
+        "whole_hard": 12
+      }
+    }
+  }
+}

@@ -20,7 +20,7 @@ function statusLabel(run: PreviewRun) {
     : run.status === "stopped" ? "Đã dừng mô phỏng" : run.activity.at(-1)?.label;
 }
 
-export function hasChatCard(run: PreviewRun, candidate: Candidate) {
+function hasChatCard(run: PreviewRun, candidate: Candidate) {
   return run.status !== "running" && (candidate.status === "match" || candidate.status === "verify");
 }
 

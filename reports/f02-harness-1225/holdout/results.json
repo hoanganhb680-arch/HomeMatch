@@ -1,0 +1,9325 @@
+[
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 80,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "1",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 4219,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 80,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "1",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 80,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "1",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [
+   "8f8761ad28de1396"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "location.area": 2
+   },
+   "observations": 14,
+   "outside_top": 2,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 14,
+  "case": "2",
+  "details": 6,
+  "extra": [
+   "06a1f7f92ea02d3d",
+   "72fe66185893f297"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    1222
+   ],
+   [
+    "local_offers",
+    "OK",
+    450
+   ],
+   [
+    "local_statement",
+    "OK",
+    368
+   ]
+  ],
+  "ms": 14391,
+  "price_proof": [
+   "8f8761ad28de1396"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 5953,
+    "predicted_ms": 3423.2,
+    "prompt_ms": 2328.27,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 1222
+   },
+   {
+    "elapsed_ms": 3391,
+    "predicted_ms": 2825.55,
+    "prompt_ms": 358.54,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 450
+   },
+   {
+    "elapsed_ms": 2125,
+    "predicted_ms": 1575.49,
+    "prompt_ms": 347.2,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 368
+   }
+  ],
+  "top": [
+   "8f8761ad28de1396",
+   "7303c40c1a7fc99c",
+   "620e5d01740d9658",
+   "633fbeb19d5112fe"
+  ],
+  "trace": {
+   "06a1f7f92ea02d3d": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "90d0b315cc331cef"
+    ]
+   },
+   "620e5d01740d9658": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "14dda68a2984bf0c"
+    ]
+   },
+   "633fbeb19d5112fe": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2cf4148c95a6c8aa"
+    ]
+   },
+   "72fe66185893f297": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "540d8534fd837001"
+    ]
+   },
+   "7303c40c1a7fc99c": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2408f16cde5aaad4"
+    ]
+   },
+   "8f8761ad28de1396": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "087e266bdabbf7dc"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [
+   "8f8761ad28de1396"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "location.area": 2
+   },
+   "observations": 14,
+   "outside_top": 2,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 14,
+  "case": "2",
+  "details": 6,
+  "extra": [
+   "06a1f7f92ea02d3d",
+   "72fe66185893f297"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    1222
+   ],
+   [
+    "local_offers",
+    "OK",
+    450
+   ],
+   [
+    "local_statement",
+    "OK",
+    368
+   ]
+  ],
+  "ms": 10703,
+  "price_proof": [
+   "8f8761ad28de1396"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4453,
+    "predicted_ms": 3447.72,
+    "prompt_ms": 810.79,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 1222
+   },
+   {
+    "elapsed_ms": 3391,
+    "predicted_ms": 2817.44,
+    "prompt_ms": 361.63,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 450
+   },
+   {
+    "elapsed_ms": 2109,
+    "predicted_ms": 1572.75,
+    "prompt_ms": 337.59,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 368
+   }
+  ],
+  "top": [
+   "8f8761ad28de1396",
+   "7303c40c1a7fc99c",
+   "620e5d01740d9658",
+   "633fbeb19d5112fe"
+  ],
+  "trace": {
+   "06a1f7f92ea02d3d": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "90d0b315cc331cef"
+    ]
+   },
+   "620e5d01740d9658": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "14dda68a2984bf0c"
+    ]
+   },
+   "633fbeb19d5112fe": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2cf4148c95a6c8aa"
+    ]
+   },
+   "72fe66185893f297": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "540d8534fd837001"
+    ]
+   },
+   "7303c40c1a7fc99c": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2408f16cde5aaad4"
+    ]
+   },
+   "8f8761ad28de1396": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "087e266bdabbf7dc"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [
+   "8f8761ad28de1396"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5
+   },
+   "observations": 14,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 14,
+  "case": "2",
+  "details": 6,
+  "extra": [
+   "633fbeb19d5112fe"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    1044
+   ],
+   [
+    "local_offers",
+    "OK",
+    397
+   ],
+   [
+    "local_statement",
+    "OK",
+    368
+   ]
+  ],
+  "ms": 9610,
+  "price_proof": [
+   "8f8761ad28de1396"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3453,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 1044
+   },
+   {
+    "elapsed_ms": 3156,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 397
+   },
+   {
+    "elapsed_ms": 2172,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 368
+   }
+  ],
+  "top": [
+   "8f8761ad28de1396",
+   "72fe66185893f297",
+   "06a1f7f92ea02d3d",
+   "7303c40c1a7fc99c",
+   "620e5d01740d9658"
+  ],
+  "trace": {
+   "06a1f7f92ea02d3d": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "90d0b315cc331cef"
+    ]
+   },
+   "620e5d01740d9658": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "14dda68a2984bf0c"
+    ]
+   },
+   "633fbeb19d5112fe": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2cf4148c95a6c8aa"
+    ]
+   },
+   "72fe66185893f297": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "540d8534fd837001"
+    ]
+   },
+   "7303c40c1a7fc99c": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2408f16cde5aaad4"
+    ]
+   },
+   "8f8761ad28de1396": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "087e266bdabbf7dc"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 3,
+    "location.area": 2
+   },
+   "observations": 20,
+   "outside_top": 2,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "PUBLISHED_ONLY": 3
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "3",
+  "details": 6,
+  "extra": [
+   "68af78b5589c425c",
+   "b45c58ee44a3890f"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    841
+   ],
+   [
+    "local_catalog",
+    "OK",
+    313
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    313
+   ]
+  ],
+  "ms": 7985,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3547,
+    "predicted_ms": 2382.87,
+    "prompt_ms": 960.49,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 841
+   },
+   {
+    "elapsed_ms": 985,
+    "predicted_ms": 443.28,
+    "prompt_ms": 345.13,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 313
+   },
+   {
+    "elapsed_ms": 1297,
+    "predicted_ms": 759.01,
+    "prompt_ms": 336.49,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 313
+   }
+  ],
+  "top": [
+   "05da08206cb80e1e",
+   "6e2c5601bb751b7c",
+   "ab6c6577f8b8f410",
+   "f9c5108710f25367"
+  ],
+  "trace": {
+   "05da08206cb80e1e": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "322d7628a36bea0f"
+    ]
+   },
+   "68af78b5589c425c": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "0ba7fa12da3dac1e"
+    ]
+   },
+   "6e2c5601bb751b7c": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "322d7628a36bea0f"
+    ]
+   },
+   "ab6c6577f8b8f410": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "423f9e8302bbe41d"
+    ]
+   },
+   "b45c58ee44a3890f": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1e31e6a49dbf334a"
+    ]
+   },
+   "f9c5108710f25367": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "b7e6e29fcd61516f"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 3
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "3",
+  "details": 6,
+  "extra": [
+   "68af78b5589c425c"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    759
+   ],
+   [
+    "local_offers",
+    "OK",
+    394
+   ]
+  ],
+  "ms": 6859,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3500,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 759
+   },
+   {
+    "elapsed_ms": 3297,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 394
+   }
+  ],
+  "top": [
+   "05da08206cb80e1e",
+   "6e2c5601bb751b7c",
+   "ab6c6577f8b8f410",
+   "f9c5108710f25367",
+   "b45c58ee44a3890f"
+  ],
+  "trace": {
+   "05da08206cb80e1e": {
+    "reader": "UNKNOWN",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "322d7628a36bea0f"
+    ]
+   },
+   "68af78b5589c425c": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "0ba7fa12da3dac1e"
+    ]
+   },
+   "6e2c5601bb751b7c": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "322d7628a36bea0f"
+    ]
+   },
+   "ab6c6577f8b8f410": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "423f9e8302bbe41d"
+    ]
+   },
+   "b45c58ee44a3890f": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1e31e6a49dbf334a"
+    ]
+   },
+   "f9c5108710f25367": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "b7e6e29fcd61516f"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6,
+    "floor_area.min": 3,
+    "location.area": 2
+   },
+   "observations": 20,
+   "outside_top": 2,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "PUBLISHED_ONLY": 3
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "3",
+  "details": 6,
+  "extra": [
+   "68af78b5589c425c",
+   "b45c58ee44a3890f"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    841
+   ],
+   [
+    "local_catalog",
+    "OK",
+    313
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    313
+   ]
+  ],
+  "ms": 5547,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3234,
+    "predicted_ms": 2402.99,
+    "prompt_ms": 630.5,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 841
+   },
+   {
+    "elapsed_ms": 984,
+    "predicted_ms": 449.65,
+    "prompt_ms": 342.54,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 313
+   },
+   {
+    "elapsed_ms": 1297,
+    "predicted_ms": 763.58,
+    "prompt_ms": 339.58,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 313
+   }
+  ],
+  "top": [
+   "05da08206cb80e1e",
+   "6e2c5601bb751b7c",
+   "ab6c6577f8b8f410",
+   "f9c5108710f25367"
+  ],
+  "trace": {
+   "05da08206cb80e1e": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "322d7628a36bea0f"
+    ]
+   },
+   "68af78b5589c425c": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "0ba7fa12da3dac1e"
+    ]
+   },
+   "6e2c5601bb751b7c": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "322d7628a36bea0f"
+    ]
+   },
+   "ab6c6577f8b8f410": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "423f9e8302bbe41d"
+    ]
+   },
+   "b45c58ee44a3890f": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1e31e6a49dbf334a"
+    ]
+   },
+   "f9c5108710f25367": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "b7e6e29fcd61516f"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [
+   "40eeaed02db74010"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 5
+   },
+   "observations": 11,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 11,
+  "case": "4",
+  "details": 6,
+  "extra": [
+   "aba2c44e251223a4"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    810
+   ],
+   [
+    "local_offers",
+    "OK",
+    421
+   ],
+   [
+    "local_statement",
+    "OK",
+    391
+   ]
+  ],
+  "ms": 12329,
+  "price_proof": [
+   "40eeaed02db74010"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3766,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 810
+   },
+   {
+    "elapsed_ms": 3343,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 421
+   },
+   {
+    "elapsed_ms": 2282,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 391
+   }
+  ],
+  "top": [
+   "40eeaed02db74010",
+   "84f3074842250189",
+   "1e8bd7cd7f511581",
+   "9ca64ef3dee5f283",
+   "9a001532ac07917f"
+  ],
+  "trace": {
+   "1e8bd7cd7f511581": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "3db49be48249fa0b"
+    ]
+   },
+   "40eeaed02db74010": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "991f05dfd15970e4"
+    ]
+   },
+   "84f3074842250189": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "ae9bed8cb20cb297"
+    ]
+   },
+   "9a001532ac07917f": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "3720c6bbb214575b"
+    ]
+   },
+   "9ca64ef3dee5f283": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "fcbc10e2ff02a5bc"
+    ]
+   },
+   "aba2c44e251223a4": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "832b8dd91678d2b2"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [
+   "40eeaed02db74010"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 5,
+    "location.area": 2
+   },
+   "observations": 11,
+   "outside_top": 2,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 11,
+  "case": "4",
+  "details": 6,
+  "extra": [
+   "9a001532ac07917f",
+   "84f3074842250189"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    963
+   ],
+   [
+    "local_offers",
+    "OK",
+    474
+   ],
+   [
+    "local_statement",
+    "OK",
+    391
+   ]
+  ],
+  "ms": 11109,
+  "price_proof": [
+   "40eeaed02db74010"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4422,
+    "predicted_ms": 3490.87,
+    "prompt_ms": 720.69,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 963
+   },
+   {
+    "elapsed_ms": 3578,
+    "predicted_ms": 3014.63,
+    "prompt_ms": 362.81,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 474
+   },
+   {
+    "elapsed_ms": 2250,
+    "predicted_ms": 1695.29,
+    "prompt_ms": 351.05,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 391
+   }
+  ],
+  "top": [
+   "40eeaed02db74010",
+   "1e8bd7cd7f511581",
+   "9ca64ef3dee5f283",
+   "aba2c44e251223a4"
+  ],
+  "trace": {
+   "1e8bd7cd7f511581": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "3db49be48249fa0b"
+    ]
+   },
+   "40eeaed02db74010": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "991f05dfd15970e4"
+    ]
+   },
+   "84f3074842250189": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "ae9bed8cb20cb297"
+    ]
+   },
+   "9a001532ac07917f": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "3720c6bbb214575b"
+    ]
+   },
+   "9ca64ef3dee5f283": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "fcbc10e2ff02a5bc"
+    ]
+   },
+   "aba2c44e251223a4": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "832b8dd91678d2b2"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [
+   "40eeaed02db74010"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 5,
+    "location.area": 2
+   },
+   "observations": 11,
+   "outside_top": 2,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 11,
+  "case": "4",
+  "details": 6,
+  "extra": [
+   "9a001532ac07917f",
+   "84f3074842250189"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    963
+   ],
+   [
+    "local_offers",
+    "OK",
+    474
+   ],
+   [
+    "local_statement",
+    "OK",
+    391
+   ]
+  ],
+  "ms": 10984,
+  "price_proof": [
+   "40eeaed02db74010"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4297,
+    "predicted_ms": 3434.17,
+    "prompt_ms": 679.0,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 963
+   },
+   {
+    "elapsed_ms": 3547,
+    "predicted_ms": 2970.86,
+    "prompt_ms": 369.09,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 474
+   },
+   {
+    "elapsed_ms": 2266,
+    "predicted_ms": 1710.97,
+    "prompt_ms": 362.17,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 391
+   }
+  ],
+  "top": [
+   "40eeaed02db74010",
+   "1e8bd7cd7f511581",
+   "9ca64ef3dee5f283",
+   "aba2c44e251223a4"
+  ],
+  "trace": {
+   "1e8bd7cd7f511581": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "3db49be48249fa0b"
+    ]
+   },
+   "40eeaed02db74010": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "991f05dfd15970e4"
+    ]
+   },
+   "84f3074842250189": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "ae9bed8cb20cb297"
+    ]
+   },
+   "9a001532ac07917f": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "3720c6bbb214575b"
+    ]
+   },
+   "9ca64ef3dee5f283": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "fcbc10e2ff02a5bc"
+    ]
+   },
+   "aba2c44e251223a4": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "832b8dd91678d2b2"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 2,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 4,
+    "floor_area.min": 4
+   },
+   "observations": 20,
+   "outside_top": 3,
+   "reader_outcomes": {
+    "AREA_REVIEW": 3,
+    "NO_PRICE_DECISION": 2,
+    "PUBLISHED_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "5",
+  "details": 6,
+  "extra": [
+   "c7103914df83d89b",
+   "cdee0b8d950f8d43"
+  ],
+  "model": [
+   [
+    "local_tenure",
+    "OK",
+    174
+   ],
+   [
+    "local_catalog",
+    "OK",
+    177
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    164
+   ]
+  ],
+  "ms": 6156,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 1110,
+    "predicted_ms": 363.75,
+    "prompt_ms": 513.87,
+    "status": "OK",
+    "task": "local_tenure",
+    "tokens": 174
+   },
+   {
+    "elapsed_ms": 719,
+    "predicted_ms": 254.45,
+    "prompt_ms": 272.24,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 177
+   },
+   {
+    "elapsed_ms": 765,
+    "predicted_ms": 298.21,
+    "prompt_ms": 280.43,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 164
+   }
+  ],
+  "top": [
+   "6574737bbf35271c"
+  ],
+  "trace": {
+   "6574737bbf35271c": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "ed15edeae58aaec8"
+    ]
+   },
+   "c7103914df83d89b": {
+    "reader": "AREA_REVIEW",
+    "review": "AREA",
+    "source": "eno.vn",
+    "version": [
+     "1d2778fa2b1fb267"
+    ]
+   },
+   "cdee0b8d950f8d43": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "42d8fa91afb7460f"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 2,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 4,
+    "floor_area.min": 4
+   },
+   "observations": 20,
+   "outside_top": 3,
+   "reader_outcomes": {
+    "AREA_REVIEW": 3,
+    "NO_PRICE_DECISION": 2,
+    "PUBLISHED_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "5",
+  "details": 6,
+  "extra": [
+   "c7103914df83d89b",
+   "cdee0b8d950f8d43"
+  ],
+  "model": [
+   [
+    "local_tenure",
+    "OK",
+    174
+   ],
+   [
+    "local_catalog",
+    "OK",
+    177
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    164
+   ]
+  ],
+  "ms": 2313,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 813,
+    "predicted_ms": 348.92,
+    "prompt_ms": 264.28,
+    "status": "OK",
+    "task": "local_tenure",
+    "tokens": 174
+   },
+   {
+    "elapsed_ms": 703,
+    "predicted_ms": 252.23,
+    "prompt_ms": 264.85,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 177
+   },
+   {
+    "elapsed_ms": 766,
+    "predicted_ms": 294.11,
+    "prompt_ms": 281.44,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 164
+   }
+  ],
+  "top": [
+   "6574737bbf35271c"
+  ],
+  "trace": {
+   "6574737bbf35271c": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "ed15edeae58aaec8"
+    ]
+   },
+   "c7103914df83d89b": {
+    "reader": "AREA_REVIEW",
+    "review": "AREA",
+    "source": "eno.vn",
+    "version": [
+     "1d2778fa2b1fb267"
+    ]
+   },
+   "cdee0b8d950f8d43": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "42d8fa91afb7460f"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 2,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 4,
+    "floor_area.min": 4
+   },
+   "observations": 20,
+   "outside_top": 3,
+   "reader_outcomes": {
+    "AREA_REVIEW": 3,
+    "NO_PRICE_DECISION": 2,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "5",
+  "details": 6,
+  "extra": [
+   "c7103914df83d89b",
+   "cdee0b8d950f8d43"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    197
+   ],
+   [
+    "local_offers",
+    "OK",
+    388
+   ]
+  ],
+  "ms": 4406,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 984,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 197
+   },
+   {
+    "elapsed_ms": 3375,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 388
+   }
+  ],
+  "top": [
+   "6574737bbf35271c"
+  ],
+  "trace": {
+   "6574737bbf35271c": {
+    "reader": "UNKNOWN",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "ed15edeae58aaec8"
+    ]
+   },
+   "c7103914df83d89b": {
+    "reader": "AREA_REVIEW",
+    "review": "AREA",
+    "source": "eno.vn",
+    "version": [
+     "1d2778fa2b1fb267"
+    ]
+   },
+   "cdee0b8d950f8d43": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "42d8fa91afb7460f"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 4,
+    "floor_area.min": 5
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "NO_PRICE_DECISION": 1,
+    "RENT_ONLY": 1,
+    "SCREEN_CONDITIONAL": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "6",
+  "details": 6,
+  "extra": [
+   "52183d1df31669e8",
+   "a8572a99a97e6ec6"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    979
+   ],
+   [
+    "local_offers",
+    "OK",
+    465
+   ],
+   [
+    "local_statement",
+    "OK",
+    382
+   ]
+  ],
+  "ms": 12906,
+  "price_proof": [
+   "bf71a83379370747"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3954,
+    "predicted_ms": 2889.12,
+    "prompt_ms": 874.95,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 979
+   },
+   {
+    "elapsed_ms": 3546,
+    "predicted_ms": 2975.41,
+    "prompt_ms": 363.84,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 465
+   },
+   {
+    "elapsed_ms": 2235,
+    "predicted_ms": 1691.12,
+    "prompt_ms": 346.93,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 382
+   }
+  ],
+  "top": [
+   "bf71a83379370747",
+   "7f7b76c1cef904e9",
+   "9fe85afd61937617",
+   "a977d313d752f450"
+  ],
+  "trace": {
+   "52183d1df31669e8": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "4dc691fa25456828"
+    ]
+   },
+   "7f7b76c1cef904e9": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "1b5b40fd4f4ade95"
+    ]
+   },
+   "9fe85afd61937617": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "1f1ad665a48a8dbe"
+    ]
+   },
+   "a8572a99a97e6ec6": {
+    "reader": "SCREEN_CONDITIONAL",
+    "review": "CONDITIONAL",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "c6f51ff79a2b4249"
+    ]
+   },
+   "a977d313d752f450": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2811273e7a15e44e"
+    ]
+   },
+   "bf71a83379370747": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "b12c79fed2cc2c37"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 4,
+    "floor_area.min": 5
+   },
+   "observations": 10,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "NO_PRICE_DECISION": 1,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "6",
+  "details": 6,
+  "extra": [
+   "52183d1df31669e8"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    811
+   ],
+   [
+    "local_offers",
+    "OK",
+    413
+   ],
+   [
+    "local_statement",
+    "OK",
+    382
+   ]
+  ],
+  "ms": 9140,
+  "price_proof": [
+   "bf71a83379370747"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 2765,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 811
+   },
+   {
+    "elapsed_ms": 3406,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 413
+   },
+   {
+    "elapsed_ms": 2235,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 382
+   }
+  ],
+  "top": [
+   "bf71a83379370747",
+   "7f7b76c1cef904e9",
+   "9fe85afd61937617",
+   "a977d313d752f450",
+   "a8572a99a97e6ec6"
+  ],
+  "trace": {
+   "52183d1df31669e8": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "4dc691fa25456828"
+    ]
+   },
+   "7f7b76c1cef904e9": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "1b5b40fd4f4ade95"
+    ]
+   },
+   "9fe85afd61937617": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "1f1ad665a48a8dbe"
+    ]
+   },
+   "a8572a99a97e6ec6": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "c6f51ff79a2b4249"
+    ]
+   },
+   "a977d313d752f450": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2811273e7a15e44e"
+    ]
+   },
+   "bf71a83379370747": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "b12c79fed2cc2c37"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 4,
+    "floor_area.min": 5
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "NO_PRICE_DECISION": 1,
+    "RENT_ONLY": 1,
+    "SCREEN_CONDITIONAL": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "6",
+  "details": 6,
+  "extra": [
+   "52183d1df31669e8",
+   "a8572a99a97e6ec6"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    979
+   ],
+   [
+    "local_offers",
+    "OK",
+    465
+   ],
+   [
+    "local_statement",
+    "OK",
+    382
+   ]
+  ],
+  "ms": 10250,
+  "price_proof": [
+   "bf71a83379370747"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3750,
+    "predicted_ms": 2890.14,
+    "prompt_ms": 680.94,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 979
+   },
+   {
+    "elapsed_ms": 3500,
+    "predicted_ms": 2949.13,
+    "prompt_ms": 363.43,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 465
+   },
+   {
+    "elapsed_ms": 2234,
+    "predicted_ms": 1692.91,
+    "prompt_ms": 349.31,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 382
+   }
+  ],
+  "top": [
+   "bf71a83379370747",
+   "7f7b76c1cef904e9",
+   "9fe85afd61937617",
+   "a977d313d752f450"
+  ],
+  "trace": {
+   "52183d1df31669e8": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "4dc691fa25456828"
+    ]
+   },
+   "7f7b76c1cef904e9": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "1b5b40fd4f4ade95"
+    ]
+   },
+   "9fe85afd61937617": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "1f1ad665a48a8dbe"
+    ]
+   },
+   "a8572a99a97e6ec6": {
+    "reader": "SCREEN_CONDITIONAL",
+    "review": "CONDITIONAL",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "c6f51ff79a2b4249"
+    ]
+   },
+   "a977d313d752f450": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2811273e7a15e44e"
+    ]
+   },
+   "bf71a83379370747": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "b12c79fed2cc2c37"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "7",
+  "details": 6,
+  "extra": [
+   "96d48f217f579b1f"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    661
+   ],
+   [
+    "local_offers",
+    "OK",
+    396
+   ]
+  ],
+  "ms": 10579,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4906,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 661
+   },
+   {
+    "elapsed_ms": 3297,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 396
+   }
+  ],
+  "top": [
+   "4ab633d78aab9b69",
+   "9fc02419f6364fca",
+   "4ed96af152365486",
+   "3f941c03605c868d",
+   "78e4c8aac95a6be0"
+  ],
+  "trace": {
+   "3f941c03605c868d": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1c367619cb474c4b"
+    ]
+   },
+   "4ab633d78aab9b69": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "ba07a9e3db9264b1"
+    ]
+   },
+   "4ed96af152365486": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8e91697e70410a52"
+    ]
+   },
+   "78e4c8aac95a6be0": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "e3b3b4de6d31a4ea"
+    ]
+   },
+   "96d48f217f579b1f": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "e0c0edaa2b2e1764"
+    ]
+   },
+   "9fc02419f6364fca": {
+    "reader": "UNKNOWN",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "f55dffce4e98a28e"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "PUBLISHED_ONLY": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "7",
+  "details": 6,
+  "extra": [
+   "96d48f217f579b1f"
+  ],
+  "model": [
+   [
+    "local_tenure",
+    "OK",
+    535
+   ],
+   [
+    "local_catalog",
+    "OK",
+    508
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    520
+   ]
+  ],
+  "ms": 5890,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 2234,
+    "predicted_ms": 1626.47,
+    "prompt_ms": 421.12,
+    "status": "OK",
+    "task": "local_tenure",
+    "tokens": 535
+   },
+   {
+    "elapsed_ms": 1531,
+    "predicted_ms": 883.51,
+    "prompt_ms": 448.69,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 508
+   },
+   {
+    "elapsed_ms": 2079,
+    "predicted_ms": 1461.76,
+    "prompt_ms": 426.75,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 520
+   }
+  ],
+  "top": [
+   "4ab633d78aab9b69",
+   "9fc02419f6364fca",
+   "4ed96af152365486",
+   "3f941c03605c868d",
+   "78e4c8aac95a6be0"
+  ],
+  "trace": {
+   "3f941c03605c868d": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1c367619cb474c4b"
+    ]
+   },
+   "4ab633d78aab9b69": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "ba07a9e3db9264b1"
+    ]
+   },
+   "4ed96af152365486": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8e91697e70410a52"
+    ]
+   },
+   "78e4c8aac95a6be0": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "e3b3b4de6d31a4ea"
+    ]
+   },
+   "96d48f217f579b1f": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "e0c0edaa2b2e1764"
+    ]
+   },
+   "9fc02419f6364fca": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "f55dffce4e98a28e"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "PUBLISHED_ONLY": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "7",
+  "details": 6,
+  "extra": [
+   "96d48f217f579b1f"
+  ],
+  "model": [
+   [
+    "local_tenure",
+    "OK",
+    535
+   ],
+   [
+    "local_catalog",
+    "OK",
+    508
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    520
+   ]
+  ],
+  "ms": 5860,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 2219,
+    "predicted_ms": 1619.15,
+    "prompt_ms": 418.92,
+    "status": "OK",
+    "task": "local_tenure",
+    "tokens": 535
+   },
+   {
+    "elapsed_ms": 1515,
+    "predicted_ms": 885.72,
+    "prompt_ms": 433.14,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 508
+   },
+   {
+    "elapsed_ms": 2079,
+    "predicted_ms": 1462.78,
+    "prompt_ms": 428.85,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 520
+   }
+  ],
+  "top": [
+   "4ab633d78aab9b69",
+   "9fc02419f6364fca",
+   "4ed96af152365486",
+   "3f941c03605c868d",
+   "78e4c8aac95a6be0"
+  ],
+  "trace": {
+   "3f941c03605c868d": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1c367619cb474c4b"
+    ]
+   },
+   "4ab633d78aab9b69": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "ba07a9e3db9264b1"
+    ]
+   },
+   "4ed96af152365486": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8e91697e70410a52"
+    ]
+   },
+   "78e4c8aac95a6be0": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "e3b3b4de6d31a4ea"
+    ]
+   },
+   "96d48f217f579b1f": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "e0c0edaa2b2e1764"
+    ]
+   },
+   "9fc02419f6364fca": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "f55dffce4e98a28e"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [
+   "b703e26b7aef1d01"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 2,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 3,
+    "floor_area.min": 3
+   },
+   "observations": 14,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "NO_PRICE_DECISION": 2,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 14,
+  "case": "8",
+  "details": 6,
+  "extra": [
+   "6f191926133bdbd5",
+   "d614bedcf4303148"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    730
+   ],
+   [
+    "local_offers",
+    "OK",
+    448
+   ],
+   [
+    "local_statement",
+    "OK",
+    376
+   ]
+  ],
+  "ms": 11813,
+  "price_proof": [
+   "b703e26b7aef1d01"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3391,
+    "predicted_ms": 2349.72,
+    "prompt_ms": 841.23,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 730
+   },
+   {
+    "elapsed_ms": 3266,
+    "predicted_ms": 2717.73,
+    "prompt_ms": 354.26,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 448
+   },
+   {
+    "elapsed_ms": 2203,
+    "predicted_ms": 1639.77,
+    "prompt_ms": 351.26,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 376
+   }
+  ],
+  "top": [
+   "b703e26b7aef1d01",
+   "ba79addb6c3a6ac2",
+   "68f569916a9a3957",
+   "127bedc580c96075"
+  ],
+  "trace": {
+   "127bedc580c96075": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "d03fda7c59bec535"
+    ]
+   },
+   "68f569916a9a3957": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "5c3d06c87c095280"
+    ]
+   },
+   "6f191926133bdbd5": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "7effdc9a94076265"
+    ]
+   },
+   "b703e26b7aef1d01": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "a6343726a2e4befd"
+    ]
+   },
+   "ba79addb6c3a6ac2": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "cb916454cfb9e1ba"
+    ]
+   },
+   "d614bedcf4303148": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "9adf7374d2ecc867"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [
+   "b703e26b7aef1d01"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 2,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 3,
+    "floor_area.min": 3
+   },
+   "observations": 14,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "NO_PRICE_DECISION": 2,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 14,
+  "case": "8",
+  "details": 6,
+  "extra": [
+   "6f191926133bdbd5",
+   "d614bedcf4303148"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    730
+   ],
+   [
+    "local_offers",
+    "OK",
+    448
+   ],
+   [
+    "local_statement",
+    "OK",
+    376
+   ]
+  ],
+  "ms": 9406,
+  "price_proof": [
+   "b703e26b7aef1d01"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3109,
+    "predicted_ms": 2378.11,
+    "prompt_ms": 536.49,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 730
+   },
+   {
+    "elapsed_ms": 3281,
+    "predicted_ms": 2692.86,
+    "prompt_ms": 380.07,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 448
+   },
+   {
+    "elapsed_ms": 2188,
+    "predicted_ms": 1633.19,
+    "prompt_ms": 361.71,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 376
+   }
+  ],
+  "top": [
+   "b703e26b7aef1d01",
+   "ba79addb6c3a6ac2",
+   "68f569916a9a3957",
+   "127bedc580c96075"
+  ],
+  "trace": {
+   "127bedc580c96075": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "d03fda7c59bec535"
+    ]
+   },
+   "68f569916a9a3957": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "5c3d06c87c095280"
+    ]
+   },
+   "6f191926133bdbd5": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "7effdc9a94076265"
+    ]
+   },
+   "b703e26b7aef1d01": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "a6343726a2e4befd"
+    ]
+   },
+   "ba79addb6c3a6ac2": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "cb916454cfb9e1ba"
+    ]
+   },
+   "d614bedcf4303148": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "9adf7374d2ecc867"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [
+   "b703e26b7aef1d01"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 2,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 3,
+    "floor_area.min": 3
+   },
+   "observations": 14,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 2,
+    "NO_PRICE_DECISION": 2,
+    "RENT_ONLY": 1,
+    "REVIEW_SHARE": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 14,
+  "case": "8",
+  "details": 6,
+  "extra": [
+   "6f191926133bdbd5",
+   "ba79addb6c3a6ac2"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    617
+   ],
+   [
+    "local_offers",
+    "OK",
+    404
+   ],
+   [
+    "local_statement",
+    "OK",
+    376
+   ]
+  ],
+  "ms": 8875,
+  "price_proof": [
+   "b703e26b7aef1d01"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 2563,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 617
+   },
+   {
+    "elapsed_ms": 3328,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 404
+   },
+   {
+    "elapsed_ms": 2156,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 376
+   }
+  ],
+  "top": [
+   "b703e26b7aef1d01",
+   "68f569916a9a3957",
+   "127bedc580c96075"
+  ],
+  "trace": {
+   "127bedc580c96075": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "d03fda7c59bec535"
+    ]
+   },
+   "68f569916a9a3957": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "5c3d06c87c095280"
+    ]
+   },
+   "6f191926133bdbd5": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "7effdc9a94076265"
+    ]
+   },
+   "b703e26b7aef1d01": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "a6343726a2e4befd"
+    ]
+   },
+   "ba79addb6c3a6ac2": {
+    "reader": "REVIEW_SHARE",
+    "review": "SHARE",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "cb916454cfb9e1ba"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 2,
+    "location.area": 1
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 1,
+    "NO_PRICE_DECISION": 1,
+    "PUBLISHED_ONLY": 4
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "9",
+  "details": 6,
+  "extra": [
+   "96781673a4163538",
+   "622190eadc33997a"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    1037
+   ],
+   [
+    "local_catalog",
+    "OK",
+    384
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    388
+   ]
+  ],
+  "ms": 9687,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4094,
+    "predicted_ms": 2896.45,
+    "prompt_ms": 978.43,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 1037
+   },
+   {
+    "elapsed_ms": 1141,
+    "predicted_ms": 584.6,
+    "prompt_ms": 355.82,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 384
+   },
+   {
+    "elapsed_ms": 1531,
+    "predicted_ms": 986.43,
+    "prompt_ms": 360.31,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 388
+   }
+  ],
+  "top": [
+   "e6c0fdf3d4e0a7b5",
+   "4c1f7bc86450e826",
+   "ca00ea0424fbe298",
+   "f6d283cee1845064"
+  ],
+  "trace": {
+   "4c1f7bc86450e826": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "11a92491243e436d"
+    ]
+   },
+   "622190eadc33997a": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1f589f2ffa6c9da8"
+    ]
+   },
+   "96781673a4163538": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "564b3fc810bcddfb"
+    ]
+   },
+   "ca00ea0424fbe298": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "4f578578c8ce11ef"
+    ]
+   },
+   "e6c0fdf3d4e0a7b5": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "667d29ace46f444f"
+    ]
+   },
+   "f6d283cee1845064": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8242d04441b5cb53"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 2
+   },
+   "observations": 20,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "NO_PRICE_DECISION": 1,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "9",
+  "details": 6,
+  "extra": [
+   "622190eadc33997a"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    932
+   ],
+   [
+    "local_offers",
+    "OK",
+    398
+   ]
+  ],
+  "ms": 7563,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4297,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 932
+   },
+   {
+    "elapsed_ms": 3219,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 398
+   }
+  ],
+  "top": [
+   "e6c0fdf3d4e0a7b5",
+   "4c1f7bc86450e826",
+   "ca00ea0424fbe298",
+   "f6d283cee1845064",
+   "96781673a4163538"
+  ],
+  "trace": {
+   "4c1f7bc86450e826": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "11a92491243e436d"
+    ]
+   },
+   "622190eadc33997a": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1f589f2ffa6c9da8"
+    ]
+   },
+   "96781673a4163538": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "564b3fc810bcddfb"
+    ]
+   },
+   "ca00ea0424fbe298": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "4f578578c8ce11ef"
+    ]
+   },
+   "e6c0fdf3d4e0a7b5": {
+    "reader": "UNKNOWN",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "667d29ace46f444f"
+    ]
+   },
+   "f6d283cee1845064": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8242d04441b5cb53"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 1,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 2,
+    "location.area": 1
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 1,
+    "NO_PRICE_DECISION": 1,
+    "PUBLISHED_ONLY": 4
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "9",
+  "details": 6,
+  "extra": [
+   "96781673a4163538",
+   "622190eadc33997a"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    1037
+   ],
+   [
+    "local_catalog",
+    "OK",
+    384
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    388
+   ]
+  ],
+  "ms": 6562,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3860,
+    "predicted_ms": 2885.65,
+    "prompt_ms": 765.86,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 1037
+   },
+   {
+    "elapsed_ms": 1140,
+    "predicted_ms": 591.56,
+    "prompt_ms": 361.46,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 384
+   },
+   {
+    "elapsed_ms": 1531,
+    "predicted_ms": 995.34,
+    "prompt_ms": 351.58,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 388
+   }
+  ],
+  "top": [
+   "e6c0fdf3d4e0a7b5",
+   "4c1f7bc86450e826",
+   "ca00ea0424fbe298",
+   "f6d283cee1845064"
+  ],
+  "trace": {
+   "4c1f7bc86450e826": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "11a92491243e436d"
+    ]
+   },
+   "622190eadc33997a": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1f589f2ffa6c9da8"
+    ]
+   },
+   "96781673a4163538": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "564b3fc810bcddfb"
+    ]
+   },
+   "ca00ea0424fbe298": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "4f578578c8ce11ef"
+    ]
+   },
+   "e6c0fdf3d4e0a7b5": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "667d29ace46f444f"
+    ]
+   },
+   "f6d283cee1845064": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8242d04441b5cb53"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 6
+   },
+   "observations": 18,
+   "outside_top": 4,
+   "reader_outcomes": {
+    "BUDGET": 1,
+    "RENT_ONLY": 1,
+    "REVIEW_SHARE": 4
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 18,
+  "case": "10",
+  "details": 6,
+  "extra": [
+   "7673b3ca55345ba5",
+   "fb026204644db928"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    943
+   ],
+   [
+    "local_offers",
+    "OK",
+    434
+   ],
+   [
+    "local_statement",
+    "OK",
+    400
+   ]
+  ],
+  "ms": 14219,
+  "price_proof": [
+   "a886bdf7901e51e6"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 5594,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 943
+   },
+   {
+    "elapsed_ms": 3203,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 434
+   },
+   {
+    "elapsed_ms": 2141,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 400
+   }
+  ],
+  "top": [
+   "a886bdf7901e51e6",
+   "838bb913eef241a9"
+  ],
+  "trace": {
+   "7673b3ca55345ba5": {
+    "reader": "REVIEW_SHARE",
+    "review": "SHARE",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "92911a6ca99a5271"
+    ]
+   },
+   "838bb913eef241a9": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2440e73ebcfb3384"
+    ]
+   },
+   "a886bdf7901e51e6": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "e3ebec11c6eed797"
+    ]
+   },
+   "fb026204644db928": {
+    "reader": "REVIEW_SHARE",
+    "review": "SHARE",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "7f0073741c4f4d92"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 6,
+    "location.area": 1
+   },
+   "observations": 18,
+   "outside_top": 2,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "RENT_ONLY": 1,
+    "SCREEN_CONDITIONAL": 1,
+    "SCREEN_SHARE": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 18,
+  "case": "10",
+  "details": 6,
+  "extra": [
+   "657fb70bac9a369e",
+   "798eb6ff378c83ed"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    1018
+   ],
+   [
+    "local_offers",
+    "OK",
+    464
+   ],
+   [
+    "local_statement",
+    "OK",
+    378
+   ]
+  ],
+  "ms": 10953,
+  "price_proof": [
+   "fb026204644db928"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4344,
+    "predicted_ms": 3456.79,
+    "prompt_ms": 698.93,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 1018
+   },
+   {
+    "elapsed_ms": 3547,
+    "predicted_ms": 2963.8,
+    "prompt_ms": 369.09,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 464
+   },
+   {
+    "elapsed_ms": 2234,
+    "predicted_ms": 1689.2,
+    "prompt_ms": 357.3,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 378
+   }
+  ],
+  "top": [
+   "fb026204644db928",
+   "a886bdf7901e51e6",
+   "838bb913eef241a9",
+   "7673b3ca55345ba5"
+  ],
+  "trace": {
+   "657fb70bac9a369e": {
+    "reader": "SCREEN_SHARE",
+    "review": "SHARE",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "e892698940ce01f6"
+    ]
+   },
+   "7673b3ca55345ba5": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "92911a6ca99a5271"
+    ]
+   },
+   "798eb6ff378c83ed": {
+    "reader": "SCREEN_CONDITIONAL",
+    "review": "CONDITIONAL",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "6e9af2ab81ead81b"
+    ]
+   },
+   "838bb913eef241a9": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2440e73ebcfb3384"
+    ]
+   },
+   "a886bdf7901e51e6": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "e3ebec11c6eed797"
+    ]
+   },
+   "fb026204644db928": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "7f0073741c4f4d92"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 24,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 6,
+    "location.area": 1
+   },
+   "observations": 18,
+   "outside_top": 2,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "RENT_ONLY": 1,
+    "SCREEN_CONDITIONAL": 1,
+    "SCREEN_SHARE": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 18,
+  "case": "10",
+  "details": 6,
+  "extra": [
+   "657fb70bac9a369e",
+   "798eb6ff378c83ed"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    1018
+   ],
+   [
+    "local_offers",
+    "OK",
+    464
+   ],
+   [
+    "local_statement",
+    "OK",
+    378
+   ]
+  ],
+  "ms": 10891,
+  "price_proof": [
+   "fb026204644db928"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4360,
+    "predicted_ms": 3471.35,
+    "prompt_ms": 702.3,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 1018
+   },
+   {
+    "elapsed_ms": 3562,
+    "predicted_ms": 2995.05,
+    "prompt_ms": 369.71,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 464
+   },
+   {
+    "elapsed_ms": 2235,
+    "predicted_ms": 1695.85,
+    "prompt_ms": 346.05,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 378
+   }
+  ],
+  "top": [
+   "fb026204644db928",
+   "a886bdf7901e51e6",
+   "838bb913eef241a9",
+   "7673b3ca55345ba5"
+  ],
+  "trace": {
+   "657fb70bac9a369e": {
+    "reader": "SCREEN_SHARE",
+    "review": "SHARE",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "e892698940ce01f6"
+    ]
+   },
+   "7673b3ca55345ba5": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "92911a6ca99a5271"
+    ]
+   },
+   "798eb6ff378c83ed": {
+    "reader": "SCREEN_CONDITIONAL",
+    "review": "CONDITIONAL",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "6e9af2ab81ead81b"
+    ]
+   },
+   "838bb913eef241a9": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2440e73ebcfb3384"
+    ]
+   },
+   "a886bdf7901e51e6": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "e3ebec11c6eed797"
+    ]
+   },
+   "fb026204644db928": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "7f0073741c4f4d92"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "PUBLISHED_ONLY": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "11",
+  "details": 6,
+  "extra": [
+   "56fda78f84c511e7"
+  ],
+  "model": [
+   [
+    "local_tenure",
+    "OK",
+    525
+   ],
+   [
+    "local_catalog",
+    "OK",
+    498
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    510
+   ]
+  ],
+  "ms": 8281,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 2406,
+    "predicted_ms": 1614.66,
+    "prompt_ms": 609.18,
+    "status": "OK",
+    "task": "local_tenure",
+    "tokens": 525
+   },
+   {
+    "elapsed_ms": 1516,
+    "predicted_ms": 882.46,
+    "prompt_ms": 428.18,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 498
+   },
+   {
+    "elapsed_ms": 2078,
+    "predicted_ms": 1456.05,
+    "prompt_ms": 428.85,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 510
+   }
+  ],
+  "top": [
+   "7633bcb24d2cf4b9",
+   "65d5d26ce893c901",
+   "952d50c58c0acfd6",
+   "73b6b0af98ca79dc",
+   "aeb79f90288cb9ea"
+  ],
+  "trace": {
+   "56fda78f84c511e7": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8e6c66d49a88cce9"
+    ]
+   },
+   "65d5d26ce893c901": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1795c1a6a278e5ce"
+    ]
+   },
+   "73b6b0af98ca79dc": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8334894e08fc6927"
+    ]
+   },
+   "7633bcb24d2cf4b9": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "70c17d6feaff02fe"
+    ]
+   },
+   "952d50c58c0acfd6": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "a9ab0ca437e454ee"
+    ]
+   },
+   "aeb79f90288cb9ea": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "9027ebc5dfced0c3"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "PUBLISHED_ONLY": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 20,
+  "case": "11",
+  "details": 6,
+  "extra": [
+   "56fda78f84c511e7"
+  ],
+  "model": [
+   [
+    "local_tenure",
+    "OK",
+    525
+   ],
+   [
+    "local_catalog",
+    "OK",
+    498
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    510
+   ]
+  ],
+  "ms": 5891,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 2235,
+    "predicted_ms": 1621.35,
+    "prompt_ms": 425.84,
+    "status": "OK",
+    "task": "local_tenure",
+    "tokens": 525
+   },
+   {
+    "elapsed_ms": 1531,
+    "predicted_ms": 889.62,
+    "prompt_ms": 429.85,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 498
+   },
+   {
+    "elapsed_ms": 2094,
+    "predicted_ms": 1455.86,
+    "prompt_ms": 457.84,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 510
+   }
+  ],
+  "top": [
+   "7633bcb24d2cf4b9",
+   "65d5d26ce893c901",
+   "952d50c58c0acfd6",
+   "73b6b0af98ca79dc",
+   "aeb79f90288cb9ea"
+  ],
+  "trace": {
+   "56fda78f84c511e7": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8e6c66d49a88cce9"
+    ]
+   },
+   "65d5d26ce893c901": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1795c1a6a278e5ce"
+    ]
+   },
+   "73b6b0af98ca79dc": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8334894e08fc6927"
+    ]
+   },
+   "7633bcb24d2cf4b9": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "70c17d6feaff02fe"
+    ]
+   },
+   "952d50c58c0acfd6": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "a9ab0ca437e454ee"
+    ]
+   },
+   "aeb79f90288cb9ea": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "9027ebc5dfced0c3"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 3,
+    "NO_NUMERIC_ANCHOR": 2,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "11",
+  "details": 6,
+  "extra": [
+   "56fda78f84c511e7"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    634
+   ],
+   [
+    "local_offers",
+    "OK",
+    398
+   ]
+  ],
+  "ms": 7578,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4281,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 634
+   },
+   {
+    "elapsed_ms": 3281,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 398
+   }
+  ],
+  "top": [
+   "7633bcb24d2cf4b9",
+   "65d5d26ce893c901",
+   "952d50c58c0acfd6",
+   "73b6b0af98ca79dc",
+   "aeb79f90288cb9ea"
+  ],
+  "trace": {
+   "56fda78f84c511e7": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8e6c66d49a88cce9"
+    ]
+   },
+   "65d5d26ce893c901": {
+    "reader": "UNKNOWN",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "1795c1a6a278e5ce"
+    ]
+   },
+   "73b6b0af98ca79dc": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "8334894e08fc6927"
+    ]
+   },
+   "7633bcb24d2cf4b9": {
+    "reader": "NO_NUMERIC_ANCHOR",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "70c17d6feaff02fe"
+    ]
+   },
+   "952d50c58c0acfd6": {
+    "reader": "NO_NUMERIC_ANCHOR",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "a9ab0ca437e454ee"
+    ]
+   },
+   "aeb79f90288cb9ea": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "9027ebc5dfced0c3"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "12",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 1828,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "12",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 172,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "12",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 93,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "UNKNOWN": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 10,
+  "case": "13",
+  "details": 6,
+  "extra": [
+   "0bc893a16e45ec7f"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    658
+   ],
+   [
+    "local_offers",
+    "OK",
+    392
+   ]
+  ],
+  "ms": 10234,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4765,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 658
+   },
+   {
+    "elapsed_ms": 3281,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 392
+   }
+  ],
+  "top": [
+   "f65c35398c8b794f",
+   "7aeb1d013f668979",
+   "943ed5f57fac0159",
+   "47c281e791386c3d",
+   "7b66493fbac4e260"
+  ],
+  "trace": {
+   "0bc893a16e45ec7f": {
+    "reader": "UNKNOWN",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "101a2831c4b56776"
+    ]
+   },
+   "47c281e791386c3d": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "d3e605e7e04c310f"
+    ]
+   },
+   "7aeb1d013f668979": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "6d400394583c6513"
+    ]
+   },
+   "7b66493fbac4e260": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "0822e27ee4e64bf9"
+    ]
+   },
+   "943ed5f57fac0159": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "45edd3c88e4fbf2d"
+    ]
+   },
+   "f65c35398c8b794f": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "899e1df03ee0150b"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "PUBLISHED_ONLY": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "13",
+  "details": 6,
+  "extra": [
+   "0bc893a16e45ec7f"
+  ],
+  "model": [
+   [
+    "local_tenure",
+    "OK",
+    542
+   ],
+   [
+    "local_catalog",
+    "OK",
+    530
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    527
+   ]
+  ],
+  "ms": 6157,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 2234,
+    "predicted_ms": 1620.03,
+    "prompt_ms": 424.2,
+    "status": "OK",
+    "task": "local_tenure",
+    "tokens": 542
+   },
+   {
+    "elapsed_ms": 1829,
+    "predicted_ms": 1203.42,
+    "prompt_ms": 432.32,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 530
+   },
+   {
+    "elapsed_ms": 2078,
+    "predicted_ms": 1463.93,
+    "prompt_ms": 424.6,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 527
+   }
+  ],
+  "top": [
+   "f65c35398c8b794f",
+   "7aeb1d013f668979",
+   "943ed5f57fac0159",
+   "47c281e791386c3d",
+   "7b66493fbac4e260"
+  ],
+  "trace": {
+   "0bc893a16e45ec7f": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "101a2831c4b56776"
+    ]
+   },
+   "47c281e791386c3d": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "d3e605e7e04c310f"
+    ]
+   },
+   "7aeb1d013f668979": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "6d400394583c6513"
+    ]
+   },
+   "7b66493fbac4e260": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "0822e27ee4e64bf9"
+    ]
+   },
+   "943ed5f57fac0159": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "45edd3c88e4fbf2d"
+    ]
+   },
+   "f65c35398c8b794f": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "899e1df03ee0150b"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 6
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "PUBLISHED_ONLY": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "13",
+  "details": 6,
+  "extra": [
+   "0bc893a16e45ec7f"
+  ],
+  "model": [
+   [
+    "local_tenure",
+    "OK",
+    542
+   ],
+   [
+    "local_catalog",
+    "OK",
+    530
+   ],
+   [
+    "local_vacancy",
+    "OK",
+    527
+   ]
+  ],
+  "ms": 6203,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 2250,
+    "predicted_ms": 1628.63,
+    "prompt_ms": 422.75,
+    "status": "OK",
+    "task": "local_tenure",
+    "tokens": 542
+   },
+   {
+    "elapsed_ms": 1812,
+    "predicted_ms": 1198.56,
+    "prompt_ms": 423.45,
+    "status": "OK",
+    "task": "local_catalog",
+    "tokens": 530
+   },
+   {
+    "elapsed_ms": 2078,
+    "predicted_ms": 1464.35,
+    "prompt_ms": 427.05,
+    "status": "OK",
+    "task": "local_vacancy",
+    "tokens": 527
+   }
+  ],
+  "top": [
+   "f65c35398c8b794f",
+   "7aeb1d013f668979",
+   "943ed5f57fac0159",
+   "47c281e791386c3d",
+   "7b66493fbac4e260"
+  ],
+  "trace": {
+   "0bc893a16e45ec7f": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "101a2831c4b56776"
+    ]
+   },
+   "47c281e791386c3d": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "d3e605e7e04c310f"
+    ]
+   },
+   "7aeb1d013f668979": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "6d400394583c6513"
+    ]
+   },
+   "7b66493fbac4e260": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "0822e27ee4e64bf9"
+    ]
+   },
+   "943ed5f57fac0159": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "45edd3c88e4fbf2d"
+    ]
+   },
+   "f65c35398c8b794f": {
+    "reader": "PUBLISHED_ONLY",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "899e1df03ee0150b"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [
+   "67faa104e197a1c3"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 26,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 5,
+    "location.area": 1
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "RENT_ONLY": 1,
+    "SCREEN_SHARE": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "14",
+  "details": 6,
+  "extra": [
+   "ddf3b386748bfc5f"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    976
+   ],
+   [
+    "local_offers",
+    "OK",
+    469
+   ],
+   [
+    "local_statement",
+    "OK",
+    386
+   ]
+  ],
+  "ms": 13235,
+  "price_proof": [
+   "67faa104e197a1c3"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4610,
+    "predicted_ms": 3445.72,
+    "prompt_ms": 964.18,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 976
+   },
+   {
+    "elapsed_ms": 3500,
+    "predicted_ms": 2947.8,
+    "prompt_ms": 363.69,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 469
+   },
+   {
+    "elapsed_ms": 2234,
+    "predicted_ms": 1699.95,
+    "prompt_ms": 348.59,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 386
+   }
+  ],
+  "top": [
+   "67faa104e197a1c3",
+   "2a9d5bd4900efa0c",
+   "2c1700e0e2fe40a1",
+   "f19f76d6662be512",
+   "6a7e51b619d5cf6d"
+  ],
+  "trace": {
+   "2a9d5bd4900efa0c": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "d5604fdceb57facf"
+    ]
+   },
+   "2c1700e0e2fe40a1": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2420ba4b12e14964"
+    ]
+   },
+   "67faa104e197a1c3": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "89ba95197ae36225"
+    ]
+   },
+   "6a7e51b619d5cf6d": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "a520ce773250eca9"
+    ]
+   },
+   "ddf3b386748bfc5f": {
+    "reader": "SCREEN_SHARE",
+    "review": "SHARE",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "f67a0e3fc6dc6277"
+    ]
+   },
+   "f19f76d6662be512": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "7615f0f974af22dc"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [
+   "67faa104e197a1c3"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 26,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 5,
+    "location.area": 1
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "RENT_ONLY": 1,
+    "SCREEN_SHARE": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "14",
+  "details": 6,
+  "extra": [
+   "ddf3b386748bfc5f"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    976
+   ],
+   [
+    "local_offers",
+    "OK",
+    469
+   ],
+   [
+    "local_statement",
+    "OK",
+    386
+   ]
+  ],
+  "ms": 10828,
+  "price_proof": [
+   "67faa104e197a1c3"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4329,
+    "predicted_ms": 3446.25,
+    "prompt_ms": 681.02,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 976
+   },
+   {
+    "elapsed_ms": 3500,
+    "predicted_ms": 2931.76,
+    "prompt_ms": 365.74,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 469
+   },
+   {
+    "elapsed_ms": 2234,
+    "predicted_ms": 1699.08,
+    "prompt_ms": 349.36,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 386
+   }
+  ],
+  "top": [
+   "67faa104e197a1c3",
+   "2a9d5bd4900efa0c",
+   "2c1700e0e2fe40a1",
+   "f19f76d6662be512",
+   "6a7e51b619d5cf6d"
+  ],
+  "trace": {
+   "2a9d5bd4900efa0c": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "d5604fdceb57facf"
+    ]
+   },
+   "2c1700e0e2fe40a1": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2420ba4b12e14964"
+    ]
+   },
+   "67faa104e197a1c3": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "89ba95197ae36225"
+    ]
+   },
+   "6a7e51b619d5cf6d": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "a520ce773250eca9"
+    ]
+   },
+   "ddf3b386748bfc5f": {
+    "reader": "SCREEN_SHARE",
+    "review": "SHARE",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "f67a0e3fc6dc6277"
+    ]
+   },
+   "f19f76d6662be512": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "7615f0f974af22dc"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [
+   "67faa104e197a1c3"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 26,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 5
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 4,
+    "RENT_ONLY": 1,
+    "REVIEW_SHARE": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "14",
+  "details": 6,
+  "extra": [
+   "ddf3b386748bfc5f"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    812
+   ],
+   [
+    "local_offers",
+    "OK",
+    425
+   ],
+   [
+    "local_statement",
+    "OK",
+    386
+   ]
+  ],
+  "ms": 9687,
+  "price_proof": [
+   "67faa104e197a1c3"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3156,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 812
+   },
+   {
+    "elapsed_ms": 3562,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 425
+   },
+   {
+    "elapsed_ms": 2235,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 386
+   }
+  ],
+  "top": [
+   "67faa104e197a1c3",
+   "2a9d5bd4900efa0c",
+   "2c1700e0e2fe40a1",
+   "f19f76d6662be512",
+   "6a7e51b619d5cf6d"
+  ],
+  "trace": {
+   "2a9d5bd4900efa0c": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "d5604fdceb57facf"
+    ]
+   },
+   "2c1700e0e2fe40a1": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "2420ba4b12e14964"
+    ]
+   },
+   "67faa104e197a1c3": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "89ba95197ae36225"
+    ]
+   },
+   "6a7e51b619d5cf6d": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "a520ce773250eca9"
+    ]
+   },
+   "ddf3b386748bfc5f": {
+    "reader": "REVIEW_SHARE",
+    "review": "SHARE",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "f67a0e3fc6dc6277"
+    ]
+   },
+   "f19f76d6662be512": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "7615f0f974af22dc"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 5,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 1,
+    "floor_area.min": 1,
+    "location.area": 1
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "CARD_DISAGREES": 1,
+    "NO_PRICE_DECISION": 5
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "15",
+  "details": 6,
+  "extra": [
+   "780c13ef5a26ed60",
+   "1eac2cbae8e0f785"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    665
+   ],
+   [
+    "local_offers",
+    "OK",
+    832
+   ]
+  ],
+  "ms": 8438,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 1938,
+    "predicted_ms": 851.63,
+    "prompt_ms": 866.08,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 665
+   },
+   {
+    "elapsed_ms": 3860,
+    "predicted_ms": 3007.91,
+    "prompt_ms": 646.29,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 832
+   }
+  ],
+  "top": [],
+  "trace": {
+   "1eac2cbae8e0f785": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "5cd5d5d646c35650"
+    ]
+   },
+   "780c13ef5a26ed60": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "61c8cd86edc2dd41"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 5,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 1,
+    "floor_area.min": 1
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "CARD_DISAGREES": 1,
+    "NO_PRICE_DECISION": 5
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "15",
+  "details": 6,
+  "extra": [
+   "780c13ef5a26ed60",
+   "1eac2cbae8e0f785"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    597
+   ],
+   [
+    "local_offers",
+    "OK",
+    786
+   ]
+  ],
+  "ms": 5328,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 1609,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 597
+   },
+   {
+    "elapsed_ms": 3688,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 786
+   }
+  ],
+  "top": [],
+  "trace": {
+   "1eac2cbae8e0f785": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "5cd5d5d646c35650"
+    ]
+   },
+   "780c13ef5a26ed60": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "61c8cd86edc2dd41"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 5,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 1,
+    "floor_area.min": 1,
+    "location.area": 1
+   },
+   "observations": 20,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "CARD_DISAGREES": 1,
+    "NO_PRICE_DECISION": 5
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 2,
+  "cards": 20,
+  "case": "15",
+  "details": 6,
+  "extra": [
+   "780c13ef5a26ed60",
+   "1eac2cbae8e0f785"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    665
+   ],
+   [
+    "local_offers",
+    "OK",
+    832
+   ]
+  ],
+  "ms": 5468,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 1578,
+    "predicted_ms": 845.87,
+    "prompt_ms": 540.74,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 665
+   },
+   {
+    "elapsed_ms": 3859,
+    "predicted_ms": 3036.35,
+    "prompt_ms": 625.07,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 832
+   }
+  ],
+  "top": [],
+  "trace": {
+   "1eac2cbae8e0f785": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "5cd5d5d646c35650"
+    ]
+   },
+   "780c13ef5a26ed60": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "61c8cd86edc2dd41"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 1,
+   "cards_seen": 18,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 1,
+    "floor_area.min": 1
+   },
+   "observations": 1,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "RESTRICTION": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 1,
+  "cards": 1,
+  "case": "16",
+  "details": 1,
+  "extra": [
+   "1147ae41576525b1"
+  ],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    652
+   ]
+  ],
+  "ms": 8328,
+  "price_proof": [],
+  "reads": 6,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 5719,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 652
+   }
+  ],
+  "top": [],
+  "trace": {
+   "1147ae41576525b1": {
+    "reader": "RESTRICTION",
+    "review": "RESTRICTION",
+    "source": "Trọ Hà Nội",
+    "version": [
+     "cd52fb9e628178e9"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 1,
+   "cards_seen": 18,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 1,
+    "floor_area.min": 1
+   },
+   "observations": 1,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "SCREEN_UNIT": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 1,
+  "case": "16",
+  "details": 1,
+  "extra": [],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    685
+   ],
+   [
+    "local_statement",
+    "INVALID",
+    null
+   ],
+   [
+    "local_screen",
+    "OK",
+    420
+   ]
+  ],
+  "ms": 12985,
+  "price_proof": [],
+  "reads": 6,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 5375,
+    "predicted_ms": 4747.79,
+    "prompt_ms": 429.65,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 685
+   },
+   {
+    "elapsed_ms": 5984,
+    "failure": "incomplete",
+    "status": "INVALID",
+    "task": "local_statement"
+   },
+   {
+    "elapsed_ms": 1407,
+    "predicted_ms": 812.63,
+    "prompt_ms": 401.08,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 420
+   }
+  ],
+  "top": [
+   "1147ae41576525b1"
+  ],
+  "trace": {
+   "1147ae41576525b1": {
+    "reader": "SCREEN_UNIT",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "cd52fb9e628178e9"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 1,
+   "cards_seen": 18,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 1,
+    "floor_area.min": 1
+   },
+   "observations": 1,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "SCREEN_UNIT": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 1,
+  "case": "16",
+  "details": 1,
+  "extra": [],
+  "model": [
+   [
+    "local_offers",
+    "OK",
+    685
+   ],
+   [
+    "local_statement",
+    "INVALID",
+    null
+   ],
+   [
+    "local_screen",
+    "OK",
+    420
+   ]
+  ],
+  "ms": 13187,
+  "price_proof": [],
+  "reads": 6,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 5375,
+    "predicted_ms": 4755.05,
+    "prompt_ms": 431.06,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 685
+   },
+   {
+    "elapsed_ms": 6047,
+    "failure": "incomplete",
+    "status": "INVALID",
+    "task": "local_statement"
+   },
+   {
+    "elapsed_ms": 1453,
+    "predicted_ms": 831.98,
+    "prompt_ms": 419.99,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 420
+   }
+  ],
+  "top": [
+   "1147ae41576525b1"
+  ],
+  "trace": {
+   "1147ae41576525b1": {
+    "reader": "SCREEN_UNIT",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "cd52fb9e628178e9"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 6,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 9,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 9,
+  "case": "17",
+  "details": 6,
+  "extra": [
+   "6f14d06eed26f86e",
+   "b4979890635ad077"
+  ],
+  "model": [],
+  "ms": 2672,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {
+   "6f14d06eed26f86e": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "36e69d48b78a3817"
+    ]
+   },
+   "b4979890635ad077": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "14893f849423fa63"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 6,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 9,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 9,
+  "case": "17",
+  "details": 6,
+  "extra": [
+   "6f14d06eed26f86e",
+   "b4979890635ad077"
+  ],
+  "model": [],
+  "ms": 15,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {
+   "6f14d06eed26f86e": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "36e69d48b78a3817"
+    ]
+   },
+   "b4979890635ad077": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "14893f849423fa63"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 60,
+   "excluded": 6,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 9,
+   "outside_top": 0,
+   "reader_outcomes": {
+    "NO_PRICE_DECISION": 6
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 9,
+  "case": "17",
+  "details": 6,
+  "extra": [
+   "6f14d06eed26f86e",
+   "b4979890635ad077"
+  ],
+  "model": [],
+  "ms": 16,
+  "price_proof": [],
+  "reads": 9,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {
+   "6f14d06eed26f86e": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "36e69d48b78a3817"
+    ]
+   },
+   "b4979890635ad077": {
+    "reader": "NO_PRICE_DECISION",
+    "review": null,
+    "source": "eno.vn",
+    "version": [
+     "14893f849423fa63"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [
+   "55e6f5c585a535eb"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 3
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "18",
+  "details": 6,
+  "extra": [
+   "9a737cc30c220a0b"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    991
+   ],
+   [
+    "local_offers",
+    "OK",
+    487
+   ],
+   [
+    "local_statement",
+    "OK",
+    404
+   ]
+  ],
+  "ms": 13079,
+  "price_proof": [
+   "55e6f5c585a535eb"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4547,
+    "predicted_ms": 3406.38,
+    "prompt_ms": 945.75,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 991
+   },
+   {
+    "elapsed_ms": 3500,
+    "predicted_ms": 2935.5,
+    "prompt_ms": 365.38,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 487
+   },
+   {
+    "elapsed_ms": 2250,
+    "predicted_ms": 1701.21,
+    "prompt_ms": 351.2,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 404
+   }
+  ],
+  "top": [
+   "55e6f5c585a535eb",
+   "71fc17a475f96359",
+   "d1f5b2af3a1320b2",
+   "32908002cc2cc2a0",
+   "ee5979f945da7a49"
+  ],
+  "trace": {
+   "32908002cc2cc2a0": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "850e3ac58a765137"
+    ]
+   },
+   "55e6f5c585a535eb": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "5a8730b5bc94b8e5"
+    ]
+   },
+   "71fc17a475f96359": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "51e229afc0b0b0b6"
+    ]
+   },
+   "9a737cc30c220a0b": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "0fbcd0c9dffa2654"
+    ]
+   },
+   "d1f5b2af3a1320b2": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "678a8f035f1f989b"
+    ]
+   },
+   "ee5979f945da7a49": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "f87e65a8dcee09ab"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [
+   "55e6f5c585a535eb"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 3
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "18",
+  "details": 6,
+  "extra": [
+   "9a737cc30c220a0b"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    825
+   ],
+   [
+    "local_offers",
+    "OK",
+    434
+   ],
+   [
+    "local_statement",
+    "OK",
+    404
+   ]
+  ],
+  "ms": 9609,
+  "price_proof": [
+   "55e6f5c585a535eb"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 3187,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 825
+   },
+   {
+    "elapsed_ms": 3328,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 434
+   },
+   {
+    "elapsed_ms": 2266,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 404
+   }
+  ],
+  "top": [
+   "55e6f5c585a535eb",
+   "71fc17a475f96359",
+   "d1f5b2af3a1320b2",
+   "32908002cc2cc2a0",
+   "ee5979f945da7a49"
+  ],
+  "trace": {
+   "32908002cc2cc2a0": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "850e3ac58a765137"
+    ]
+   },
+   "55e6f5c585a535eb": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "5a8730b5bc94b8e5"
+    ]
+   },
+   "71fc17a475f96359": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "51e229afc0b0b0b6"
+    ]
+   },
+   "9a737cc30c220a0b": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "0fbcd0c9dffa2654"
+    ]
+   },
+   "d1f5b2af3a1320b2": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "678a8f035f1f989b"
+    ]
+   },
+   "ee5979f945da7a49": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "f87e65a8dcee09ab"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "directory",
+    "OK",
+    1
+   ],
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "page",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ],
+   [
+    "portal_detail",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [
+   "55e6f5c585a535eb"
+  ],
+  "audit": {
+   "assessed": 6,
+   "cards_seen": 44,
+   "excluded": 0,
+   "hard_offers": 1,
+   "hard_units": 0,
+   "missing_by_field": {
+    "budget.max": 5,
+    "floor_area.min": 3
+   },
+   "observations": 10,
+   "outside_top": 1,
+   "reader_outcomes": {
+    "BUDGET": 5,
+    "RENT_ONLY": 1
+   },
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 3,
+  "cards": 10,
+  "case": "18",
+  "details": 6,
+  "extra": [
+   "9a737cc30c220a0b"
+  ],
+  "model": [
+   [
+    "local_screen",
+    "OK",
+    991
+   ],
+   [
+    "local_offers",
+    "OK",
+    487
+   ],
+   [
+    "local_statement",
+    "OK",
+    404
+   ]
+  ],
+  "ms": 10844,
+  "price_proof": [
+   "55e6f5c585a535eb"
+  ],
+  "reads": 11,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [
+   {
+    "elapsed_ms": 4296,
+    "predicted_ms": 3415.46,
+    "prompt_ms": 689.53,
+    "status": "OK",
+    "task": "local_screen",
+    "tokens": 991
+   },
+   {
+    "elapsed_ms": 3516,
+    "predicted_ms": 2955.91,
+    "prompt_ms": 365.02,
+    "status": "OK",
+    "task": "local_offers",
+    "tokens": 487
+   },
+   {
+    "elapsed_ms": 2266,
+    "predicted_ms": 1708.88,
+    "prompt_ms": 353.41,
+    "status": "OK",
+    "task": "local_statement",
+    "tokens": 404
+   }
+  ],
+  "top": [
+   "55e6f5c585a535eb",
+   "71fc17a475f96359",
+   "d1f5b2af3a1320b2",
+   "32908002cc2cc2a0",
+   "ee5979f945da7a49"
+  ],
+  "trace": {
+   "32908002cc2cc2a0": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "850e3ac58a765137"
+    ]
+   },
+   "55e6f5c585a535eb": {
+    "reader": "RENT_ONLY",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "5a8730b5bc94b8e5"
+    ]
+   },
+   "71fc17a475f96359": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "51e229afc0b0b0b6"
+    ]
+   },
+   "9a737cc30c220a0b": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "0fbcd0c9dffa2654"
+    ]
+   },
+   "d1f5b2af3a1320b2": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "678a8f035f1f989b"
+    ]
+   },
+   "ee5979f945da7a49": {
+    "reader": "BUDGET",
+    "review": null,
+    "source": "Trọ Hà Nội",
+    "version": [
+     "f87e65a8dcee09ab"
+    ]
+   }
+  }
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "RATE_LIMITED",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "19",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 1078,
+  "price_proof": [],
+  "reads": 4,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "RATE_LIMITED",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "19",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 4,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "hausto",
+    "OK",
+    1
+   ],
+   [
+    "helprent",
+    "RATE_LIMITED",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "19",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 15,
+  "price_proof": [],
+  "reads": 4,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "20",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 407,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "20",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "20",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "21",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 407,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "21",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "21",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 100,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "22",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 1000,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 100,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "22",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 100,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "22",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 16,
+  "price_proof": [],
+  "reads": 5,
+  "stop": "BUDGET_EXHAUSTED",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 42,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "23",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 688,
+  "price_proof": [],
+  "reads": 4,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 42,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "23",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 16,
+  "price_proof": [],
+  "reads": 4,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 42,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "23",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 4,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "candidate",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "24",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 453,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "frozen",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "24",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 16,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ },
+ {
+  "actions": [
+   [
+    "eno",
+    "OK",
+    1
+   ],
+   [
+    "eno",
+    "OK",
+    1
+   ]
+  ],
+  "arm": "prior",
+  "asserted": [],
+  "audit": {
+   "assessed": 0,
+   "cards_seen": 0,
+   "excluded": 0,
+   "hard_offers": 0,
+   "hard_units": 0,
+   "missing_by_field": {},
+   "observations": 0,
+   "outside_top": 0,
+   "reader_outcomes": {},
+   "top_identified": 0,
+   "unreadable_web_hits": 0
+  },
+  "calls": 0,
+  "cards": 0,
+  "case": "24",
+  "details": 0,
+  "extra": [],
+  "model": [],
+  "ms": 0,
+  "price_proof": [],
+  "reads": 2,
+  "stop": "NO_MORE_ACTIONS",
+  "timings": [],
+  "top": [],
+  "trace": {}
+ }
+]

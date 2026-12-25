@@ -16,6 +16,10 @@ from .domain import InputModel
 COSTING = {"WALK": "pedestrian", "BICYCLE": "bicycle", "MOTORBIKE": "motorcycle", "CAR": "auto"}
 
 
+def valhalla_url() -> str:
+    return os.getenv("F02_VALHALLA_URL", "https://valhalla1.openstreetmap.de").rstrip("/")
+
+
 class Point(InputModel):
     lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
     lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
@@ -136,7 +140,7 @@ async def measure_route(client: httpx.AsyncClient, body: RouteQuery) -> Journey:
         "shape_format": "polyline6",
         "directions_type": "none",
     }
-    url = os.getenv("F02_VALHALLA_URL", "https://valhalla1.openstreetmap.de").rstrip("/")
+    url = valhalla_url()
     res = await client.get(
         url + "/route", params={"json": json.dumps(params, separators=(",", ":"))}
     )

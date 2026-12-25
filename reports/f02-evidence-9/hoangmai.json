@@ -1,0 +1,34 @@
+{
+  "digest": {
+    "119f0854b111": "8dda39dc7577a8c864494b8e1c22951c0cd334762dff03fef2e9c5697ab996d6",
+    "42671a9614bf": "1e715507fa654fb8ff7fb92b1e48a82cfee47778288964c17f3a82e040a882fd",
+    "07f0784df600": "df776c1999a23031981a3dd0df6411b5c3393cd27a7bfffe6e1716d547329795",
+    "443d64d84769": "686f21cb52f7a753e2fd267e24cee41fd6e08e0212ac8fc1d9436f152dd955ac",
+    "c1c208697bbd": "67e7d8045fc032bdeca4856eb20ded835e84c173f9f0f939cd7af52a7324d399",
+    "187c3173085d": "ea25545b0370d746b9450a825e7a9540c3911dcb3a873654c934fc21f37f3752"
+  },
+  "counts": {
+    "found": 24,
+    "cards": 19,
+    "detail": 7,
+    "typed": 0,
+    "outside_single_price": 1,
+    "eligible": 6
+  },
+  "observations": {
+    "https://trohanoi.com/ha-noi/hoang-mai/phong-gia-2-4-trieu-tai-ngo-169-hoang-mai-co-dieu-hoa-nong-lanh.119f0854b111": "2026-12-25T00:05:16.725918Z",
+    "https://trohanoi.com/ha-noi/hoang-mai/phong-12m2-gia-2-6-trieu-tai-thinh-liet-hoang-mai-co-dieu-hoa.42671a9614bf": "2026-12-25T00:05:16.902245Z",
+    "https://trohanoi.com/ha-noi/hoang-mai/phong-day-du-noi-that-2-8-trieu-tai-hung-phuc-yen-so-khong-chung-chu.07f0784df600": "2026-12-25T00:05:17.084839Z",
+    "https://trohanoi.com/ha-noi/hoang-mai/phong-rong-co-ban-cong-tai-ngo-2-hoang-liet-gia-3-trieu.443d64d84769": "2026-12-25T00:05:17.279806Z",
+    "https://trohanoi.com/ha-noi/hoang-mai/phong-tro-259-dinh-cong-co-ban-cong-cua-so-gia-2-9-trieu-thang.c1c208697bbd": "2026-12-25T00:05:17.680306Z",
+    "https://trohanoi.com/ha-noi/hoang-mai/phong-tang-2-tai-61-ngo-173-tam-trinh-gia-3-5-trieu-noi-that-co-ban.187c3173085d": "2026-12-25T00:05:17.858229Z"
+  },
+  "labels": {
+    "119f0854b111": "whole",
+    "42671a9614bf": "whole",
+    "07f0784df600": "whole",
+    "443d64d84769": "whole",
+    "c1c208697bbd": "whole",
+    "187c3173085d": "whole"
+  }
+}

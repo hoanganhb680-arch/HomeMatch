@@ -1,0 +1,324 @@
+[
+ {
+  "area": "Hà Đông, Hà Nội",
+  "primary": 5,
+  "held": 5,
+  "status": "COMPLETED",
+  "reader": {
+   "BUDGET": 12,
+   "RENT_ONLY": 1,
+   "SCREEN_SHARE": 1,
+   "NO_PRICE_DECISION": 6
+  },
+  "attempts": [
+   {
+    "task": "local_screen",
+    "status": "OK",
+    "tokens": 1289,
+    "prompt_n": 1198,
+    "documents": 6,
+    "invoke_ms": 4620.44,
+    "prompt_ms": 2516.83,
+    "elapsed_ms": 4621,
+    "predicted_n": 91,
+    "predicted_ms": 2080.43,
+    "remaining_ms": 37394,
+    "validation_ms": 0.11
+   },
+   {
+    "task": "local_offers",
+    "status": "OK",
+    "tokens": 486,
+    "prompt_n": 364,
+    "invoke_ms": 3225.49,
+    "prompt_ms": 364.2,
+    "elapsed_ms": 3226,
+    "predicted_n": 122,
+    "predicted_ms": 2840.92,
+    "remaining_ms": 32740,
+    "validation_ms": 0.14
+   },
+   {
+    "task": "local_statement",
+    "status": "OK",
+    "tokens": 403,
+    "prompt_n": 330,
+    "invoke_ms": 1949.95,
+    "prompt_ms": 352.19,
+    "elapsed_ms": 1950,
+    "predicted_n": 73,
+    "predicted_ms": 1576.96,
+    "remaining_ms": 29477,
+    "validation_ms": 0.09
+   }
+  ]
+ },
+ {
+  "area": "Đống Đa",
+  "primary": 4,
+  "held": 5,
+  "status": "COMPLETED",
+  "reader": {
+   "BUDGET": 16,
+   "RENT_ONLY": 1
+  },
+  "attempts": [
+   {
+    "task": "local_screen",
+    "status": "OK",
+    "tokens": 755,
+    "prompt_n": 660,
+    "documents": 6,
+    "invoke_ms": 2969.26,
+    "prompt_ms": 817.09,
+    "elapsed_ms": 2969,
+    "predicted_n": 95,
+    "predicted_ms": 2133.31,
+    "remaining_ms": 38137,
+    "validation_ms": 0.1
+   },
+   {
+    "task": "local_offers",
+    "status": "OK",
+    "tokens": 439,
+    "prompt_n": 320,
+    "invoke_ms": 3166.35,
+    "prompt_ms": 349.42,
+    "elapsed_ms": 3166,
+    "predicted_n": 119,
+    "predicted_ms": 2796.58,
+    "remaining_ms": 35137,
+    "validation_ms": 0.09
+   },
+   {
+    "task": "local_statement",
+    "status": "OK",
+    "tokens": 357,
+    "prompt_n": 286,
+    "invoke_ms": 1886.98,
+    "prompt_ms": 331.31,
+    "elapsed_ms": 1887,
+    "predicted_n": 71,
+    "predicted_ms": 1533.9,
+    "remaining_ms": 31930,
+    "validation_ms": 0.07
+   }
+  ]
+ },
+ {
+  "area": "Đống Đa, Hà Nội",
+  "primary": 1,
+  "held": 5,
+  "status": "COMPLETED",
+  "reader": {
+   "BUDGET": 16,
+   "RENT_ONLY": 1
+  },
+  "attempts": [
+   {
+    "task": "local_screen",
+    "status": "UNAVAILABLE",
+    "failure": "ReadTimeout",
+    "documents": 6,
+    "elapsed_ms": 6014,
+    "remaining_ms": 36426
+   },
+   {
+    "task": "local_offers",
+    "status": "OK",
+    "tokens": 450,
+    "prompt_n": 329,
+    "invoke_ms": 3209.31,
+    "prompt_ms": 370.22,
+    "elapsed_ms": 3209,
+    "predicted_n": 121,
+    "predicted_ms": 2808.39,
+    "remaining_ms": 30364,
+    "validation_ms": 0.13
+   },
+   {
+    "task": "local_statement",
+    "status": "OK",
+    "tokens": 368,
+    "prompt_n": 295,
+    "invoke_ms": 1968.42,
+    "prompt_ms": 355.95,
+    "elapsed_ms": 1969,
+    "predicted_n": 73,
+    "predicted_ms": 1590.46,
+    "remaining_ms": 27120,
+    "validation_ms": 0.12
+   }
+  ]
+ },
+ {
+  "area": "",
+  "primary": 0,
+  "held": 5,
+  "status": "COMPLETED",
+  "reader": {
+   "BUDGET": 14,
+   "INELIGIBLE": 3,
+   "READ_FAILED": 1,
+   "SCREEN_UNIT": 2
+  },
+  "attempts": [
+   {
+    "task": "local_screen",
+    "status": "OK",
+    "tokens": 1607,
+    "prompt_n": 1516,
+    "prompt_ms": 1049.04,
+    "elapsed_ms": 4286,
+    "predicted_n": 91,
+    "predicted_ms": 2133.89
+   },
+   {
+    "task": "local_offers",
+    "status": "UNAVAILABLE",
+    "failure": "ReadTimeout",
+    "elapsed_ms": 6017
+   },
+   {
+    "task": "local_screen",
+    "status": "OK",
+    "tokens": 1375,
+    "prompt_n": 1312,
+    "prompt_ms": 947.38,
+    "elapsed_ms": 2547,
+    "predicted_n": 63,
+    "predicted_ms": 1528
+   }
+  ]
+ },
+ {
+  "area": "Hà Đông, Hà Nội",
+  "primary": 5,
+  "held": 5,
+  "status": "COMPLETED",
+  "reader": {
+   "BUDGET": 12,
+   "RENT_ONLY": 1,
+   "SCREEN_SHARE": 1,
+   "NO_PRICE_DECISION": 6
+  },
+  "attempts": [
+   {
+    "task": "local_screen",
+    "status": "OK",
+    "tokens": 1289,
+    "prompt_n": 1198,
+    "prompt_ms": 1141.74,
+    "elapsed_ms": 3278,
+    "predicted_n": 91,
+    "predicted_ms": 2104.13
+   },
+   {
+    "task": "local_offers",
+    "status": "OK",
+    "tokens": 486,
+    "prompt_n": 364,
+    "prompt_ms": 365.3,
+    "elapsed_ms": 3228,
+    "predicted_n": 122,
+    "predicted_ms": 2828.67
+   },
+   {
+    "task": "local_statement",
+    "status": "OK",
+    "tokens": 403,
+    "prompt_n": 330,
+    "prompt_ms": 355.5,
+    "elapsed_ms": 1960,
+    "predicted_n": 73,
+    "predicted_ms": 1579.71
+   }
+  ]
+ },
+ {
+  "area": "Đống Đa, Hà Nội",
+  "primary": 5,
+  "held": 5,
+  "status": "COMPLETED",
+  "reader": {
+   "BUDGET": 16,
+   "RENT_ONLY": 1
+  },
+  "attempts": [
+   {
+    "task": "local_screen",
+    "status": "OK",
+    "tokens": 832,
+    "prompt_n": 678,
+    "prompt_ms": 762.63,
+    "elapsed_ms": 4247,
+    "predicted_n": 154,
+    "predicted_ms": 3433.55
+   },
+   {
+    "task": "local_offers",
+    "status": "OK",
+    "tokens": 450,
+    "prompt_n": 329,
+    "prompt_ms": 359.91,
+    "elapsed_ms": 3199,
+    "predicted_n": 121,
+    "predicted_ms": 2812.23
+   },
+   {
+    "task": "local_statement",
+    "status": "OK",
+    "tokens": 368,
+    "prompt_n": 295,
+    "prompt_ms": 355.07,
+    "elapsed_ms": 1963,
+    "predicted_n": 73,
+    "predicted_ms": 1590.83
+   }
+  ]
+ },
+ {
+  "area": "Hà Đông",
+  "primary": 0,
+  "held": 5,
+  "status": "COMPLETED",
+  "reader": {
+   "BUDGET": 17,
+   "RENT_ONLY": 1,
+   "SCREEN_SHARE": 1,
+   "NO_PRICE_DECISION": 1
+  },
+  "attempts": [
+   {
+    "task": "local_screen",
+    "status": "OK",
+    "tokens": 1272,
+    "prompt_n": 1179,
+    "prompt_ms": 874.18,
+    "elapsed_ms": 5512,
+    "predicted_n": 93,
+    "predicted_ms": 2129.2
+   },
+   {
+    "task": "local_offers",
+    "status": "OK",
+    "tokens": 486,
+    "prompt_n": 364,
+    "prompt_ms": 370.75,
+    "elapsed_ms": 3280,
+    "predicted_n": 122,
+    "predicted_ms": 2884.5
+   },
+   {
+    "task": "local_statement",
+    "status": "OK",
+    "tokens": 403,
+    "prompt_n": 330,
+    "prompt_ms": 358.8,
+    "elapsed_ms": 1956,
+    "predicted_n": 73,
+    "predicted_ms": 1574.1
+   }
+  ]
+ }
+]

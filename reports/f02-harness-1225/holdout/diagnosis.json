@@ -1,0 +1,82 @@
+{
+  "delta": {
+    "frozen": {
+      "added": {
+        "displaying_arm_reader": {},
+        "n": 0,
+        "sources": {}
+      },
+      "common": 14,
+      "lost": {
+        "displaying_arm_reader": {
+          "BUDGET": 2
+        },
+        "n": 2,
+        "sources": {
+          "eno.vn": 2
+        }
+      }
+    },
+    "prior": {
+      "added": {
+        "displaying_arm_reader": {},
+        "n": 0,
+        "sources": {}
+      },
+      "common": 14,
+      "lost": {
+        "displaying_arm_reader": {},
+        "n": 0,
+        "sources": {}
+      }
+    }
+  },
+  "readers": {
+    "candidate": {
+      "calls": {
+        "local_catalog": 6,
+        "local_offers": 9,
+        "local_screen": 11,
+        "local_statement": 8,
+        "local_tenure": 4,
+        "local_vacancy": 6
+      },
+      "provider_errors": {
+        "INVALID": 1
+      },
+      "published_only": {
+        "A": 1,
+        "P": 8
+      },
+      "published_only_assertions": 0
+    },
+    "frozen": {
+      "calls": {
+        "local_offers": 15,
+        "local_screen": 14,
+        "local_statement": 7
+      },
+      "provider_errors": {},
+      "published_only": {},
+      "published_only_assertions": 0
+    },
+    "prior": {
+      "calls": {
+        "local_catalog": 6,
+        "local_offers": 9,
+        "local_screen": 11,
+        "local_statement": 8,
+        "local_tenure": 4,
+        "local_vacancy": 6
+      },
+      "provider_errors": {
+        "INVALID": 1
+      },
+      "published_only": {
+        "A": 1,
+        "P": 8
+      },
+      "published_only_assertions": 0
+    }
+  }
+}

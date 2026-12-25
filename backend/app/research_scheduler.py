@@ -1,14 +1,10 @@
 """Research schedules operate on source pages and individual detail reads."""
 
-import hashlib
-import json
 import os
 from collections import Counter, defaultdict, deque
-from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 
 import httpx
-from bs4 import BeautifulSoup
 
 from . import research_cantho_land as cantho_land
 from . import research_hausto as hausto
@@ -17,46 +13,17 @@ from . import research_pilot as pilot
 from .domain import FIELD_POLICIES, open_conditions, pending_required_condition
 from .listing_evidence import Lead, hard_floor_area, lead_order, requested_types, single_title_area
 from .publisher_locality import area_key, locality_regions, region_key, split_area
+from .research_actions import Action, execute_action
 from .research_discovery import search_phrases, web_engines
-from .research_eno import PublicationIndex, eno_detail, native_category, read_eno
+from .research_eno import PublicationIndex, native_category
 from .research_identity import consolidate
 from .research_intelligence import ResearchModel
 from .research_offers import area_evidence, split_offers
-from .research_queue import EvidenceQueue, suspect_measurement
+from .research_plan import known_value
+from .research_queue import EvidenceQueue, echoes_price, suspect_measurement
 from .research_reads import PublisherReads
-from .research_region import discovery_areas
-from .research_runtime import ENGINES, LIMITS, activity
-from .research_unit_feed import feed_page, feed_settings, feed_units
-from .research_web import discover_web
-
-
-@dataclass(frozen=True)
-class Action:
-    op: str
-    branch: str
-    target: str
-    source: str
-    kind: str = "discovery"
-    card_location: tuple[str, str] | None = None
-    unit_inventory: bool = False
-    verify_area: str | None = None
-    preferred_type: str | None = None
-    offset: int = 0
-    text_search: bool = False
-
-    def checkpoint_key(self):
-        # Scheduling hints do not change the external read or its recovery key.
-        identity = asdict(self)
-        identity.pop("unit_inventory")
-        if not self.offset:
-            identity.pop("offset")
-        if not self.text_search:
-            identity.pop("text_search")
-        if self.preferred_type is None:
-            identity.pop("preferred_type")
-        if self.verify_area is None:
-            identity.pop("verify_area")
-        return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+from .research_runtime import ENGINES, LIMITS, activity, configured_reader
+from .research_unit_feed import feed_settings
 
 
 class Search:
@@ -209,9 +176,12 @@ class Search:
             gained.append(len(additions))
         return tuple(gained)
 
-    def rank_pending_reads(self, assessed, top, minimum, priorities):
+    def rank_pending_reads(self, assessed, top, minimum, priorities, *, queued=None):
         """Estimate the best achievable rank from a detail read, without publishing assumptions."""
-        queued = {a.target for queue in self.queue.values() for a in queue if a.kind == "detail"}
+        if queued is None:
+            queued = {
+                a.target for queue in self.queue.values() for a in queue if a.kind == "detail"
+            }
         result = {}
         for row in assessed:
             targets = queued.intersection([row.url, *row.publication_urls])
@@ -245,7 +215,27 @@ class Search:
                 result[target] = impact
         return result
 
-    def snapshot(self):
+    def verification_impact(self, urls):
+        """Use the same counterfactual as detail scheduling, without publishing it."""
+        inventory = self._assess_inventory()
+        minimum = hard_floor_area(self.document)
+        priorities = known_value(self.document["items"], "priorities")
+        top, _ = self._visible_shortlist(inventory, minimum, priorities)
+        return self.rank_pending_reads(inventory, top, minimum, priorities, queued=urls)
+
+    def _ambiguous_region(self, assessed: Lead) -> bool:
+        return (
+            self.normalized
+            and configured_reader().compact
+            and len(self.possible_regions) > 1
+            and not self.flexible_area
+            and any(
+                f.field in {"location.area", "query.area"} and f.status == "UNKNOWN"
+                for f in assessed.criteria_findings
+            )
+        )
+
+    def _assess_inventory(self) -> list[Lead]:
         rows = (
             row
             for url, row in self.rows.items()
@@ -268,46 +258,63 @@ class Search:
         if self.verified:
             units = [r for r in units if r.observed_at]
         assessed = pilot.assess_leads(units, self.document, self.area, strict_region=self.evidence)
-        minimum = hard_floor_area(self.document)
-        priorities = self.document["items"].get("priorities", {})
-        review_only = []
-        if self.verified and self.ceiling is not None:
-            review_only = [
-                r
-                for r in assessed
-                if r.evidence != "MONTHLY_MENTION"
-                and r.rent_vnd > self.ceiling
-                and r.match_group != "EXCLUDED"
-            ]
-        if self.evidence:
-            review_only.extend(
-                r
-                for r in assessed
-                if (
-                    r.review_reason
-                    or (self.evidence_queue and r.key in self.evidence_queue.pending)
-                )
-                and r.match_group != "EXCLUDED"
-                and r not in review_only
-            )
-        if self.verified and self.area and not self.flexible_area:
-            # Explain contradictory addresses without recommending a guessed location.
-            review_only.extend(
-                r
-                for r in assessed
-                if "location.area" in r.conflicting_fields
-                and r.match_group != "EXCLUDED"
-                and r not in review_only
-            )
+        return [
+            r.model_copy(update={"review_reason": "AMBIGUOUS_REGION"})
+            if not r.review_reason and self._ambiguous_region(r)
+            else r
+            for r in assessed
+        ]
+
+    def _review_only(self, assessed: list[Lead]) -> list[Lead]:
+        """Keep provisional results outside the shortlist, preserving tie order."""
+        over_budget: list[Lead] = []
+        pending: list[Lead] = []
+        area_conflicts: list[Lead] = []
+        for row in assessed:
+            if row.match_group == "EXCLUDED":
+                continue
+            if (
+                self.verified
+                and self.ceiling is not None
+                and row.evidence != "MONTHLY_MENTION"
+                and row.rent_vnd > self.ceiling
+            ):
+                bucket = over_budget
+            elif self.evidence and (
+                row.review_reason
+                or (self.normalized and row.unit_scope_pending and not row.scope_excerpt)
+                or (self.evidence_queue and row.key in self.evidence_queue.pending)
+            ):
+                bucket = pending
+            elif (
+                self.verified
+                and self.area
+                and not self.flexible_area
+                and "location.area" in row.conflicting_fields
+            ):
+                bucket = area_conflicts
+            else:
+                continue
+            if self.normalized and row.unit_scope_pending and not row.review_reason:
+                row = row.model_copy(update={"review_reason": "UNVERIFIED"})
+            bucket.append(row)
+        return over_budget + pending + area_conflicts
+
+    def _visible_shortlist(self, assessed, minimum, priorities):
+        review_only = self._review_only(assessed)
         held = {r.key for r in review_only}
         top, uncertain = pilot.shortlists(
             [r for r in assessed if r.key not in held],
             citywide=not self.area,
             anchor_city=self.city if self.resolve_anchor and self.verified else None,
             min_m2=minimum,
-            priorities=priorities.get("value") if priorities.get("state") == "KNOWN" else None,
+            priorities=priorities,
         )
-        uncertain = (uncertain + sorted(review_only, key=lead_order))[:5]
+        return top, (uncertain + sorted(review_only, key=lead_order))[:5]
+
+    def _shortlist(self, assessed: list[Lead], minimum):
+        priorities = known_value(self.document["items"], "priorities")
+        top, uncertain = self._visible_shortlist(assessed, minimum, priorities)
         if self.adaptive:
             pending = []
             if self.verified:
@@ -317,10 +324,13 @@ class Search:
                 assessed + pending,
                 top,
                 minimum,
-                priorities.get("value") if priorities.get("state") == "KNOWN" else None,
+                priorities,
             )
+        return top, uncertain
+
+    @staticmethod
+    def _evidence_credit(assessed, conditions):
         hard_rooms, claims = set(), set()
-        conditions = open_conditions(self.document)
         needs_verification = pending_required_condition(conditions)
         for row in assessed:
             if row.match_group == "EXCLUDED":
@@ -340,6 +350,9 @@ class Search:
                 and all(f.status == "PASS" for f in hard)
             ):
                 hard_rooms.add(identity)
+        return hard_rooms, claims
+
+    def _source_status(self):
         sources = []
         for name, counts in self.totals.items():
             status = "OK" if counts["ok"] else "UNAVAILABLE"
@@ -349,20 +362,29 @@ class Search:
                 {"name": name, "status": status, "read": counts["cards"] if counts["ok"] else None}
             )
         sources.extend(self.locators)
+        return sources
+
+    def snapshot(self):
+        assessed = self._assess_inventory()
+        minimum = hard_floor_area(self.document)
+        top, uncertain = self._shortlist(assessed, minimum)
+        conditions = open_conditions(self.document)
+        hard_rooms, claims = self._evidence_credit(assessed, conditions)
+        identified = len({r.physical_unit.key for r in top if r.physical_unit})
         report = {
             "schema_version": 2,
             "summary": {
                 "assessed": sum(r.observed_at is not None for r in assessed),
                 "matched": sum(r.match_group == "MATCHES_LISTING" for r in top),
                 "published_vacant": sum(r.availability == "PUBLISHED_VACANT" for r in top),
-                "identified_units": len({r.physical_unit.key for r in top if r.physical_unit}),
+                "identified_units": identified,
             },
             "area": self.area,
             "max_rent_vnd": self.ceiling,
             "min_floor_area_m2": minimum,
             "leads": top,
             "uncertain": uncertain,
-            "sources": sources,
+            "sources": self._source_status(),
             "unverified_conditions": list(dict.fromkeys(n["text"] for n in conditions)),
             "condition_details": conditions,
             "portal_pages": self.pages.copy(),
@@ -388,7 +410,7 @@ class Search:
                 "outside_top": len(eligible) - len(top),
                 "hard_units": len(hard_rooms),
                 "hard_offers": sum(r.match_group == "MATCHES_LISTING" for r in eligible),
-                "top_identified": len({r.physical_unit.key for r in top if r.physical_unit}),
+                "top_identified": identified,
                 "missing_by_field": dict(
                     Counter(
                         f.field
@@ -486,22 +508,38 @@ class Search:
                 assessed = pilot.assess_leads([row], self.document, self.area, strict_region=True)[
                     0
                 ]
-                if assessed.match_group == "EXCLUDED" or not any(
-                    f.field.startswith("budget.") and f.status == "UNKNOWN"
-                    for f in assessed.criteria_findings
-                ):
+                if assessed.match_group == "EXCLUDED":
                     self.model.outcomes[row.key] = "NO_PRICE_DECISION"
+                    return [row]
+                # The price reader cannot establish which region the renter meant.
+                # Keep the source observation neutral for later profile reassessment.
+                if self._ambiguous_region(assessed):
+                    self.model.outcomes[row.key] = "AMBIGUOUS_REGION"
                     return [row]
                 if row.floor_area_m2 is None and suspect_measurement(
                     row, body, hard_floor_area(self.document)
                 ):
                     self.model.outcomes[row.key] = "AREA_REVIEW"
                     return [row.model_copy(update={"review_reason": "AREA"})]
+                # A typed publication can have no narrative beyond its own price.
+                # Keep it provisional. Never treat a failed text read as this case.
+                if (
+                    row.property_type_locator
+                    and row.published_property_type
+                    and row.published_monthly_vnd == row.rent_vnd
+                    and not row.conflicting_fields
+                    and (not body.strip() or echoes_price(row, body))
+                ):
+                    self.model.outcomes[row.key] = "STRUCTURED_ONLY"
+                    return [row]
                 if self.evidence_queue is not None:
                     queued = self.evidence_queue.offer(row, body, detail_title)
                     self.model.outcomes[row.key] = "PENDING" if queued else "INELIGIBLE"
+                    if not queued and row.evidence == "UNCERTAIN_DETAIL":
+                        row = row.model_copy(
+                            update={"review_reason": "UNVERIFIED", "unit_scope_pending": True}
+                        )
                     return [row]
-                return await self.model.normalize(row, body, detail_title=detail_title)
             return await self.model.normalize(row, body, detail_title=detail_title)
         if self.model.local and row.source == "Trọ Hà Nội" and row.evidence == "UNCERTAIN_DETAIL":
             # This reader resolves pricing only. Spend the limited calls first on
@@ -587,271 +625,8 @@ class Search:
                 Action("page", "replan-portal", str(url), "Trọ Hà Nội", verify_area=self.area)
             )
 
-    async def execute(self, a, reads):
-        new, rows, remove, pages = [], [], [], []
-        issues = set()
-        count, locator = 0, None
-        coverage_issue = None
-        pagination = {}
-        if a.op == "resolve":
-            city = await pilot.anchor_city(reads, a.target)
-            return {
-                "city": city,
-                "actions": [],
-                "rows": [],
-                "remove": [],
-                "pages": [],
-                "count": 0,
-                "locator": None,
-            }
-        if a.op == "hausto":
-            count, rows, more, invalid = await hausto.search(
-                reads, a.target, a.offset, self.ceiling
-            )
-            new.extend(
-                Action("hausto_detail", a.branch, r.url, a.source, "detail", verify_area=self.area)
-                for r in sorted(rows, key=lead_order)
-                if not self.area or pilot.portal_area_evidenced(r, self.area)
-            )
-            if more:
-                new.append(replace(a, offset=a.offset + count))
-            if invalid:
-                coverage_issue = "INVALID_CARD"
-        elif a.op == "hausto_detail":
-            row = await hausto.detail(reads, a.target, self.rows.get(a.target), self.ceiling)
-            if row:
-                rows.append(row)
-            else:
-                remove.append(a.target)
-        elif a.op == "helprent":
-            count, rows = await helprent.read_helprent(
-                reads,
-                self.ceiling,
-                self.document,
-                **({"structured_only": True} if self.verified else {}),
-                issues=issues,
-                **(
-                    {
-                        "district": None if self.flexible_area else self.locality,
-                        "reader": self.read_document,
-                    }
-                    if self.normalized
-                    else {}
-                ),
-            )
-        elif a.op == "local_catalog":
-            count, rows = await cantho_land.read_cantho_land(
-                reads,
-                self.ceiling,
-                a.target,
-                self.document,
-                **({"structured_only": True} if self.verified else {}),
-            )
-        elif a.op == "directory":
-            directory_pages = [] if self.federated and a.branch == "area" else None
-            url = await pilot.hanoi_page(reads, a.target, alternatives=directory_pages)
-            if not a.branch.startswith("inbound-") or url.path != "/tim-phong":
-                new.append(Action("page", a.branch, str(url), a.source))
-            if directory_pages:
-                for path in directory_pages:
-                    new.append(
-                        Action(
-                            "page", "aliases", pilot.PORTAL + path, a.source, verify_area=self.area
-                        )
-                    )
-        elif a.op == "region":
-            for locality in await discovery_areas(reads, self.document):
-                new.append(Action("directory", "inbound-" + locality, locality, a.source))
-        elif a.op == "page":
-            response = await reads.get(a.target)
-            response.raise_for_status()
-            count, rows = pilot.campus_leads(
-                response.text,
-                None if self.verified and not self.evidence else self.ceiling,
-                include_intervals=True,
-                structured_only=self.verified,
-            )
-            needs_area_evidence = bool(a.verify_area) or response.url.path == "/tim-phong"
-            pages.append(a.target)
-            link = BeautifulSoup(response.text, "html.parser").select_one("a[rel~=next][href]")
-            if link:
-                url = response.url.join(link["href"])
-                if (
-                    url.host == "trohanoi.com"
-                    and url.scheme == "https"
-                    and url.path == response.url.path
-                ):
-                    new.append(replace(a, target=str(url)))
-            new.extend(
-                Action(
-                    "portal_detail",
-                    a.branch,
-                    row.url,
-                    a.source,
-                    "detail",
-                    verify_area=self.area if needs_area_evidence else None,
-                )
-                for row in sorted(rows, key=lead_order)
-            )
-        elif a.op == "portal_detail":
-            options = await pilot.read_portal_offers(
-                reads,
-                self.rows[a.target],
-                **({"reader": self.read_document} if self.verified else {}),
-            )
-            if not options or options[0].offer_id:
-                remove.append(a.target)
-            rows.extend(
-                option
-                for option in options
-                if self.ceiling is None
-                or option.rent_vnd <= self.ceiling
-                or (self.verified and option.evidence != "MONTHLY_MENTION")
-            )
-        elif a.op == "eno":
-            card_locations = {}
-            count, rows = await read_eno(
-                reads,
-                None if self.verified and not self.normalized else self.ceiling,
-                a.target,
-                detail_limit=0,
-                structured_only=self.verified,
-                card_locations=card_locations,
-                offset=a.offset,
-                text_search=a.text_search,
-                pagination=pagination,
-                scoped_city=None if self.flexible_area else self.city,
-                hard_area=self.area
-                if self.document["items"].get("location.area", {}).get("strength") == "HARD"
-                else None,
-                property_types=[a.preferred_type]
-                if a.preferred_type
-                else requested_types(self.document),
-            )
-            new.extend(
-                Action(
-                    "eno_detail", a.branch, row.url, a.source, "detail", card_locations.get(row.url)
-                )
-                for row in rows
-                if row.publication_id
-            )
-            if self.evidence and not rows and not a.text_search and a.target and self.city:
-                new.append(replace(a, branch="text", text_search=True, offset=0))
-            cursor = pagination.get("next_offset")
-            if pagination.get("capped"):
-                coverage_issue = "SOURCE_CAPPED"
-            elif cursor is not None:
-                if type(cursor) is not int or cursor <= a.offset:
-                    coverage_issue = "CURSOR_STALLED"
-                else:
-                    new.append(
-                        replace(
-                            a,
-                            offset=cursor,
-                            text_search=pagination.get("text_search", a.text_search),
-                        )
-                    )
-        elif a.op == "eno_detail":
-            lead = self.rows[a.target]
-            documents = [] if self.verified else None
-            row = await eno_detail(
-                reads,
-                lead,
-                lead.publication_id,
-                {lead.url: (lead, a.card_location)},
-                documents=documents,
-            )
-            if row and (
-                self.flexible_area
-                or not self.city
-                or region_key(row.published_region) == region_key(self.city)
-            ):
-                if documents:
-                    rows.extend(
-                        await self.read_document(
-                            row,
-                            documents[0],
-                            detail_title=documents[1] if len(documents) > 1 else None,
-                        )
-                    )
-                    if not rows or rows[0].offer_id:
-                        remove.append(lead.url)
-                else:
-                    rows.append(row)
-            else:
-                remove.append(lead.url)
-        elif a.op == "web":
-            result = await discover_web(
-                a.target if self.federated else " ".join(filter(None, ("cho thuê nhà", self.area))),
-                self.web_endpoint,
-                reader=reads,
-                engines=self.engines,
-                federated=self.federated,
-            )
-            locator = result.report
-            for url in result.urls if self.federated else result.urls[:3]:
-                if self.federated and url in self.rows:
-                    continue
-                if hausto.property_url(url):
-                    new.append(
-                        Action(
-                            "hausto_detail",
-                            a.branch,
-                            url,
-                            hausto.SOURCE,
-                            "detail",
-                            verify_area=self.area,
-                        )
-                    )
-                elif not self.city or region_key(self.city) == region_key(pilot.PORTAL_REGION):
-                    new.append(
-                        Action(
-                            "web_detail",
-                            a.branch,
-                            url,
-                            "Trọ Hà Nội",
-                            "detail",
-                            verify_area=self.area or None,
-                        )
-                    )
-        elif a.op == "web_detail":
-            row = await pilot.read_discovered_room(
-                reads,
-                a.target,
-                self.ceiling,
-                **({"structured_only": True} if self.verified else {}),
-            )
-            if row:
-                rows.append(
-                    row.model_copy(update={"discovered_via": "SearXNG"}) if self.federated else row
-                )
-        elif a.op == "feed":
-            ids, more = await feed_page(reads, self.area, int(a.target))
-            count = len(ids)
-            new.extend(
-                Action("feed_detail", a.branch, key, a.source, "detail", unit_inventory=True)
-                for key in ids
-            )
-            if more:
-                new.append(
-                    Action("feed", a.branch, str(int(a.target) + 1), a.source, unit_inventory=True)
-                )
-        elif a.op == "feed_detail":
-            units = await feed_units(reads, a.target)
-            rows = [row for row in units if self.ceiling is None or row.rent_vnd <= self.ceiling]
-        if any(row.disputed_monthly_vnd for row in rows):
-            issues.add("PRICE_CONFLICT")
-        return {
-            "issues": sorted(issues),
-            "actions": [asdict(item) for item in new],
-            "rows": [r.model_dump(mode="json") for r in rows],
-            "remove": remove,
-            "pages": pages,
-            "count": count,
-            "locator": locator,
-            "coverage_issue": coverage_issue,
-            **({"publisher_page": pagination} if a.op == "eno" else {}),
-        }
+    async def execute(self, a: Action, reads: PublisherReads):
+        return await execute_action(self, a, reads)
 
     def checkpoint_observation(self, key, outcome):
         # Never persist raw ad bodies. A pending observation authorizes only a

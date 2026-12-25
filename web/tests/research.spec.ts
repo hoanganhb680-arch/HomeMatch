@@ -1,3 +1,4 @@
+import { signInFromHome } from "./sign-in";
 import { expect, test, type Page } from "@playwright/test";
 import type { RentalLead, ResearchJob, SourceReport, Versions } from "../app/contracts";
 
@@ -36,9 +37,7 @@ async function completedReport(page: Page) {
 
 for (const strength of ["HARD", "SOFT"] as const) test(`retry uses the fresh profile and respects a ${strength} ceiling`, async ({ page }) => {
   const expectedCeiling = strength === "HARD" ? 2_750_000 : null;
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page);
   const created = page.waitForResponse(r => r.url().endsWith("/api/v1/conversations") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
   const { search_id } = await (await created).json();
@@ -94,9 +93,7 @@ test("reads attributed Hanoi leads for a chosen area and maps the renter's own d
   test.skip(process.env.LIVE_RENTAL_SOURCES !== "1", "Accesses external rental publishers");
   // Two sequential live jobs have separate 60s assertions, plus UI interactions.
   test.setTimeout(135_000);
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page);
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
   await page.getByRole("button", { name: "Đối chiếu tin thuê", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "Đối chiếu tin thuê" });
@@ -152,9 +149,7 @@ test("reads attributed Hanoi leads for a chosen area and maps the renter's own d
 });
 
 test("compares a pasted Hanoi listing in the current chat and keeps a starting price uncertain", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page);
   const created = page.waitForResponse(response => response.url().endsWith("/api/v1/conversations")
     && response.request().method() === "POST");
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
@@ -214,9 +209,7 @@ test("compares a pasted Hanoi listing in the current chat and keeps a starting p
 
 
 test("distinguishes unavailable sources, partial coverage and no matching ads", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page);
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
   await page.getByRole("button", { name: "Đối chiếu tin thuê", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "Đối chiếu tin thuê" });
@@ -255,9 +248,7 @@ test("distinguishes unavailable sources, partial coverage and no matching ads", 
 
 test("cancel a source job and reopen its history after reload", async ({ page }) => {
   test.skip(process.env.LIVE_RENTAL_SOURCES !== "1", "Starts a real publisher job");
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", {exact:true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", {name:"Đăng nhập",exact:true}).click();
+  await signInFromHome(page);
   const newChat = page.waitForResponse(r => r.url().endsWith("/api/v1/conversations") && r.request().method() === "POST");
   await page.getByRole("button", {name:"Chat mới",exact:true}).click();
   const open = page.getByRole("button", {name:"Đối chiếu tin thuê",exact:true});

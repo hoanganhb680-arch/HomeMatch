@@ -1,0 +1,34 @@
+{
+  "digest": {
+    "66c90d0e5dea": "dc5ea71d64209af1aaed827e26c6262d4a2827b2dfe0cbf4b8ced83a122fac0b",
+    "8bd8d9f94eae": "c0a24bffe002e38db3502fe20a94f12c556e4564d4ceb74cfe3bb4a5553d3063",
+    "74576fe0f6c3": "721786bd2581ed549c32d0a66c906f08e31c5acfc1e82d6c11aa3588dccfa694",
+    "2cd56b557bb5": "9008fc4e002abd398c4d8fab2bb3be3c72b390f67097f39eb870a6c258f4221c",
+    "612e68889e70": "058ee3c515da0225de4e898e402c3ad88a71f0e959ec9d33a14f95f9a7bf6304",
+    "6fbda8e09c5f": "0300940fe58ca8966decc77883aba8edf7194fa4656f5f508d8bce2c7d96f799"
+  },
+  "counts": {
+    "found": 24,
+    "cards": 14,
+    "detail": 7,
+    "typed": 0,
+    "outside_single_price": 1,
+    "eligible": 6
+  },
+  "observations": {
+    "https://trohanoi.com/ha-noi/cau-giay/phong-full-noi-that-danh-cho-3-4-nguoi-tai-ngo-99-trung-kinh.66c90d0e5dea": "2026-12-24T23:41:24.150184Z",
+    "https://trohanoi.com/ha-noi/cau-giay/phong-khep-kin-day-du-noi-that-tai-92-31-nguyen-khanh-toan-gia-2-5-trieu.8bd8d9f94eae": "2026-12-24T23:41:24.341470Z",
+    "https://trohanoi.com/ha-noi/cau-giay/can-ho-day-du-noi-that-tai-238-hoang-quoc-viet-vao-o-ngay.74576fe0f6c3": "2026-12-24T23:41:24.641776Z",
+    "https://trohanoi.com/ha-noi/cau-giay/phong-tro-gac-xep-rong-25m2-tai-ngo-29-dich-vong-gia-3-8-trieu.2cd56b557bb5": "2026-12-24T23:41:24.826570Z",
+    "https://trohanoi.com/ha-noi/cau-giay/studio-tai-ngo-68-cau-giay-cua-so-thoang-thang-may-gia-4-trieu.612e68889e70": "2026-12-24T23:41:25.272498Z",
+    "https://trohanoi.com/ha-noi/cau-giay/phong-tai-ngo-58-tran-binh-cau-giay-co-may-giat-rieng.6fbda8e09c5f": "2026-12-24T23:41:25.451816Z"
+  },
+  "labels": {
+    "66c90d0e5dea": "imprecise",
+    "8bd8d9f94eae": "whole",
+    "74576fe0f6c3": "imprecise",
+    "2cd56b557bb5": "whole",
+    "612e68889e70": "whole",
+    "6fbda8e09c5f": "imprecise"
+  }
+}

@@ -26,7 +26,8 @@ export function ListingPrice({lead, compact}: {lead: RentalLead; compact?: boole
   if (!price) return <span className="subdued">Chưa xác minh giá tháng</span>;
   return <>
     <strong>{price.toLocaleString("vi-VN")} ₫/tháng</strong>
-    {!verified && <small className="subdued">{compact ? "Giá niêm yết" : " · Giá niêm yết, chưa rõ có phải giá cả căn hay phòng"}</small>}
+    {!verified && <small className="subdued">{lead.published_property_type === "SHARED_ROOM"
+      ? "Giá chỗ ở ghép · cần xác minh theo người" : compact ? "Giá niêm yết" : " · Giá niêm yết, chưa rõ có phải giá cả căn hay phòng"}</small>}
   </>;
 }
 
@@ -130,6 +131,17 @@ export function ListingGaps({ lead, minimum, hideGaps, conditions = [] }: {
       {minimum != null && lead.floor_area_m2 == null && <p>Chưa xác minh diện tích tối thiểu {minimum} m².</p>}
       <p>Lượt tìm này chưa lưu đối chiếu từng tiêu chí.</p>
     </>}
+    {lead.observed_at && lead.review_reason && !lead.criteria_findings?.some(f => f.status === "PASS") && <details>
+      <summary>Bằng chứng theo tin đăng</summary>
+      <p>Dữ liệu của bài đăng, chưa xác minh cho từng phòng.</p>
+      <ul>
+        {area && <li>Địa bàn · {area}</li>}
+        {lead.price_quote && <li>Giá đăng · {lead.price_quote}</li>}
+        {lead.scope_excerpt && <li><q>{lead.scope_excerpt}</q></li>}
+      </ul>
+      <a href={lead.url} target="_blank" rel="noreferrer">{lead.source}</a>
+      {" · Đọc lúc "}{new Date(lead.observed_at).toLocaleString("vi-VN")}
+    </details>}
     {lead.criteria_findings?.some(f => f.status === "PASS") && <details>
       <summary>Bằng chứng theo tin đăng</summary>
       {lead.offer_excerpt && <blockquote>{lead.offer_excerpt}</blockquote>}
@@ -177,15 +189,31 @@ export function GapList({items = [], conditions = []}: {items?: CriterionGap[]; 
   </>;
 }
 
+const reviewReasons: Record<NonNullable<RentalLead["review_reason"]>, string> = {
+  AREA: "Diện tích mô tả có thể thấp hơn yêu cầu",
+  NON_RESIDENTIAL: "Chưa có căn cứ đây là chỗ ở",
+  SHARE: "Tin có thể chỉ cho thuê một chỗ ở ghép",
+  MULTIPLE: "Chưa tách được giá của từng căn",
+  RESTRICTION: "Cần kiểm tra điều kiện thuê",
+  CONDITIONAL: "Giá có điều kiện hoặc đã thay đổi",
+  CARD_DISAGREES: "Giá trên thẻ và tin chi tiết khác nhau",
+  UNVERIFIED: "Chưa xác minh được đối tượng thuê và giá tương ứng",
+  AMBIGUOUS_REGION: "Địa danh trùng ở nhiều tỉnh thành, cần làm rõ khu vực",
+};
+
 export function UncertainListings({ leads = [], conditions, minimum, expand = false }: {
   leads?: RentalLead[]; conditions?: (Condition | string)[]; minimum?: number | null; expand?: boolean;
 }) {
   if (!leads.length) return null;
-  return <details open={expand || undefined}><summary>Giá thẻ tin cần kiểm tra ({leads.length})</summary>
-    <p>Mô tả chưa chứng minh giá cố định của phòng. Các tin này nằm ngoài danh sách ưu tiên.</p>
+  const contents = <>
+    <p>Các tin này nằm ngoài danh sách ưu tiên. Bạn có thể mở tin gốc để kiểm tra thêm.</p>
     <ul>{leads.map(lead => <li key={offerKey(lead)}><a href={lead.url} target="_blank" rel="noreferrer">{lead.title}</a>
-      <p>{lead.price_quote} · {lead.source} · {lead.evidence === "CARD_ONLY" ? "Mới có giá trên thẻ tin" : "Chưa đối chiếu được mức giá tháng"}</p>
+      <p>{lead.price_quote} · {lead.source}{lead.evidence === "CARD_ONLY" ? " · Mới có giá trên thẻ tin" : lead.evidence !== "MONTHLY_MENTION" && " · Chưa đối chiếu được mức giá tháng"}</p>
+      {lead.review_reason && <p>{reviewReasons[lead.review_reason]}</p>}
       <ListingGaps lead={lead} conditions={conditions} minimum={minimum} />
     </li>)}</ul>
-  </details>;
+  </>;
+  return expand
+    ? <section><h3>Tin cần kiểm tra thêm ({leads.length})</h3>{contents}</section>
+    : <details><summary>Giá thẻ tin cần kiểm tra ({leads.length})</summary>{contents}</details>;
 }

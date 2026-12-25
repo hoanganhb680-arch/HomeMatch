@@ -20,3 +20,6 @@ reports/f02-research-engine/*/observations.jsonl
 reports/f02-research-engine/*/packet.jsonl
 reports/f02-research-engine/*/holdout-unseen.jsonl
 reports/f02-research-engine/*/review-sample.json
+
+# Local trial output with individual listing URLs
+reports/f02-lease-1225/portal2.jsonl

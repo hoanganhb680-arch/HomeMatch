@@ -1,0 +1,6 @@
+{"case": 0, "expected": true, "shown": true, "assertions": 0, "outcome": "CONVERSION_ONLY", "calls": [["local_screen", "OK"], ["local_conversion", "OK"], ["local_vacancy", "OK"]], "votes": [{"basis": "UNIT", "billing": "FIXED", "rent_line": 3, "rate_line": 4}]}
+{"case": 1, "expected": false, "shown": false, "assertions": 0, "outcome": "CARD_DISAGREES", "calls": [["local_screen", "OK"], ["local_offers", "OK"], ["local_tenure", "OK"]], "votes": []}
+{"case": 2, "expected": false, "shown": false, "assertions": 0, "outcome": "SCREEN_SHARE", "calls": [["local_screen", "OK"], ["local_catalog", "OK"], ["local_vacancy", "OK"]], "votes": []}
+{"case": 3, "expected": false, "shown": false, "assertions": 0, "outcome": "SCREEN_CONDITIONAL", "calls": [["local_screen", "OK"], ["local_catalog", "OK"], ["local_vacancy", "OK"]], "votes": []}
+{"case": 4, "expected": false, "shown": false, "assertions": 0, "outcome": "SCREEN_CONDITIONAL", "calls": [["local_screen", "OK"], ["local_catalog", "OK"], ["local_vacancy", "OK"]], "votes": []}
+{"case": 5, "expected": false, "shown": false, "assertions": 0, "outcome": "SCREEN_CONDITIONAL", "calls": [["local_screen", "OK"]], "votes": []}

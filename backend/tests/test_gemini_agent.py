@@ -172,6 +172,24 @@ def test_search_decision_can_reference_an_unambiguous_current_message(decision, 
                 reply.envelope(ambiguous)
 
 
+def test_only_typed_current_reference_or_verbatim_legacy_quote_can_authorize_search():
+    message = "Tôi đổi ý. Xem các căn đang đăng đi."
+
+    def evidence(value):
+        reply = GeminiReply(
+            search_decision="REQUEST_LISTINGS_NOW",
+            listing_request_quote=value,
+            preference_patch=None,
+            reply_text="",
+        )
+        return reply.search_trace(message_segments(message))["evidence"]
+
+    assert evidence({"turn": "CURRENT"}) == "GROUNDED"
+    assert evidence("Xem các căn đang đăng đi.") == "GROUNDED"
+    assert evidence('{"turn":"CURRENT"}') == "UNBOUND"
+    assert evidence("Hôm trước muốn xem căn hộ") == "UNBOUND"
+
+
 async def test_first_gemini_request_keeps_catalog_without_repeating_openai_policy(runtime):
     from app.domain import FIELD_POLICIES
 
@@ -220,13 +238,20 @@ async def test_first_gemini_request_keeps_catalog_without_repeating_openai_polic
     instruction = "".join(p["text"] for p in payload["systemInstruction"]["parts"])
     assert all(f"{field} (" in instruction for field in FIELD_POLICIES)
     assert len(instruction.encode()) < 16_000
+    for policy in FIELD_POLICIES.values():
+        assert f"{policy.priority}/{policy.impact}" in instruction
+        assert all(item in instruction for item in policy.activation_context)
+        assert all(item in instruction for item in (policy.options or ()))
     tool = next(
         d
         for tool in payload["tools"]
         for d in tool["functionDeclarations"]
         if d["name"] == "GeminiReply"
     )
-    operation = tool["parameters_json_schema"]["$defs"]["GeminiCatalogCriterion"]
+    schema = tool["parameters_json_schema"]
+    evidence = schema["properties"]["listing_request_quote"]["anyOf"]
+    assert evidence == [{"$ref": "#/$defs/CurrentRequest"}, {"type": "null"}]
+    operation = schema["$defs"]["GeminiCatalogCriterion"]
     assert "value" in operation["required"]
     assert {"type": "null"} in operation["properties"]["value"]["anyOf"]
     assert run["counters"]["model_http_trace"][0]["request_bytes"] > len(instruction.encode())
@@ -386,6 +411,56 @@ async def test_gemini_unavailable_uses_one_runtime_retry_and_records_http_outcom
         assert "research" not in run["result"]
 
 
+@pytest.mark.parametrize("headers_arrived", [False, True])
+async def test_gemini_deadline_tracks_transport_boundary_without_recording_payload(
+    runtime, headers_arrived
+):
+    import time
+
+    async def stalled(request):
+        callback = request.extensions["trace"]
+        await callback("connection.connect_tcp.complete", {"host": "never-persist-connection"})
+        await callback("http11.send_request_body.complete", {"request": "never-persist-body"})
+        await callback("http11.receive_response_headers.started", {})
+        if headers_arrived:
+            await LiveAgent.http_response(httpx.Response(200, request=request))
+            await callback("http11.receive_response_body.started", {})
+        await asyncio.sleep(8)
+        raise AssertionError("deadline not enforced")
+
+    agent = LiveAgent(
+        replace(Settings(), model_provider="gemini"),
+        InMemorySaver(),
+        api_key="test-only",
+        gemini_transport=httpx.MockTransport(stalled),
+    )
+    runtime.model = agent
+    try:
+        run_id = await runtime.start(
+            "alice",
+            "thread",
+            str(uuid4()),
+            "Xem giúp các lựa chọn.",
+            parent_deadline=time.time() + 2.5,
+        )
+        async for _ in runtime.stream(run_id):
+            pass
+        run = await runtime.status("alice", run_id)
+    finally:
+        await agent.model.aclose()
+    assert run["result"]["error"] == "MODEL_DEADLINE"
+    (attempt,) = run["counters"]["model_http_trace"]
+    assert attempt["phase"] == (
+        "receive_response_body" if headers_arrived else "receive_response_headers"
+    )
+    assert attempt["status"] == (200 if headers_arrived else None)
+    assert (
+        0 <= attempt["connect_tcp_ms"] <= attempt["send_request_body_ms"] <= attempt["elapsed_ms"]
+    )
+    assert "never-persist" not in str(run["counters"])
+    assert not run["result"].get("receipts") and not run["result"].get("research")
+
+
 async def test_gemini_deadline_before_http_response_never_requeues_a_search(runtime):
     import time
 
@@ -416,9 +491,43 @@ async def test_gemini_deadline_before_http_response_never_requeues_a_search(runt
     assert run["status"] == "FAILED" and run["result"]["error"] == "MODEL_DEADLINE"
     (attempt,) = run["counters"]["model_http_trace"]
     assert attempt["status"] is None and attempt["duration_ms"] is None
+    assert 0 < attempt["elapsed_ms"] < 2500
+    assert attempt["phase"] == "dispatch"
     assert attempt["request_bytes"] > 0
     assert run["counters"]["model_http_attempts"] == 1
     assert "research" not in run["result"]
+
+
+@pytest.mark.parametrize("status", [429, 503])
+async def test_gemini_retry_after_prevents_duplicate_spend_or_jobs(runtime, status):
+    calls = []
+
+    async def busy(request):
+        calls.append(request.method)
+        return httpx.Response(
+            status,
+            headers={"retry-after": "45"},
+            json={"error": {"code": status, "message": "temporarily busy"}},
+        )
+
+    agent = LiveAgent(
+        replace(Settings(), model_provider="gemini"),
+        InMemorySaver(),
+        api_key="test-only",
+        gemini_transport=httpx.MockTransport(busy),
+    )
+    runtime.model = agent
+    try:
+        first, _ = await turn(runtime, "Chào bạn.")
+        second, _ = await turn(runtime, "Mình thử lại.")
+        assert len(calls) == 1
+        assert first["counters"]["model_http_attempts"] == 1
+        assert second["counters"]["model_http_attempts"] == 0
+        for run in (first, second):
+            assert run["result"]["error"] == "MODEL_UNAVAILABLE"
+            assert "research" not in run["result"]
+    finally:
+        await agent.model.aclose()
 
 
 async def test_gemini_cooldown_skips_paid_attempts_and_recovers_on_one_provider_probe(runtime):
@@ -528,13 +637,21 @@ async def test_gemini_commits_typed_patch_and_stores_search_goal_in_one_decision
     ]
     unchanged = {
         "search_decision": "REQUEST_LISTINGS_NOW",
-        "listing_request_quote": "Tìm theo hồ sơ đã lưu",
+        "listing_request_quote": {"turn": "CURRENT"},
         "reply_text": "Đang tìm",
         "information_answer": None,
     }
     validator = Draft202012Validator(schema)
     assert not validator.is_valid(unchanged)
     validator.validate({**unchanged, "preference_patch": None})
+    for invalid in (
+        '{"turn":"CURRENT"}',
+        {"turn": "PAST"},
+        {"turn": "CURRENT", "message_id": "other"},
+    ):
+        assert not validator.is_valid(
+            {**unchanged, "preference_patch": None, "listing_request_quote": invalid}
+        )
     assert "evidence_segment" not in schema["properties"]
     assert "search_evidence_segment" not in schema["properties"]
     residual = schema["$defs"]["GeminiResidualCriterion"]["properties"]

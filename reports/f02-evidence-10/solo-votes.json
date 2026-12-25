@@ -1,0 +1,307 @@
+[
+  {
+    "pool": "conditions",
+    "index": 0,
+    "readings": [
+      [
+        "local_rate_audit",
+        {
+          "exception": "NONE",
+          "relation": "SINGLE",
+          "subject_line": 1,
+          "charges": "RENT"
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "conditions",
+    "index": 1,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "NONE",
+          "relation": "SHARE",
+          "subject_line": 1
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "conditions",
+    "index": 2,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "NONE",
+          "relation": "SINGLE",
+          "subject_line": 1
+        }
+      ],
+      [
+        "local_entitlement",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "căn"
+        }
+      ],
+      [
+        "local_counterparty",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "căn"
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "conditions",
+    "index": 3,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "NONE",
+          "relation": "SINGLE",
+          "subject_line": 1
+        }
+      ],
+      [
+        "local_entitlement",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "Phòng"
+        }
+      ],
+      [
+        "local_counterparty",
+        {
+          "kind": "ROOM",
+          "billing": "REGULAR",
+          "dwelling": "Phòng"
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "conditions",
+    "index": 4,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "NONE",
+          "relation": "SINGLE",
+          "subject_line": 1
+        }
+      ],
+      [
+        "local_entitlement",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "nhà"
+        }
+      ],
+      [
+        "local_counterparty",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "nhà"
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "conditions",
+    "index": 5,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "NONE",
+          "relation": "SINGLE",
+          "subject_line": 1
+        }
+      ],
+      [
+        "local_entitlement",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "Studio"
+        }
+      ],
+      [
+        "local_counterparty",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "Studio"
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "roles",
+    "index": 0,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "NONE",
+          "relation": "SINGLE",
+          "subject_line": 1
+        }
+      ],
+      [
+        "local_entitlement",
+        {
+          "kind": "SEEKING",
+          "billing": "REGULAR",
+          "dwelling": "cả"
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "roles",
+    "index": 1,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "NONE",
+          "relation": "SINGLE",
+          "subject_line": 1
+        }
+      ],
+      [
+        "local_entitlement",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "căn"
+        }
+      ],
+      [
+        "local_counterparty",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "căn"
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "roles",
+    "index": 2,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "NONE",
+          "relation": "SINGLE",
+          "subject_line": 1
+        }
+      ],
+      [
+        "local_entitlement",
+        {
+          "kind": "ROOM",
+          "billing": "REGULAR",
+          "dwelling": "phòng"
+        }
+      ],
+      [
+        "local_counterparty",
+        {
+          "kind": "ROOM",
+          "billing": "REGULAR",
+          "dwelling": "phòng"
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "roles",
+    "index": 3,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "NONE",
+          "relation": "SINGLE",
+          "subject_line": 1
+        }
+      ],
+      [
+        "local_entitlement",
+        {
+          "kind": "ROOM",
+          "billing": "REGULAR",
+          "dwelling": "Phòng"
+        }
+      ],
+      [
+        "local_counterparty",
+        {
+          "kind": "ROOM",
+          "billing": "REGULAR",
+          "dwelling": "Phòng"
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "roles",
+    "index": 4,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "RENT",
+          "relation": "SINGLE",
+          "subject_line": 1
+        }
+      ]
+    ]
+  },
+  {
+    "pool": "roles",
+    "index": 5,
+    "readings": [
+      [
+        "local_lease_audit",
+        {
+          "exception": "NONE",
+          "relation": "SINGLE",
+          "subject_line": 1
+        }
+      ],
+      [
+        "local_entitlement",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "flat"
+        }
+      ],
+      [
+        "local_counterparty",
+        {
+          "kind": "HOME",
+          "billing": "REGULAR",
+          "dwelling": "flat"
+        }
+      ]
+    ]
+  }
+]

@@ -7,6 +7,12 @@ from .domain import budget_basis
 _OMITTED = object()
 
 
+def known_value(items: dict, field: str):
+    """Read a possibly partial research snapshot without using unknown values."""
+    item = items.get(field, {})
+    return item.get("value") if item.get("state") == "KNOWN" else None
+
+
 def is_ceiling(field: str, strength: str | None) -> bool:
     """A maximum bounds the search unless explicitly flexible. Targets never do."""
     return field in {"budget.max", "budget.total_max"} and strength != "SOFT"
@@ -73,20 +79,17 @@ def compile_search(profile: dict, origin: str, inputs: dict) -> SearchPlan:
     if overrides:
         document = form_search_document(document, **overrides)
 
-    def known(key):
-        item = document["items"].get(key, {})
-        return item.get("value") if item.get("state") == "KNOWN" else None
-
+    items = document["items"]
     limits = [
-        known(key)
-        for key, item in document["items"].items()
+        known_value(items, key)
+        for key, item in items.items()
         if is_ceiling(key, item.get("strength"))
     ]
     if origin in {"LEGACY", "PILOT"}:
         limits.append(hard_cap)
     ceiling = min((v for v in limits if v is not None), default=None)
-    area = known("location.area") or ""
-    anchor = known("location.anchor") or ""
+    area = known_value(items, "location.area") or ""
+    anchor = known_value(items, "location.anchor") or ""
     if "area" in overrides and overrides["area"] is not None and not area:
         # Explicit wide search; the saved destination is still assessed, not used as a filter.
         anchor = ""

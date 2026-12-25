@@ -1,0 +1,33 @@
+{
+  "digest": {
+    "1ebc5b1dcf62": "5707c4804562ba25eecc090b777588659be7ea33047df71bb7f1e187199a196a",
+    "35365049a7ac": "f1d683eeb6dd66339b25c5c245b54a13741fdffbb7c10a9958a28693e1f3f1bd",
+    "5039c02a4661": "c11beb283fe154206c3a128763129f7280045ddc5a73f2d245befb532511c36f",
+    "9371fcf5bc12": "ae057a8b7760f8bb288fcdd5b5987df9b1e7dd0586700a7d646d0c37877eeed9",
+    "02feaf2151e6": "b3f2b5d52ebc489ec20f4639d1048316c68966465b1cbbbadd474a4d36c0fdd5",
+    "8262e12072e3": "f80d7f91b2be28bf06d120b8c65a00a05d18760ea581098cab4885da11c643b2"
+  },
+  "counts": {
+    "found": 18,
+    "cards": 11,
+    "detail": 6,
+    "typed": 0,
+    "eligible": 6
+  },
+  "observations": {
+    "https://trohanoi.com/ha-noi/hai-ba-trung/phong-bach-mai-hai-ba-trung-full-noi-that-khong-chung-chu-gia-3-8-trieu.1ebc5b1dcf62": "2026-12-24T23:56:00.855164Z",
+    "https://trohanoi.com/ha-noi/hai-ba-trung/phong-khep-kin-gac-rong-ban-cong-full-noi-that-tai-ngo-251-truong-dinh.35365049a7ac": "2026-12-24T23:56:01.011738Z",
+    "https://trohanoi.com/ha-noi/hai-ba-trung/ccmn-moi-full-do-tai-goc-de-hai-ba-trung-may-giat-rieng.5039c02a4661": "2026-12-24T23:56:01.177199Z",
+    "https://trohanoi.com/ha-noi/hai-ba-trung/phong-full-do-gia-4-3-trieu-tai-pho-bach-mai-hai-ba-trung.9371fcf5bc12": "2026-12-24T23:56:01.323501Z",
+    "https://trohanoi.com/ha-noi/hai-ba-trung/phong-tang-7-day-du-noi-that-tai-ngo-70-nguyen-an-ninh-gia-4-6-trieu.02feaf2151e6": "2026-12-24T23:56:01.483821Z",
+    "https://trohanoi.com/ha-noi/hai-ba-trung/phong-don-khep-kin-4-8-trieu-tai-296-minh-khai-hai-ba-trung.8262e12072e3": "2026-12-24T23:56:01.627601Z"
+  },
+  "labels": {
+    "1ebc5b1dcf62": "whole",
+    "35365049a7ac": "whole",
+    "5039c02a4661": "whole",
+    "9371fcf5bc12": "whole",
+    "02feaf2151e6": "whole",
+    "8262e12072e3": "whole"
+  }
+}

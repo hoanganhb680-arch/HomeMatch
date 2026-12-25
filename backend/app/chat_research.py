@@ -11,10 +11,11 @@ from sqlalchemy import and_, func, or_, select, text, update
 from .db import ResearchJob, Snapshot, lock_account, uid
 from .elicitation import Update
 from .preferences import fingerprint
+from .research_local import local_pool
 from .research_pilot import discover
 from .research_plan import compile_search
-from .research_reassessment import EVIDENCE_POLICY, eligible_report, reassess
-from .research_runtime import JobResearchHooks, activity, configured_engine
+from .research_reassessment import eligible_report, reassess
+from .research_runtime import JobResearchHooks, activity, configured_engine, evidence_version
 
 logger = logging.getLogger(__name__)
 REPORT_TTL = 24 * 3600
@@ -573,14 +574,14 @@ class ChatResearch:
                         report["model_actions"] = job.report["model_actions"]
                     if status == "COMPLETED" and report.get("schema_version") == 2:
                         report.update(
-                            evidence_policy=EVIDENCE_POLICY, input_digest=fingerprint(document)
+                            evidence_policy=evidence_version(), input_digest=fingerprint(document)
                         )
                     expires = expires or time.time() + REPORT_TTL
                     self.finish(job, status, report, expires)
         return True
 
     async def serve(self):
-        async with asyncio.TaskGroup() as readers:
+        async with local_pool(), asyncio.TaskGroup() as readers:
             for _ in range(MAX_READERS):
                 readers.create_task(self._read_loop())
 

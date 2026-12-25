@@ -1,0 +1,30 @@
+{
+  "research_intelligence.py": {
+    "compact": "1cfa8989b99704190470383b8ddf290f1926c616246989d653b35e4a4cad650e",
+    "hybrid": "f5ed78e60806fe11d4d9e32c77f7cbb681fb1d9543c7700e16063cdc76635127"
+  },
+  "research_local.py": {
+    "compact": "8ff411bbf1984d69813ab019628657883bec6839f16dd3dccc416c84342da635",
+    "hybrid": "91fc5fe457a184109471d34d3b1196201d3bd6a2f0f208c7234e09bc81c81c89"
+  },
+  "research_offer_reader.py": {
+    "compact": "220f09a6975d6af27300a09a7df0d6b6e1bb88e060c60c8e976ff73c6edd2bd9",
+    "hybrid": "afd6ffa9b0191e5d06d1c854b9557e354feb7ec6f3c4b5d067425f5b84ea8fd1"
+  },
+  "research_queue.py": {
+    "compact": "45b0cf5cf852130b126cd73d84cc24bdeefa668b8a48acb3ff5fa2939fa0e0df",
+    "hybrid": "eae7489c7ec590bed238967405905ad6c2ead600419157a53782165e7c9f073d"
+  },
+  "research_ranking.py": {
+    "compact": "092aade4255685195759ad552875eb269f2b63188dcd616ec092c6a157e254de",
+    "hybrid": "973404581656f661dec34f25c64c199704a82bf576d5661b2a7d8356abee565d"
+  },
+  "research_runtime.py": {
+    "compact": "880695a412ebd1877c577021e246b5ce24d2772ddfcc92c868bce2f8290674a2",
+    "hybrid": "a3fef157ceb5bd03b37b06e317b1a39475131bb3fcea9dabe5d2a5c9a6dec3ac"
+  },
+  "research_scheduler.py": {
+    "compact": "26d6984b342f8fff7122d333fe4735e22a472727c9de942ccb93e68e10b87de9",
+    "hybrid": "5cf9d0a724463ba001a618505c20671820d68ed277823ad945a39f0232b5d890"
+  }
+}

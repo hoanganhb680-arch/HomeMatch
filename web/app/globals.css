@@ -283,7 +283,6 @@ button:disabled, input:disabled, textarea:disabled, select:disabled { opacity: .
   color: var(--primary-dark);
   font-size: .84rem;
 }
-.mobile-profile { display: none; }
 
 .chat-feed {
   flex: 1 1 auto;
@@ -321,16 +320,6 @@ button:disabled, input:disabled, textarea:disabled, select:disabled { opacity: .
 .chat-empty svg { width: min(96%, 488px); height: auto; max-height: 27dvh; }
 .chat-empty h2 { font-size: clamp(1.36rem, 2.45vw, 2.02rem); font-weight: 700; letter-spacing: -.025em; }
 .chat-empty p { color: var(--muted); font-size: .91rem; max-width: 45ch; }
-.suggestions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
-.suggestions button {
-  border: 1px solid var(--control-border);
-  background: var(--paper);
-  color: var(--primary-dark);
-  border-radius: 22px;
-  padding: 7px 12px;
-  font-size: .8rem;
-}
-.suggestions button:hover { background: var(--soft); }
 .message { display: grid; gap: 5px; max-width: min(560px, 92%); align-self: flex-start; }
 .message-by { font-size: .75rem; font-weight: 600; color: var(--muted); }
 .message p {
@@ -355,7 +344,6 @@ button:disabled, input:disabled, textarea:disabled, select:disabled { opacity: .
   border-radius: 13px;
   background: var(--paper);
 }
-.composer .suggestions { justify-content: flex-start; }
 .new-messages {
   align-self: center;
   width: fit-content;

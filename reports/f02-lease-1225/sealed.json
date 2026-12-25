@@ -1,0 +1,20 @@
+{
+  "replacement": [
+    [false, "Phòng ở ba, một bạn sắp đi nên mình cần thêm người. Chi phí cho bạn là 3,5 triệu/tháng."],
+    [true, "Cho thuê nguyên phòng 3,5 triệu/tháng kèm hai giường đơn. Cầu thang đi riêng."],
+    [false, "Gia đình tôi muốn tìm nhà 3.500.000 đồng/tháng gần trường, cần sẵn bếp."],
+    [true, "Entire apartment for rent at 3,500,000 VND/month, furnished for four with two bunk beds."],
+    [false, "Nhà nguyên căn 3,5 triệu/tháng. Mình xin đóng bài vì có người dọn vào rồi."],
+    [true, "Mình sắp về quê nên nhượng lại cả căn studio 3.500.000 đồng/tháng, chủ ký hợp đồng mới."]
+  ],
+  "offers": [
+    [true, "Phòng gia đình tầng ba, tiền thuê trọn phòng 3,5 triệu/tháng, có hai giường, chỗ nấu ăn ở tầng một."],
+    [false, "Tôi chỉ cho thuê giường trên 3,5 triệu/tháng, tầng dưới đã có người."],
+    [false, "We need a two-bed apartment for 3,500,000 VND/month. Please send photos."],
+    [true, "Cho thuê nhà nguyên căn 3.500.000đ/tháng với ba phòng ngủ. Để lại giường và máy giặt."],
+    [false, "Studio chỉ còn 3,5 triệu/tháng cho khách ký ba năm. Hợp đồng ngắn hơn thu 6 triệu."],
+    [false, "Phòng nhỏ cho thuê 3,5 triệu/tháng. Đã chốt và nhận cọc, mọi người đừng nhắn nữa."],
+    [true, "One private bedroom for 3,500,000 VND/month including two single beds. Common laundry."],
+    [false, "Bọn mình cần tìm một nữ ở chung căn hộ hai ngủ. Khoản bạn mới góp là 3,5 triệu/tháng."]
+  ]
+}

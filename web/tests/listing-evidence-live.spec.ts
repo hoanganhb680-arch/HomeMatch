@@ -1,12 +1,10 @@
+import { signInFromHome } from "./sign-in";
 import { expect, test } from "@playwright/test";
 
 test("a live search outside Hanoi uses the location entered by the renter", async ({ page }) => {
   test.skip(process.env.LIVE_RENTAL_SOURCES !== "1", "Reads the live rental publishers");
   test.setTimeout(90000);
-  await page.goto("/");
-  await page.getByLabel("Tài khoản").fill(process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page, process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
   await page.getByRole("button", { name: "Đối chiếu tin thuê", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "Đối chiếu tin thuê" });
@@ -28,10 +26,7 @@ test("a live search outside Hanoi uses the location entered by the renter", asyn
 test("actual publisher observations survive closing and reopening a listing", async ({ page }) => {
   test.skip(process.env.LIVE_RENTAL_SOURCES !== "1", "Reads the live Hanoi publishers");
   test.setTimeout(90000);
-  await page.goto("/");
-  await page.getByLabel("Tài khoản").fill(process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page, process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
   await page.getByRole("button", { name: "Đối chiếu tin thuê", exact: true }).click();
   const panel = page.getByRole("complementary", { name: "Đối chiếu tin thuê" });
@@ -56,17 +51,16 @@ test("actual publisher observations survive closing and reopening a listing", as
 test("a changed profile reassesses current observations without publishing stale rankings or launching a second job", async ({page}) => {
   test.skip(process.env.LIVE_RENTAL_SOURCES !== "1", "Reads public sources on an isolated test account");
   test.setTimeout(90000);
-  await page.goto("/");
-  await page.getByLabel("Tài khoản").fill(process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
-  await page.getByLabel("Mật khẩu", {exact:true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", {name:"Đăng nhập", exact:true}).click();
+  await signInFromHome(page, process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
   const created = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/conversations"));
   await page.getByRole("button", {name:"Chat mới", exact:true}).click();
   const {search_id} = await (await created).json();
   const open = page.getByRole("button", {name:"Đối chiếu tin thuê", exact:true});
   await open.click();
   const panel = page.getByRole("complementary", {name:"Đối chiếu tin thuê"});
-  await panel.getByLabel("Khu vực muốn thuê").fill("Hà Đông");
+  // Reassessment needs a place with one parent. The unqualified locality is
+  // also present under another province in the versioned place index.
+  await panel.getByLabel("Khu vực muốn thuê").fill("Hà Đông, Hà Nội");
   const completed = page.waitForResponse(async r => r.ok() && r.request().method() === "GET"
     && /\/research\/jobs\/[^/]+$/.test(new URL(r.url()).pathname)
     && (await r.json()).status === "COMPLETED", {timeout:60000});

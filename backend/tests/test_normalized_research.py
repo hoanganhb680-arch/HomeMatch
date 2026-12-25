@@ -281,6 +281,8 @@ async def test_evidence_queue_scores_whole_pool_before_first_inference():
 
         def __init__(self):
             self.outcomes = {}
+            self.events = []
+            self.receipts = {}
 
         async def normalize(self, row, body, **kwargs):
             calls.append(row.key)

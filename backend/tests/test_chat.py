@@ -60,11 +60,28 @@ async def runtime(tmp_path, monkeypatch):
             await stop.wait()
 
     task = asyncio.create_task(serve())
-    await asyncio.wait_for(ready.wait(), 5)
-    yield app
-    stop.set()
-    await task
-    engine.dispose()
+    startup = asyncio.create_task(ready.wait())
+    try:
+        done, _ = await asyncio.wait(
+            {task, startup}, timeout=5, return_when=asyncio.FIRST_COMPLETED
+        )
+        if task in done:
+            await task
+            pytest.fail("Chat service exited before startup")
+        if startup not in done:
+            raise TimeoutError("Chat service startup exceeded five seconds")
+        yield app
+    finally:
+        stop.set()
+        startup.cancel()
+        if not ready.is_set():
+            task.cancel()
+        try:
+            await asyncio.gather(startup, task, return_exceptions=True)
+            if ready.is_set():
+                await task
+        finally:
+            engine.dispose()
 
 
 async def turn(runtime, text, request=None):
@@ -481,6 +498,45 @@ async def test_receipt_after_transport_timeout_and_cancellation(runtime):
     assert "Đã lưu" in stopped["result"]["text"]
     events = [json.loads(s.split("data: ", 1)[1]) async for s in runtime.stream(run)]
     assert [e["type"] for e in events][-2:] == ["profile.updated", "run.cancelled"]
+
+
+@pytest.mark.parametrize("write", [False, True])
+async def test_late_model_completion_cannot_trigger_search_after_deadline(runtime, write):
+    from app.chat import fixture_patch
+    from app.db import ResearchJob, Run
+    from app.elicitation import Envelope, UserDirective
+
+    class LateModel:
+        async def invoke(self, turn, memory):
+            if write:
+                patch = fixture_patch(turn.message.text, turn.profile, turn.state)
+                assert patch
+                await turn.tool("update_preferences", patch)
+            # Simulate the deadline elapsing before the final lock, without
+            # racing the recovery loop or sleeping inside the event loop.
+            with runtime.sessions.begin() as db:
+                db.get(Run, turn.run_id).deadline = 1
+            return Envelope(
+                reply_text="Đang tìm.",
+                user_directive=UserDirective(kind="HANDOFF", evidence_text=turn.message.text),
+                handoff_requested=True,
+            )
+
+    runtime.model = LateModel()
+    request = str(uuid4())
+    text = "Tối đa 4 triệu" if write else "Tìm nhà cho tôi"
+    first, events = await turn(runtime, text, request)
+    assert first["status"] == "FAILED" and first["result"]["error"] == "DEADLINE"
+    assert not first["result"]["handoff_requested"]
+    assert len(first["result"]["receipts"]) == int(write)
+    assert events[-1]["type"] == "run.failed"
+    assert sum(e["type"] == "profile.updated" for e in events) == int(write)
+    replay, repeated = await turn(runtime, text, request)
+    assert replay == first and repeated == events
+    with runtime.sessions() as db:
+        assert db.scalar(select(ResearchJob)) is None
+        snap = db.get(Snapshot, first["result"]["profile_snapshot_ref"])
+        assert snap.document["versions"]["current_search"] == int(write)
 
 
 async def test_stale_run_reconciles_on_restart(runtime):

@@ -1,8 +1,10 @@
 """Ground a rental offer in complete publisher lines. No inferred physical identity."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
+from unicodedata import category
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -35,6 +37,56 @@ class Review(BaseModel):
     code: str = Field(max_length=40)
 
 
+def conversion_candidate(text: str, published: int, ceiling: int | None) -> tuple[str, str] | None:
+    """Return a unique arithmetic witness for review, never a confirmed rent.
+
+    Both numbers and the repeated currency symbol must occur in this listing.
+    Use only integer foreign amounts and an explicit VND rate. No live rates.
+    """
+    from .rent_evidence import EXPRESSION, amount, competing_amount
+
+    if published <= 0 or (ceiling is not None and published > ceiling):
+        return None
+    amounts = []
+    rates = []
+    for line in text.splitlines():
+        symbols = [(i, c) for i, c in enumerate(line) if category(c) == "Sc"]
+        if not symbols:
+            continue
+        # Do not join one currency with another on a multi-currency line.
+        if len(symbols) != 1:
+            return None
+        i, symbol = symbols[0]
+        for match in EXPRESSION.finditer(line):
+            rate = amount(match["end"], match["unit"].casefold())
+            if rate and not match["start"] and not match.start() <= i < match.end():
+                rates.append((symbol, rate, line))
+        tail = line[i + 1 :].lstrip()
+        end = 0
+        while end < len(tail) and tail[end].isdecimal():
+            end += 1
+        if end and end <= 12 and tail[end : end + 1] not in {".", ","}:
+            amounts.append((symbol, int(tail[:end]), line))
+
+    # Never infer precision coarser than three significant digits, even on
+    # cards ending in many zeros. Both raw and displayed rent must fit the cap.
+    digits = str(published)
+    places = min(len(digits) - len(digits.rstrip("0")), max(0, len(digits) - 3))
+    witnesses = []
+    for currency, original, rent_line in amounts:
+        for unit, rate, rate_line in rates:
+            if currency != unit or rent_line == rate_line:
+                continue
+            value = original * rate
+            if (ceiling is None or value <= ceiling) and round(value, -places) == published:
+                if competing_amount(text, rate):
+                    return None
+                witnesses.append((rent_line, rate_line))
+                if len(witnesses) > 1:
+                    return None
+    return witnesses[0] if witnesses else None
+
+
 def renderings(amount: int):
     """Possible literal representations. No free-text inference about meaning."""
     for scale in (1, 1000, 1000000):
@@ -45,6 +97,44 @@ def renderings(amount: int):
     if amount >= 1000000:
         for sep in (",", ".", " ", "\u00a0", "\u202f"):
             yield format(amount, ",").replace(",", sep), 1
+
+
+def cited_words(span: str, text: str) -> bool:
+    span = span.strip().casefold()
+    if not any(c.isalpha() for c in span):
+        return False
+    source = text.casefold()
+    start = source.find(span)
+    while start >= 0:
+        end = start + len(span)
+        if (not start or not source[start - 1].isalnum()) and (
+            end == len(source) or not source[end].isalnum()
+        ):
+            return True
+        start = source.find(span, start + 1)
+    return False
+
+
+def short_quotes(body: str) -> Iterator[str]:
+    """Keep the original sentence boundaries for citations, not for model input."""
+    for line in body.splitlines():
+        for sentence in line.split(". "):
+            quote = sentence.strip()
+            if 0 < len(quote) <= 180:
+                yield quote
+
+
+def rent_claims(amount: int, quote: str, body: str) -> Iterator[Claim]:
+    """Yield all grounded literal matches. Callers decide how to handle ambiguity."""
+    for literal, scale in renderings(amount):
+        if literal not in quote or len(literal) > 16:
+            continue
+        try:
+            fact = Claim(kind="rent", quote=quote, number=literal, scale=scale, subject="")
+            if fact.validate_source(body) == amount:
+                yield fact
+        except ValueError:
+            continue
 
 
 @dataclass
@@ -73,16 +163,7 @@ def index_document(row: Lead, body: str) -> Index:
     for i, line in lines.items():
         if len(line) > 180 or body.count(line) != 1:
             continue
-        candidates = []
-        for literal, scale in renderings(row.rent_vnd):
-            if literal not in line or len(literal) > 16:
-                continue
-            fact = Claim(kind="rent", subject="", quote=line, number=literal, scale=scale)
-            try:
-                if fact.validate_source(body) == row.rent_vnd:
-                    candidates.append(fact)
-            except ValueError:
-                continue
+        candidates = list(rent_claims(row.rent_vnd, line, body))
         if len(candidates) == 1:
             index.prices[i] = candidates[0]
         if size and single_title_area(line) == size:
@@ -159,3 +240,20 @@ def apply_review(row: Lead, body: str, index: Index, review: Review) -> list[Lea
             area_excerpt=area.quote,
         )
     return [bound.model_copy(update=changes)]
+
+
+def indexed_packet(data):
+    # Keep all clauses, including corrections at the end. Preserve original spans.
+    packet = {}
+    for key, text in data.items():
+        parts = []
+        for line in text.splitlines():
+            while line:
+                pos = line.find(". ")
+                if pos < 0:
+                    parts.append(line)
+                    break
+                parts.append(line[: pos + 1])
+                line = line[pos + 2 :]
+        packet[key] = {str(i): s for i, s in enumerate(parts, 1)}
+    return packet

@@ -3,6 +3,8 @@
 import os
 import time
 from contextlib import contextmanager
+from dataclasses import dataclass
+from enum import StrEnum
 
 import httpx
 from fastapi.encoders import jsonable_encoder
@@ -12,6 +14,57 @@ from .db import lock_account
 LIMITS = {"discovery": 8, "detail": 20}
 MODEL_LIMIT = 3
 ENGINES = {"baseline", "round_robin", "adaptive", "verified", "federated", "evidence", "normalized"}
+
+
+class ReaderPolicy(StrEnum):
+    """The deployed reader and its explicit comparison modes."""
+
+    STANDARD = "standard"
+    COMPACT = "compact"
+    COVERAGE = "coverage"
+    HYBRID = "hybrid"
+    CORROBORATED = "corroborated"
+    LINKED = "linked"
+
+    @property
+    def compact(self) -> bool:
+        return self is not self.STANDARD
+
+    @property
+    def paged(self) -> bool:
+        return self not in {self.STANDARD, self.COMPACT}
+
+    @property
+    def focused(self) -> bool:
+        return self is self.HYBRID or self.cross_checks
+
+    @property
+    def cross_checks(self) -> bool:
+        return self in {self.CORROBORATED, self.LINKED}
+
+    @property
+    def version(self) -> int:
+        if self is self.LINKED:
+            return 10
+        return 7 if self is self.CORROBORATED else 6
+
+
+def configured_reader() -> ReaderPolicy:
+    return ReaderPolicy(os.getenv("F02_READER_POLICY") or ReaderPolicy.LINKED)
+
+
+def reader_revision() -> str:
+    """Optional content digest of the configured GGUF, never a machine path."""
+    digest = os.getenv("F02_READER_SHA256", "").strip().lower()
+    if digest and (len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest)):
+        raise ValueError("Invalid F02_READER_SHA256")
+    return digest
+
+
+def evidence_version() -> int | str:
+    version = configured_reader().version
+    revision = reader_revision()
+    return f"{version}:{revision}" if revision else version
 
 
 def configured_engine():
@@ -31,6 +84,15 @@ def activity(actions):
         "completed": sum(a["status"] != "STARTED" for a in actions),
         **{kind: sum(a["kind"] == kind for a in actions) for kind in LIMITS},
     }
+
+
+@dataclass(frozen=True)
+class ModelWindow:
+    deadline: float
+
+
+# Leave the journal a short window to close the attempt before the job loses ownership.
+JOURNAL_RESERVE_SECONDS = 0.1
 
 
 class JobResearchHooks:
@@ -81,10 +143,19 @@ class JobResearchHooks:
             events = job.report.get("model_actions", [])
             if len(events) >= MODEL_LIMIT or any(e["key"] == key for e in events):
                 return False
+            # Reuse measured timings across worker restarts. Do not consume an attempt
+            # when the last observed duration cannot fit in the original read window.
+            previous = [
+                e["elapsed_ms"] for e in events if e.get("task") == task and e.get("elapsed_ms")
+            ]
+            deadline = min(job.report["read_until"], job.deadline) - JOURNAL_RESERVE_SECONDS
+            remaining = deadline - time.time()
+            if remaining * 1000 <= max(previous, default=0):
+                return False
             job.report = dict(
                 job.report, model_actions=[*events, {"task": task, "key": key, "status": "STARTED"}]
             )
-            return True
+            return ModelWindow(deadline)
 
     def complete_model(self, event, receipt=None):
         with self.locked() as job:

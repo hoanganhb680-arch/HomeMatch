@@ -1,0 +1,31 @@
+{
+  "backend": {
+    "research_linked.py": {
+      "before": "9ae4ca82107a77cd9b6e6cceb4dad5c68d3bc7dc7983b8cc8424cd5f7ad39eea",
+      "after": "479132e13fee86aedf1898f27bebaa2bdddea8791a3e9e78e9fe38156584fd3a"
+    },
+    "research_local.py": {
+      "before": "104f0edfd2bba11017b759935e449bf9297336c0639f6a578a579bf0576f52dc",
+      "after": "06bbb0d93b10a07b42b5ea79a35d4f22932d7183d2325e89a92220dac619b862"
+    },
+    "research_runtime.py": {
+      "before": "2036c5881b579add3d215e02e727562a7eb05fb1f7445e5b485578dbb5a5a22b",
+      "after": "60dbb4f9f0cf8c851f1007a33761e5865f7004a6b1791fdf228574b241ba1792"
+    }
+  },
+  "inputs": {
+    "reports/f02-evidence-10/compare.py": "0882e5ef65c9e22719c9ce3993e6e7e64aad3354e7f18b0a0a520acc41144f80",
+    "reports/f02-evidence-10/isolate.py": "7f0f66d539536437435b934e0c1395b176dcf949b1e8182e35a40e18b3d3948b",
+    "reports/f02-evidence-10/paired.py": "eb6bda243388112d4ef6596aa97cf03f797906fbfdfe3cd68e831a82e2f02bdf",
+    "reports/f02-evidence-10/plain.py": "1f7bfac65058ef96e3de2ea70d93a76c2da7cfea1e62f17c533ef815fe7f0e8a",
+    "reports/f02-evidence-10/prompt_control.py": "d1d8b9232e89b379c295750e416dfdeab1e25436e188def79e640590b66c18e8",
+    "reports/f02-evidence-10/dongda.json": "af9edbca1ee0ac882cb9483dca498c129c74fba3e51ff6d288c53c9b0b86ae2b",
+    "reports/f02-evidence-10/hadong.json": "53a5eceb7b3cc45ae0c3eb8eb71e7da499f693ba9ca2169c7b6d048bdf59451a",
+    "reports/f02-evidence-10/holdout.json": "b2bc26121aadb4222347599d609fbb3fb095d90e4cd0d0399f017f54f7410425",
+    "reports/f02-evidence-10/longbien.json": "f4f14440701ba7d0e3a3ab8b258234f49bf95bec661ca826265fedc4d3208321",
+    "reports/f02-evidence-10/solo-votes.json": "4a9e663f146a1e6cdf9d7da27bf223b435e2181916c9fd924b5b03fd32b9c22f",
+    "reports/f02-tenure-1225/matrix.py": "8470d37d0cbd0cc390454284d9636719a8c224f47d0f90b2d677b16d72eb1a68",
+    "reports/f02-lease-1225/live.py": "07019957c93ae7220cc29740d24daa878577afc2bb0c2238f18b008d0b0e2743",
+    "reports/f02-linked/trial.py": "5f28270055d8006c94b4a5587293234ecc394827569c7ec9a94e8c74876abb50"
+  }
+}

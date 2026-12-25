@@ -9,7 +9,15 @@ import time
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
-from .research_binding import REVIEW_INSTRUCTIONS, Review, apply_review, eligible, index_document
+from .research_binding import (
+    REVIEW_INSTRUCTIONS,
+    Review,
+    apply_review,
+    eligible,
+    index_document,
+    short_quotes,
+)
+from .research_linked import AUDITS, REVIEWS
 from .research_local import (
     Basis,
     Loopback,
@@ -21,10 +29,10 @@ from .research_local import (
     unique_price_expression,
 )
 from .research_normalize import Review as RentAudit
-from .research_normalize import Statement, bind_statement
+from .research_normalize import Statement, bind_statement, rent_clause, stated_number, written_rent
 from .research_offer_reader import Inventory, decode_receipt, encode_receipt, select_offer
 from .research_reader import READ_INSTRUCTIONS, Reading, interpret
-from .research_runtime import MODEL_LIMIT
+from .research_runtime import MODEL_LIMIT, ModelWindow, configured_reader, reader_revision
 from .research_terms import Check, Terms, reconcile
 
 
@@ -39,9 +47,18 @@ personal details or URLs. Small numbers may describe property attributes. Never 
 the user's constraints. Return empty terms when another query is unlikely to help."""
 
 
-def sensitive(text):
+def sensitive(text, *, published_vnd=None):
     if any(marker in text.casefold() for marker in ("@", "http:", "https:", "www.")):
         return True
+    # A publisher-confirmed grouped price with explicit currency and a field separator
+    # is a distinct numeric field. Never exempt an unmarked sequence of digits.
+    if published_vnd:
+        for sep in (".", ","):
+            token = format(published_vnd, ",").replace(",", sep) + " VND"
+            head, found, tail = text.partition(token)
+            if found and head.rstrip().endswith(("—", ":", "|")) and not tail[:1].isdigit():
+                text = head + "VND" + tail
+                break
     # Reject likely contact numbers, including separated digits. False positives abstain.
     digits = 0
     for c in text:
@@ -86,6 +103,43 @@ async def gemini(task, data, schema):
     return json.loads(content), result.get("usageMetadata", {})
 
 
+CLOSED_REVIEWS = {
+    *AUDITS,
+    "local_disposition",
+    "local_catalog",
+    "local_conversion",
+    "local_tenure",
+    "local_vacancy",
+    "local_recovery",
+    "local_price_review",
+    "local_tariff",
+}
+
+
+def _unverified(row):
+    return row.model_copy(
+        update={"unit_scope_pending": True, "scope_excerpt": None, "review_reason": "UNVERIFIED"}
+    )
+
+
+def _interrupted_scope(row, body):
+    """A description alone cannot tell whose amount appears elsewhere in the ad."""
+    quote = row.scope_excerpt
+    if not quote or row.unit_scope_pending:
+        return row
+    span = quote.removesuffix(".")
+    if (
+        span
+        and body.count(span) == 1
+        and any(
+            span in clause and stated_number(row.rent_vnd, clause, body)
+            for clause in short_quotes(body)
+        )
+    ):
+        return row
+    return _unverified(row)
+
+
 class ResearchModel:
     def __init__(self, hooks, *, ask=None, sources=None, planner=None, review=None, local=None):
         self.local = local or Loopback.configured()
@@ -105,15 +159,33 @@ class ResearchModel:
 
     @staticmethod
     def request_key(task, data):
-        return hashlib.sha256(json.dumps([task, data], sort_keys=True).encode()).hexdigest()
+        policy = configured_reader()
+        identity = [policy.version, policy, task, data]
+        if revision := reader_revision():
+            identity.append(revision)
+        if policy.version >= 8 and (
+            task in REVIEWS or task in AUDITS or task == "local_disposition"
+        ):
+            # Slot order affects the actual inference, even for identical documents.
+            identity.append(list(data))
+        if task in REVIEWS:
+            identity.append(REVIEWS[task])
+        elif task in AUDITS:
+            identity.append(AUDITS[task][1])
+        return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
-    async def call(self, task, data, schema, parse):
+    async def call(self, task, data, schema, parse, *, retry_transport=False):
         invoke = (
             self.local
             if task
             in {
                 "local_offers",
+                "local_contract",
+                "local_contract_check",
+                "local_focus",
                 "local_screen",
+                *CLOSED_REVIEWS,
+                *REVIEWS,
                 "local_statement",
                 "local_audit",
                 "local_rent",
@@ -124,6 +196,13 @@ class ResearchModel:
             else self.ask
         )
         key = self.request_key(task, data)
+        if retry_transport:
+            # One chargeable retry after a failed read. A semantic abstention or an
+            # invalid/missing receipt for a completed call cannot buy another vote.
+            failure = next((e for e in self.events if e["key"] == key), None)
+            if not failure or failure.get("status") not in {"UNAVAILABLE", "STARTED"}:
+                return None
+            key = hashlib.sha256(f"transport-retry:{key}".encode()).hexdigest()
         if key in self.receipts:
             try:
                 return parse(schema.model_validate(decode_receipt(self.receipts[key], data)))
@@ -133,27 +212,82 @@ class ResearchModel:
             return None
         if any(e["key"] == key for e in self.events):
             return None
-        if self.hooks and not self.hooks.reserve_model(task, key):
+        if isinstance(invoke, Loopback):
+            async with invoke.admission() as metrics:
+                return await self._dispatch(invoke, task, data, schema, parse, key, metrics)
+        return await self._dispatch(invoke, task, data, schema, parse, key)
+
+    async def _dispatch(self, invoke, task, data, schema, parse, key, metrics=None):
+        window = self.hooks.reserve_model(task, key) if self.hooks else True
+        if not window:
             return None
         event = {"key": key, "task": task, "status": "STARTED"}
+        timeout = 7.0
+        if isinstance(window, ModelWindow):
+            remaining = max(0, window.deadline - time.time())
+            event["remaining_ms"] = int(remaining * 1000)
+            timeout = min(timeout, remaining)
+        if (
+            task in {"local_screen", "local_contract", "local_contract_check"}
+            or task in CLOSED_REVIEWS
+            or task in REVIEWS
+        ):
+            event["documents"] = len(data)
         self.events.append(event)
         start = time.monotonic()
         receipt = None
         try:
-            async with asyncio.timeout(7):
+            if not timeout:
+                raise TimeoutError
+            async with asyncio.timeout(timeout) as guard:
                 raw, usage = await invoke(task, data, schema)
+            # Cancellation can be swallowed by an adapter, or delayed by
+            # synchronous work. A late answer still costs one attempt.
+            if guard.expired() or time.monotonic() - start >= timeout:
+                raise TimeoutError
+            event["invoke_ms"] = round((time.monotonic() - start) * 1000, 2)
             event["tokens"] = int(usage.get("totalTokenCount", 0))
+            timings = usage.get("timings")
+            if isinstance(timings, dict):
+                for field in ("prompt_ms", "predicted_ms", "prompt_n", "predicted_n"):
+                    value = timings.get(field)
+                    if type(value) in (float, int) and 0 <= value < 10**8:
+                        event[field] = round(value, 2)
             parsed = parse(schema.model_validate(raw))
             if self.hooks and task in {
                 "local_screen",
+                *CLOSED_REVIEWS,
+                *REVIEWS,
+                "local_focus",
+                "local_contract",
+                "local_contract_check",
                 "local_offers",
                 "local_statement",
                 "local_audit",
             }:
-                receipt = encode_receipt(parsed, data)
+                # Catalog review returns only closed verdicts keyed by server slots.
+                if task == "local_focus":
+                    # Even identical snippets must point to the focus ad, never a peer.
+                    primary = {k: data[k] for k in ("title", "text")}
+                    focus = encode_receipt(parsed.focus, primary)
+                    if focus is not None:
+                        receipt = {
+                            "focus": focus,
+                            "audit": parsed.audit.model_dump(),
+                        }
+                else:
+                    receipt = (
+                        parsed.model_dump()
+                        if task in CLOSED_REVIEWS
+                        else encode_receipt(parsed, data)
+                    )
+            if time.monotonic() - start >= timeout:
+                receipt = None
+                raise TimeoutError
             event["status"] = "OK"
             return parsed
         except (TimeoutError, httpx.HTTPError) as exc:
+            event["failure"] = type(exc).__name__
             event["status"] = (
                 str(exc.response.status_code)
                 if isinstance(exc, httpx.HTTPStatusError)
@@ -184,11 +318,19 @@ class ResearchModel:
             event["status"] = "INVALID"
         finally:
             event["elapsed_ms"] = round((time.monotonic() - start) * 1000)
+            if metrics:
+                event.update(metrics)
+            if "invoke_ms" in event:
+                event["validation_ms"] = max(
+                    0, round((time.monotonic() - start) * 1000 - event["invoke_ms"], 2)
+                )
             if self.hooks:
                 self.hooks.complete_model(event, receipt)
         return None
 
-    async def normalize(self, row, body, *, detail_title=None):
+    async def normalize(
+        self, row, body, *, detail_title=None, inventory: Inventory | None = None, scoped_quote=None
+    ):
         def finish(status, result=row):
             self.outcomes[row.key] = status
             return [result] if result else []
@@ -198,26 +340,64 @@ class ResearchModel:
         title = "\n".join(dict.fromkeys(filter(None, (row.title, detail_title))))
         if not self.local or self.disabled:
             return finish("OFFLINE")
-        if not body or len(title) + len(body) > 5999 or sensitive(title) or sensitive(body):
+        if (
+            not body
+            or len(title) + len(body) > 5999
+            or any(sensitive(t, published_vnd=row.published_monthly_vnd) for t in (title, body))
+        ):
             return finish("TEXT_INELIGIBLE")
         data = {"title": title, "text": body}
         if (
-            len(self.events) + 2 > MODEL_LIMIT
+            inventory is None
+            and len(self.events) + 2 > MODEL_LIMIT
             and self.request_key("local_offers", data) not in self.receipts
         ):
             return finish("BUDGET")
-        if not any(c.isdecimal() for c in body):
+        if not any(c.isdecimal() for c in body) and not written_rent(row.rent_vnd, body, body):
             return finish("NO_NUMERIC_ANCHOR")
-        book = await self.call("local_offers", data, Inventory, lambda x: x)
+        # A failed transport supplies no new evidence. Preserve only an
+        # independently screened scope, never a price or inferred availability.
+        provisional = row
+        if scoped_quote and not row.review_reason and scoped_quote in body:
+            provisional = row.model_copy(
+                update={"unit_scope_pending": False, "scope_excerpt": scoped_quote}
+            )
+        book = inventory or await self.call("local_offers", data, Inventory, lambda x: x)
         if book is None:
-            return finish("READ_FAILED")
+            return finish("READ_FAILED", _interrupted_scope(provisional, body))
         offer, status = select_offer(book, row, body)
         if not offer:
             if status == "UNAVAILABLE":
                 return finish(status, None)
-            if status in {"MULTIPLE", "SHARE", "RESTRICTION", "CONDITIONAL", "CARD_DISAGREES"}:
+            if status == "SHARE":
+                active = [item for item in book.offers if item.state == "SHARE"]
+                excerpt = None
+                if len(active) == 1 and len(book.offers) == 1:
+                    item = active[0]
+                    if (
+                        item.monthly_vnd == row.published_monthly_vnd
+                        and cited_words(item.unit, item.rent_quote)
+                        and body.count(item.rent_quote) == 1
+                    ):
+                        excerpt = item.rent_quote
+                return finish(
+                    status,
+                    row.model_copy(
+                        update={
+                            "review_reason": "SHARE",
+                            "unit_scope_pending": True,
+                            "scope_excerpt": excerpt,
+                        }
+                    ),
+                )
+            if status in {"MULTIPLE", "RESTRICTION", "CONDITIONAL", "CARD_DISAGREES"}:
                 return finish(status, row.model_copy(update={"review_reason": status}))
-            return finish(status)
+            if status == "NO_OFFER":
+                # An empty inventory adds no contrary evidence. Keep only the
+                # existing scope observation, never promote it to confirmed rent.
+                return finish(status)
+            # An explicit unresolved offer supersedes the weaker scope vote.
+            return finish(status, _unverified(row))
 
         # Extract independently of both the card amount and the first model's answer.
         multi = len(book.offers) > 1
@@ -225,11 +405,13 @@ class ResearchModel:
             data = dict(data, focus=offer.unit)
         terms = await self.call("local_statement", data, Statement, lambda x: x)
         if not terms:
-            return finish("EXTRACT_FAILED")
+            if multi or offer.state != "OPEN":
+                return finish("EXTRACT_FAILED", _unverified(row))
+            return finish("EXTRACT_FAILED", _interrupted_scope(provisional, body))
         a, b = offer.rent_quote.strip(), terms.rent_quote.strip()
         if multi:
             if not cited_words(offer.unit, b):
-                return finish("MULTIPLE")
+                return finish("MULTIPLE", _unverified(row))
             row = row.model_copy(
                 update={
                     "amenity_facts": {},
@@ -250,6 +432,27 @@ class ResearchModel:
         result, status = bind_statement(
             row, body, terms, audit, title=title if not multi else "", other_quote=a
         )
+        # A unit named in another sentence cannot anchor the price. If both
+        # reads identify the same sole unit and fixed amount, retain the prior
+        # screened lead only. Never relax the same-clause rule for price proof.
+        if (
+            status == "MISSING_UNIT"
+            and not multi
+            and offer.state == "OPEN"
+            and terms.mode == "FIXED"
+            and terms.months > 0
+            and offer.monthly_vnd
+            and terms.amount_vnd == terms.months * offer.monthly_vnd
+            and rent_clause(body, [a, b], offer.period, terms.amount_vnd)
+            and cited_words(terms.unit, body)
+            and (cited_words(terms.unit, offer.unit) or cited_words(offer.unit, terms.unit))
+            and provisional.scope_excerpt
+            and not provisional.unit_scope_pending
+        ):
+            return finish(status, provisional)
+        # A provisional scope vote cannot override a detailed disagreement.
+        if result and status not in {"RENT_ONLY", "BOUND", "PEAK_ONLY"}:
+            result = _unverified(result)
         if (
             not multi
             and status == "RENT_ONLY"

@@ -1,3 +1,4 @@
+import { signInFromHome } from "./sign-in";
 import {test, expect} from "@playwright/test";
 import type {ResearchJob} from "../app/contracts";
 
@@ -10,9 +11,7 @@ const cases = [
 for (const [expected, text] of cases) test("rental cost basis " + expected, async ({page}) => {
   test.skip(process.env.LIVE_COST_SCOPE !== "1", "Use an isolated account and live model with real sources");
   test.setTimeout(85_000);
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", {exact:true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", {name:"Đăng nhập",exact:true}).click();
+  await signInFromHome(page);
   const created = page.waitForResponse(r => r.url().endsWith("/api/v1/conversations") && r.request().method()==="POST");
   await page.getByRole("button", {name:"Chat mới",exact:true}).click();
   const {search_id} = await (await created).json();

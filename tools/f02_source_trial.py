@@ -1,19 +1,16 @@
 """Blind reader-independent collection from responses actually received by this arm."""
 
-import argparse
 import asyncio
-import importlib
 import json
-import os
-import sys
-from datetime import UTC, datetime
-from pathlib import Path
 
 import httpx
 from bs4 import BeautifulSoup
 from f02_evidence_trial import ROOT, run, write
 from f02_normalized_trial import Live, digest
-from f02_offer_trial import sha
+from f02_trial_setup import lock_trial, run_trial, schedulers, sha
+
+# Replay scripts also import these helpers from this module.
+__all__ = ["ROOT", "Live", "SourceObserver", "compare", "run", "sha", "write"]
 
 
 class SourceObserver:
@@ -142,48 +139,27 @@ REPORT = ROOT / "reports/f02-source-audit"
 
 
 async def compare(old, out, port):
-    for k in list(os.environ):
-        if k.startswith(("F02_", "GEMINI_", "GOOGLE_", "GIAYTONHA_")):
-            del os.environ[k]
     out.mkdir(exist_ok=False)
-    sys.path[:0] = [str(old.parent), str(ROOT / "backend")]
-    previous = importlib.import_module(old.name + ".app.research_scheduler")
-    current = importlib.import_module("app.research_scheduler")
-    assert Path(previous.__file__).resolve().parent == old / "app"
+    previous, current = schedulers(old)
     cases = json.loads((REPORT / "holdout.json").read_text("utf8"))
     arms = [
         (previous, "baseline", "baseline"),
         (previous, "prior", "normalized"),
         (current, "normalized", "normalized"),
     ]
-    paths = {"before": old / "app", "after": ROOT / "backend/app"}
-    lock = {
-        name: {p.name: sha(p) for p in folder.glob("*") if p.suffix in {".py", ".json"}}
-        for name, folder in paths.items()
-    }
-    lock["protocol"] = {
-        p.name: sha(p)
-        for p in [
-            Path(__file__),
-            REPORT / "protocol.md",
-            REPORT / "holdout.json",
+    lock_trial(
+        old,
+        out,
+        REPORT,
+        __file__,
+        [
             REPORT / "history.json",
-            ROOT / "docs/f02-source-permissions.md",
-            *[
-                ROOT / f"tools/f02_{name}.py"
-                for name in (
-                    "offer_review",
-                    "normalized_score",
-                    "evidence_score",
-                    "normalized_trial",
-                    "evidence_trial",
-                    "offer_trial",
-                )
-            ],
-        ]
-    }
-    lock["started"] = datetime.now(UTC).isoformat()
-    write(out, "lock", lock)
+            ROOT / "tools/f02_offer_review.py",
+            ROOT / "tools/f02_normalized_score.py",
+            ROOT / "tools/f02_evidence_score.py",
+            ROOT / "tools/f02_offer_trial.py",
+        ],
+    )
     rows = []
     observer = SourceObserver()
     async with httpx.AsyncClient(timeout=6, follow_redirects=False) as upstream:
@@ -225,10 +201,4 @@ async def compare(old, out, port):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--before", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--port", type=int, required=True)
-    parser.add_argument("--live", action="store_true", required=True)
-    args = parser.parse_args()
-    asyncio.run(compare(args.before.resolve(), args.output, args.port))
+    run_trial(compare)

@@ -1,0 +1,10 @@
+{
+  "household": [
+    [true, "Cả phòng cho một gia đình thuê 3.500.000 đồng/tháng, có hai bộ giường nệm và tủ áo."],
+    [false, "Em đang ở đây, muốn san tiền nhà. Anh nào về ở cùng đóng 3,5 triệu/tháng là được."],
+    [false, "Căn hộ giá 3,5 triệu/tháng. Chủ vừa nhận cọc rồi, hẹn mọi người dịp khác."],
+    [true, "Giường lớn và giường tầng có sẵn. Giá thuê trọn căn hộ 3,5 triệu/tháng."],
+    [false, "A spare bed is available in my room. Your contribution is 3,500,000 VND per month."],
+    [true, "Rent the entire furnished suite, including both single beds, for 3,500,000 VND monthly."]
+  ]
+}

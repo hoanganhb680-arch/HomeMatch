@@ -1,15 +1,13 @@
 import {expect, test} from "@playwright/test";
+import {signInFromHome} from "./sign-in";
 
 test("cancel, switch history, restore a draft and resubmit the displayed values", async ({page}) => {
   test.skip(process.env.LIVE_RENTAL_SOURCES !== "1", "Creates real local jobs and cancels them");
   test.setTimeout(75000);
   const errors: string[] = [];
   page.on("pageerror", err => errors.push(err.message));
-  await page.goto("/");
-  await page.getByLabel("Tài khoản").fill(process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
-  await page.getByLabel("Mật khẩu", {exact: true}).fill(process.env.DEMO_PASSWORD!);
+  await signInFromHome(page, process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
   const click = (name: string) => page.getByRole("button", {name, exact: true}).click();
-  await click("Đăng nhập");
   await click("Chat mới");
   await click("Đối chiếu tin thuê");
   const panel = page.getByRole("complementary", {name: "Đối chiếu tin thuê"});

@@ -1,10 +1,9 @@
+import { signInFromHome } from "./sign-in";
 import {expect, test} from "@playwright/test";
 
 test("compare monthly evidence without combining units or restarting search", async ({page}) => {
   await page.context().grantPermissions(["clipboard-read","clipboard-write"]);
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", {exact:true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", {name:"Đăng nhập", exact:true}).click();
+  await signInFromHome(page);
   const created = page.waitForResponse(r => r.url().endsWith("/api/v1/conversations") && r.request().method() === "POST");
   await page.getByRole("button", {name:"Chat mới", exact:true}).click();
   const {id} = await (await created).json();

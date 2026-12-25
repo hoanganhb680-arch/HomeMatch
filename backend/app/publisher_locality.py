@@ -19,19 +19,26 @@ def area_key(text: str) -> str:
 def _index():
     regions = {}
     districts = defaultdict(set)
+    ward_names = defaultdict(set)
     parents = defaultdict(set)
     for edition in json.loads(Path(__file__).with_name("vn_places.json").read_text("utf8")):
         for _, name, full, en, old_districts, wards in edition["regions"]:
             for label in (name, full, en):
                 regions.setdefault(area_key(label), name)
+            ward_names[name].update(area_key(ward) for ward in wards)
             for district in old_districts:
                 districts[name].add(area_key(district))
             for part in old_districts + wards:
                 parents[area_key(part)].add(name)
-    return regions, districts, parents
+    return (
+        regions,
+        districts,
+        parents,
+        {name: names & ward_names[name] for name, names in districts.items()},
+    )
 
 
-_REGIONS, _DISTRICTS, _PARENTS = _index()
+_REGIONS, _DISTRICTS, _PARENTS, _SHARED_NAMES = _index()
 
 
 def region_name(text):
@@ -106,14 +113,16 @@ def compare_locality(wanted, locality, region, street, *, typed_district=None):
         or requested.startswith(("quan-", "huyen-", "thi-xa-"))
         or target_district in districts
     ):
-        if (
-            target_district != district
-            and requested == target_district
-            and len(parts) == 2
-            and re.sub(r"^(?:phuong|xa)-", "", area_key(parts[0])) == requested
-        ):
-            # An unqualified place name can refer to the ward or the historical district.
-            return "UNKNOWN", None
+        if len(parts) == 2 and requested == target_district:
+            ward = re.sub(r"^(?:phuong|xa)-", "", area_key(parts[0]))
+            # The two registry editions have no ward-to-district crosswalk.
+            # When both names denote both levels, an unqualified request
+            # cannot disambiguate a mixed-edition address either way.
+            shared = _SHARED_NAMES.get(actual, set())
+            if ward != district and (
+                requested == ward or (requested == district and {ward, district} <= shared)
+            ):
+                return "UNKNOWN", None
         return ("PASS" if target_district == district else "DIFFERS"), parts[-1]
     if len(parts) == 2 and requested.startswith("phuong-") and requested == area_key(parts[0]):
         return "PASS", parts[0]

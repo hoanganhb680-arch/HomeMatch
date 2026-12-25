@@ -1,4 +1,4 @@
-export type CandidateStatus = "checking" | "match" | "verify" | "excluded";
+type CandidateStatus = "checking" | "match" | "verify" | "excluded";
 
 export type Candidate = {
   id: string;

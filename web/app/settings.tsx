@@ -1,5 +1,5 @@
 import {tabStorage} from "./tab-storage";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { AquaDialog } from "./aqua-dialog";
 import { ApiError, api, formatCondition, type Change, type Field, type Privacy, type Receipt, type RestorePreview, type Revision, type Versions } from "./contracts";

@@ -1,3 +1,7 @@
+export function Mark() {
+  return <span className="mark" aria-hidden="true"><Icon name="house" size={21} /></span>;
+}
+
 const strokes = {
   landscape: "M4 4h16q1 0 1 1v14q0 1-1 1H4q-1 0-1-1V5q0-1 1-1ZM3 17l5-5 4 4 4-6 5 7M10 9a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0",
   sun: "M21 12h1M2 12h1m9-10v1m0 18v1M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0",

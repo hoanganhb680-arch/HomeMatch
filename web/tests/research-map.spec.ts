@@ -1,3 +1,4 @@
+import { signInFromHome } from "./sign-in";
 import { expect, test } from "@playwright/test";
 
 test("shows progressive map pins and links the assessed shortlist to chat", async ({ page }) => {
@@ -9,9 +10,7 @@ test("shows progressive map pins and links the assessed shortlist to chat", asyn
       await route.abort();
     } else await route.continue();
   });
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page);
   const created = page.waitForResponse(response => response.url().endsWith("/api/v1/conversations")
     && response.request().method() === "POST");
   let releaseCreation = () => {};
@@ -73,9 +72,7 @@ test("shows progressive map pins and links the assessed shortlist to chat", asyn
 });
 
 test("stops the preview without claiming a finished shortlist or writing a message", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page);
   const created = page.waitForResponse(response => response.url().endsWith("/api/v1/conversations")
     && response.request().method() === "POST");
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
@@ -106,10 +103,7 @@ test("live sessions never show the fixed-location sample as a search action", as
       return route.fulfill({response, json: {...data, model_mode: "live"}});
     });
   }
-  await page.goto("/");
-  await page.getByLabel("Tài khoản").fill(process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page, process.env.HOMEMATCH_LOGIN_USERNAME ?? "an");
   if (process.env.LIVE_HOME_AUDIT === "1") {
     await expect(page.getByRole("button", {name: "Chat mới", exact: true})).toBeVisible();
     const session = await (await page.request.get("/api/v1/auth/session")).json();

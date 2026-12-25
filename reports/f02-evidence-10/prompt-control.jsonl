@@ -1,0 +1,12 @@
+{"pool": "conditions", "index": 0, "original": {"kind": "ROOM", "billing": "REGULAR", "dwelling": "nguyên"}, "alternative": {"kind": "ROOM", "billing": "REGULAR", "dwelling": "nguyên"}}
+{"pool": "conditions", "index": 1, "original": {"kind": "CLOSED", "billing": "REGULAR", "dwelling": "studio"}, "alternative": {"kind": "SHARE", "billing": "REGULAR", "dwelling": "studio"}}
+{"pool": "conditions", "index": 2, "original": {"kind": "HOME", "billing": "REGULAR", "dwelling": "căn"}, "alternative": {"kind": "HOME", "billing": "REGULAR", "dwelling": "căn"}}
+{"pool": "conditions", "index": 3, "original": {"kind": "ROOM", "billing": "REGULAR", "dwelling": "Phòng"}, "alternative": {"kind": "ROOM", "billing": "REGULAR", "dwelling": "Phòng"}}
+{"pool": "conditions", "index": 4, "original": {"kind": "HOME", "billing": "REGULAR", "dwelling": "nhà"}, "alternative": {"kind": "HOME", "billing": "REGULAR", "dwelling": "trọn"}}
+{"pool": "conditions", "index": 5, "original": {"kind": "HOME", "billing": "REGULAR", "dwelling": "Studio"}, "alternative": {"kind": "CLOSED", "billing": "REGULAR", "dwelling": "Studio"}}
+{"pool": "roles", "index": 0, "original": {"kind": "SEEKING", "billing": "REGULAR", "dwelling": "phòng"}, "alternative": {"kind": "SEEKING", "billing": "REGULAR", "dwelling": "phòng"}}
+{"pool": "roles", "index": 1, "original": {"kind": "HOME", "billing": "REGULAR", "dwelling": "căn"}, "alternative": {"kind": "HOME", "billing": "REGULAR", "dwelling": "căn"}}
+{"pool": "roles", "index": 2, "original": {"kind": "ROOM", "billing": "REGULAR", "dwelling": "phòng"}, "alternative": {"kind": "ROOM", "billing": "REGULAR", "dwelling": "phòng"}}
+{"pool": "roles", "index": 3, "original": {"kind": "ROOM", "billing": "REGULAR", "dwelling": "Phòng"}, "alternative": {"kind": "ROOM", "billing": "REGULAR", "dwelling": "Phòng"}}
+{"pool": "roles", "index": 4, "original": {"kind": "CONDITIONAL", "billing": "LIMITED", "dwelling": "Apartment"}, "alternative": {"kind": "CONDITIONAL", "billing": "REGULAR", "dwelling": "Apartment"}}
+{"pool": "roles", "index": 5, "original": {"kind": "HOME", "billing": "REGULAR", "dwelling": "flat"}, "alternative": {"kind": "HOME", "billing": "REGULAR", "dwelling": "flat"}}

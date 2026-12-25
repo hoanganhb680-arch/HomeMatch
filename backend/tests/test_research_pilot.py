@@ -533,7 +533,11 @@ def test_top_five_exposes_requested_gaps_and_keeps_unverified_price_separate():
     assert "location.area" in gaps(assess_leads([unknown_address], profile, "Long Biên")[0])
 
 
-async def test_search_uses_snapshot_for_ranking_missing_fields_and_open_conditions(monkeypatch):
+@pytest.mark.parametrize("policy", ["standard", "corroborated", "linked"])
+async def test_search_uses_snapshot_for_ranking_missing_fields_and_open_conditions(
+    monkeypatch, policy
+):
+    monkeypatch.setenv("F02_READER_POLICY", policy)
     from app.research_pilot import discover
 
     row = Lead(
@@ -576,10 +580,16 @@ async def test_search_uses_snapshot_for_ranking_missing_fields_and_open_conditio
     }
     # Two plausible parent regions. Even the addressed unit cannot be a confirmed match.
     unresolved = await discover(3500000, "Tây Hồ", document=document)
-    assert len(unresolved["leads"]) == 2
-    assert all(
-        any(g.field == "location.area" for g in r.criteria_gaps) for r in unresolved["leads"]
-    )
+    if policy == "standard":
+        assert len(unresolved["leads"]) == 2
+        held = unresolved["leads"]
+    else:
+        # The reader now holds ambiguous regions outside the shortlist.
+        assert not unresolved["leads"]
+        held = unresolved["uncertain"]
+        assert {r.url for r in held} == {row.url + suffix for suffix in ("/a", "/b", "/c")}
+        assert all(r.review_reason == "AMBIGUOUS_REGION" for r in held)
+    assert all(any(g.field == "location.area" for g in r.criteria_gaps) for r in held)
     document["items"]["location.area"]["value"] = "Tây Hồ, Hà Nội"
     report = await discover(3500000, "Tây Hồ, Hà Nội", document=document)
     first, second = report["leads"]

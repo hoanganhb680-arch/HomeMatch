@@ -1,12 +1,14 @@
 """Reconcile a quoted payment period with an independent monthly interpretation."""
 
+from dataclasses import dataclass
+from functools import lru_cache
 from typing import Literal
 
 from pydantic import Field
 
-from .research_binding import renderings
-from .research_reader import Claim
-from .research_terms import Charge, Strict
+from .rent_evidence import competing_amount
+from .research_binding import cited_words, rent_claims, short_quotes
+from .research_terms import Charge, Check, Strict, Terms, reconcile
 
 VND_LIMIT = 10**12
 
@@ -51,32 +53,67 @@ billing=STEADY nếu tiền thuê mỗi tháng bằng nhau, kể cả thanh toá
 charges=NONE chỉ khi xác nhận không thu phí cố định bắt buộc. ITEMIZED khi đã liệt kê đầy đủ mọi phí bắt buộc. Còn lại UNKNOWN. Không biết ghi null."""
 
 
+@lru_cache(maxsize=1)
+def numeric_words():
+    from num2words import num2words
+
+    samples = [*range(100), *[10**power for power in range(2, 13)], 101, 105, 121, 1001]
+    return frozenset(word for n in samples for word in num2words(n, lang="vi").split())
+
+
+@dataclass(frozen=True)
+class WrittenRent:
+    """Check the independent amount against a canonical spelling, including its boundaries."""
+
+    quote: str
+    number: str
+    value: int
+
+    def validate_source(self, body):
+        if body.count(self.quote) != 1 or self.quote.count(self.number) != 1:
+            raise ValueError("ambiguous value")
+        start = body.index(self.quote) + self.quote.index(self.number)
+        end = start + len(self.number)
+        for side in (body[:start][::-1], body[end:]):
+            if side and side[0].isalnum():
+                raise ValueError("partial numeric token")
+        before, after = body[:start].split(), body[end:].split()
+        for word in [*before[-1:], *after[:1]]:
+            if word.casefold() in numeric_words() or word.isdecimal():
+                raise ValueError("partial numeric token")
+        return self.value
+
+
+def written_rent(amount, quote, body):
+    from num2words import num2words
+
+    if not 0 < amount <= VND_LIMIT:
+        return None
+    spelling = num2words(amount, lang="vi")
+    pos = quote.lower().find(spelling)
+    if pos < 0 or quote.lower().count(spelling) != 1:
+        return None
+    fact = WrittenRent(quote, quote[pos : pos + len(spelling)], amount)
+    try:
+        fact.validate_source(body)
+    except ValueError:
+        return None
+    return fact
+
+
 def stated_number(amount, quote, body):
-    for literal, scale in renderings(amount):
-        if literal not in quote or len(literal) > 16:
-            continue
-        try:
-            fact = Claim(kind="rent", quote=quote, number=literal, scale=scale, subject="")
-            if fact.validate_source(body) == amount:
-                return fact
-        except ValueError:
-            continue
-    return None
+    return next(rent_claims(amount, quote, body), None) or written_rent(amount, quote, body)
 
 
 def rent_clause(body, quotes, period, amount):
     """Find one original clause covered by both reads, with amount and period together."""
-    from .research_local import cited_words
 
     if not all(q and body.count(q) == 1 for q in quotes):
         return None
     matches = [
         line
-        for paragraph in body.splitlines()
-        for sentence in paragraph.split(". ")
-        if (line := sentence.strip())
-        and len(line) <= 180
-        and all(q in line or line in q for q in quotes)
+        for line in short_quotes(body)
+        if all(q in line or line in q for q in quotes)
         and cited_words(period, line)
         and stated_number(amount, line, body)
     ]
@@ -84,8 +121,6 @@ def rent_clause(body, quotes, period, amount):
 
 
 def bind_statement(row, body, terms, check, *, title="", other_quote=None):
-    from .research_local import cited_words
-    from .research_terms import Check, Terms, reconcile
 
     def reject(code):
         return row, code
@@ -93,7 +128,7 @@ def bind_statement(row, body, terms, check, *, title="", other_quote=None):
     if check.basis != "UNIT" or terms.mode not in {"FIXED", "VARIABLE", "CORRECTED"}:
         return reject("BASIS_UNKNOWN")
     quote = terms.rent_quote.strip()
-    if not quote or body.count(quote) != 1 or not any(c.isdigit() for c in quote):
+    if not quote or body.count(quote) != 1:
         return reject("MISSING_QUOTE")
     if (
         not cited_words(terms.unit, quote)
@@ -155,4 +190,18 @@ def bind_statement(row, body, terms, check, *, title="", other_quote=None):
         extra_per_person_vnd=person,
     )
     result = reconcile(row, body, fact, normalized, audit, months=terms.months)
+    # Two model passes can select the same obsolete quote. Only independently
+    # reconciled charges may be taken out of the competing-amount check.
+    evidence = clause if row.offer_id else body
+    bound_fees = {
+        note["quote"] for note in result.reader_notes if note["kind"] in {"person_fee", "unit_fee"}
+    }
+    for fee in terms.fees:
+        if fee.quote in bound_fees:
+            masked = fee.quote.replace(fee.number, " ", 1)
+            evidence = evidence.replace(fee.quote, masked, 1)
+    if not row.offer_id:
+        evidence = title + "\n" + evidence
+    if competing_amount(evidence, terms.amount_vnd):
+        return reject("PRICE_CONFLICT")
     return result, "BOUND" if result.fee_coverage_quote else "RENT_ONLY"

@@ -1,0 +1,10 @@
+{
+ "tenancy":[
+ [true,"Mình cho thuê nguyên căn hộ nhỏ có gác. Nhà đủ bếp và máy giặt. Giá ổn định 3,5 triệu/tháng."],
+ [false,"Cho thuê studio 3,5 triệu/tháng, giá ưu đãi chỉ trong hai tháng đầu. Sau đó tính theo giá thị trường."],
+ [true,"Cho thuê cả phòng hai giường. Giá thuê 3,5 triệu/tháng cố định. Tặng vé gửi xe tháng đầu."],
+ [false,"Phòng trống, giá 3,5 triệu/tháng. Ký một năm được tặng kỳ thuê cuối."],
+ [false,"Còn một suất trong phòng ngủ. Bạn vào ở cùng mình, mỗi người 3,5 triệu/tháng."],
+ [true,"Chính chủ cho thuê phòng khép kín. Phòng có cửa sổ. Tiền nhà cố định 3,5 triệu/tháng, điện nước riêng."]
+ ]
+}

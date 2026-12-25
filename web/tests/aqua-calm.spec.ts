@@ -1,9 +1,8 @@
+import { signInFromHome } from "./sign-in";
 import { expect, test, type Page } from "@playwright/test";
 
 async function login(page: Page) {
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", { exact: true }).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
+  await signInFromHome(page);
   await expect(page.getByRole("heading", { name: "Tìm nhà của bạn" })).toBeVisible();
 }
 
@@ -17,6 +16,37 @@ async function create(page: Page) {
   await expect(page.locator("button[data-thread-id=" + JSON.stringify(data.id) + "]")).toHaveAttribute("aria-current", "true");
   return data as { id: string; search_id: string; title: string };
 }
+
+test("damaged active request cannot trap the composer or replay into another search", async ({page}) => {
+  await login(page);
+  const thread = await create(page);
+  await page.evaluate(({id}) => {
+    sessionStorage.setItem("homematch-active-request:an/" + id, JSON.stringify({
+      threadId: id, requestId: null, searchId: crypto.randomUUID(), content: "old",
+    }));
+  }, thread);
+  await page.reload();
+  await expect(page.locator("button[data-thread-id=" + JSON.stringify(thread.id) + "]")).toHaveAttribute("aria-current", "true");
+  await page.getByRole("textbox", {name:"Nhu cầu thuê nhà"}).fill("Bản mới");
+  await expect(page.getByRole("button", {name:"Gửi", exact:true})).toBeEnabled({timeout:3500});
+  await expect(page.getByRole("button", {name:"Kết nối lại"})).toHaveCount(0);
+});
+
+test("sign out clears uncertain sends even from inactive threads", async ({page}) => {
+  await login(page);
+  const thread = await create(page);
+  const marker = "Nháp mất mạng " + crypto.randomUUID();
+  await page.route("**/conversations/" + thread.id + "/messages:stream", route => route.abort());
+  await page.getByRole("textbox", {name:"Nhu cầu thuê nhà"}).fill(marker);
+  await page.getByRole("button", {name:"Gửi", exact:true}).click();
+  await expect(page.getByRole("button", {name:"Kết nối lại"})).toBeVisible();
+  await create(page);
+  await page.reload();
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).toContain(marker);
+  await page.getByRole("button", {name:"Thoát", exact:true}).click();
+  await expect(page.getByRole("button", {name:"Đăng nhập", exact:true})).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(marker);
+});
 
 async function openSearches(page: Page) {
   const toggle = page.getByRole("button", { name: "Cuộc trò chuyện", exact: true });
@@ -32,6 +62,108 @@ async function editBudget(page: Page, search: string, value: number, scope = "CU
   } });
   expect(response.ok()).toBeTruthy();
 }
+
+for (const [status, code] of [[409, "RUN_ACTIVE"], [429, "QUEUE_FULL"], [422, "INVALID_INPUT"]] as const) {
+  test(`definitive ${code} keeps unsent text editable and never replays it on reload`, async ({page}) => {
+    await login(page);
+    const thread = await create(page);
+    const composer = page.getByRole("textbox", {name: "Nhu cầu thuê nhà"});
+    const send = page.getByRole("button", {name: "Gửi", exact: true});
+    const path = "**/conversations/" + thread.id + "/messages:stream";
+    const sent: string[] = [];
+    await page.route(path, async route => {
+      sent.push(route.request().postDataJSON().content);
+      await route.fulfill({status, json: {status: code}});
+    });
+    await composer.fill("Tìm giúp mình một căn nhỏ");
+    await send.click();
+    await expect(composer).toHaveValue("Tìm giúp mình một căn nhỏ", {timeout: 3000});
+    await expect(send).toBeEnabled();
+    await composer.fill("Bản nháp sửa sau khi bị từ chối");
+    await page.reload();
+    await expect(composer).toHaveValue("Bản nháp sửa sau khi bị từ chối");
+    await expect(send).toBeEnabled();
+    await expect(page.getByRole("button", {name:"Kết nối lại"})).toHaveCount(0);
+    expect(sent).toEqual(["Tìm giúp mình một căn nhỏ"]);
+    expect((await (await page.request.get("/api/v1/conversations/" + thread.id)).json()).messages).toEqual([]);
+  });
+}
+
+test("rejected send never overwrites the next draft typed during transport", async ({page}) => {
+  await login(page);
+  const thread = await create(page);
+  const composer = page.getByRole("textbox", {name:"Nhu cầu thuê nhà"});
+  const send = page.getByRole("button", {name:"Gửi", exact:true});
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/conversations/" + thread.id + "/messages:stream", async route => {
+    await wait;
+    await route.fulfill({status:409, json:{status:"RUN_ACTIVE"}});
+  });
+  await composer.fill("Bản nháp thứ nhất");
+  await send.click();
+  await composer.fill("Ý định mới");
+  release();
+  await expect(send).toBeEnabled({timeout:3000});
+  await expect(composer).toHaveValue("Ý định mới");
+  await expect(page.locator(".composer .retry").getByText("Bản nháp thứ nhất", {exact:true})).toBeVisible();
+  await page.reload();
+  await expect(composer).toHaveValue("Ý định mới");
+  await expect(page.locator(".composer .retry").getByText("Bản nháp thứ nhất", {exact:true})).toBeVisible();
+  await composer.clear();
+  await expect(composer).toHaveValue("Bản nháp thứ nhất");
+  await expect(page.locator(".composer .retry").getByText("Bản nháp thứ nhất", {exact:true})).toHaveCount(0);
+  await page.getByRole("button", {name:"Thoát", exact:true}).click();
+  await expect(page.getByRole("button", {name:"Đăng nhập", exact:true})).toBeVisible();
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter(
+    key => key.startsWith("homematch-rejected:") || key.startsWith("homematch-unsent:")
+  ))).toHaveLength(0);
+});
+
+test("a delayed Stop receipt never blocks stopping the next run", async ({page}) => {
+  await login(page);
+  const thread = await create(page);
+  const input = page.getByRole("textbox", {name:"Nhu cầu thuê nhà"});
+  const send = page.getByRole("button", {name:"Gửi", exact:true});
+  const stop = page.getByRole("button", {name:"Dừng", exact:true});
+  let resumeFirst!: () => void, resumeSecond!: () => void, finishStop!: () => void;
+  const streams = [
+    new Promise<void>(r => { resumeFirst = r; }),
+    new Promise<void>(r => { resumeSecond = r; }),
+  ];
+  const pause = new Promise<void>(r => { finishStop = r; });
+  const ids: string[] = [];
+  const cancelled: string[] = [];
+  await page.route("**/conversations/" + thread.id + "/messages:stream", async route => {
+    const response = await route.fetch();
+    const frame = (await response.text()).split("\n").find(line => line.startsWith("data:"));
+    ids.push(JSON.parse(frame!.slice(5)).run_id);
+    await streams[ids.length - 1];
+    await route.fulfill({response}).catch(() => undefined);
+  });
+  await page.route("**/runs/*:cancel", async route => {
+    const response = await route.fetch();
+    cancelled.push((await response.json()).run_id);
+    if (cancelled.length === 1) await pause;
+    await route.fulfill({response});
+  });
+  try {
+    for (let turn = 1; turn <= 2; turn++) {
+      await input.fill("Chào lần " + turn);
+      await send.click();
+      await expect.poll(() => ids.length).toBe(turn);
+      await stop.click();
+      await expect.poll(() => cancelled.length, {timeout:3000}).toBe(turn);
+      if (turn === 1) resumeFirst();
+    }
+    expect(cancelled).toEqual(ids);
+    expect(new Set(ids).size).toBe(2);
+  } finally {
+    resumeFirst();
+    resumeSecond();
+    finishStop();
+  }
+});
 
 test("flat conversation history and keyboard drafts", async ({ page }) => {
   await page.route("**/api/v1/conversations", async route => {

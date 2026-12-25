@@ -1,4 +1,5 @@
 import {tabStorage} from "./tab-storage";
+import {requestKey, useRejectedDrafts} from "./chat-drafts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api, consumeEvents, type Receipt, type Run, type Thread } from "./contracts";
@@ -23,6 +24,21 @@ function terminalNotice(status: string, saved: boolean) {
   return saved ? "Đã cập nhật hồ sơ." : "";
 }
 
+function readRequest(key: string): Draft | undefined {
+  const raw = tabStorage.getItem(key);
+  if (raw === null) return;
+  try {
+    const value = JSON.parse(raw);
+    if (typeof value?.requestId === "string" &&
+      /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value.requestId) &&
+      typeof value.threadId === "string" && typeof value.searchId === "string" &&
+      typeof value.content === "string" && value.content.trim() && value.content.length <= 4000) {
+      return value;
+    }
+  } catch { /* Discard incomplete browser state. */ }
+  tabStorage.removeItem(key);
+}
+
 function requestPath(draft: Draft) {
   return "/conversations/" + draft.threadId + "/runs/by-request/" + draft.requestId;
 }
@@ -30,10 +46,11 @@ function requestPath(draft: Draft) {
 export function useChat(account: string, threadId: string, searchId: string | undefined, thread: Thread | undefined,
   onReceipt: (receipt: Receipt, searchId: string) => void) {
   const client = useQueryClient();
-  const storagePrefix = "homematch-active-request:" + account;
+  const { rejected, reject, removeRejected } = useRejectedDrafts(account, threadId);
+  const storagePrefix = requestKey(account);
   const [byThread, setByThread] = useState<Record<string, ThreadSendState>>({});
   const transports = useRef(new Map<string, AbortController>());
-  const stopping = useRef(new Set<string>());
+  const stopping = useRef(new Map<string, string>());
   const received = useRef(onReceipt);
   useEffect(() => { received.current = onReceipt; }, [onReceipt]);
 
@@ -58,26 +75,22 @@ export function useChat(account: string, threadId: string, searchId: string | un
   const state: ThreadSendState = byThread[threadId] ?? {};
   const { turn, run, retry, hydrated } = state;
   useEffect(() => {
-    if (!threadId || hydrated || transports.current.has(threadId)) return;
+    if (!threadId || !searchId || hydrated || transports.current.has(threadId)) return;
     const key = storagePrefix + "/" + threadId;
-    let draft: Draft | undefined;
-    try {
-      const raw = tabStorage.getItem(key);
-      if (raw) draft = JSON.parse(raw);
-      else {
-        // Migrate a request left in the earlier account-wide slot when its conversation opens.
-        const legacy = tabStorage.getItem(storagePrefix);
-        const saved = legacy ? JSON.parse(legacy) as Draft : null;
-        if (saved?.threadId === threadId) {
-          draft = saved;
-          tabStorage.setItem(key, legacy!);
-          tabStorage.removeItem(storagePrefix);
-        }
+    let draft = readRequest(key);
+    if (!draft) {
+      const legacy = readRequest(storagePrefix);
+      if (legacy?.threadId === threadId) {
+        draft = legacy;
+        tabStorage.setItem(key, JSON.stringify(legacy));
+        tabStorage.removeItem(storagePrefix);
       }
-    } catch {
-      tabStorage.removeItem(key);
     }
-    if (!draft || draft.threadId !== threadId) { update(threadId, { hydrated: true }); return; }
+    if (!draft || draft.threadId !== threadId || draft.searchId !== searchId) {
+      if (draft) tabStorage.removeItem(key);
+      update(threadId, { hydrated: true });
+      return;
+    }
     const stored = draft;
     let disposed = false;
     api<Run>(requestPath(stored), { expectedAccount: account, signal: AbortSignal.timeout(5_000) }).then(status => {
@@ -86,7 +99,7 @@ export function useChat(account: string, threadId: string, searchId: string | un
       if (!disposed) update(stored.threadId, { hydrated: true, retry: stored });
     });
     return () => { disposed = true; };
-  }, [account, hydrated, storagePrefix, threadId]);
+  }, [account, hydrated, searchId, storagePrefix, threadId]);
 
   const currentRunId = turn ? run?.id : run?.id ?? thread?.active_run_id;
   const live = useQuery({
@@ -123,6 +136,7 @@ export function useChat(account: string, threadId: string, searchId: string | un
     if (transports.current.has(target)) return;
     const transport = new AbortController();
     transports.current.set(target, transport);
+    stopping.current.delete(target);
     update(target, { hydrated: true, turn: draft, run: null, retry: null, text: "", notice: "" });
     tabStorage.setItem(storagePrefix + "/" + target, JSON.stringify(draft));
     let terminal = false;
@@ -167,7 +181,24 @@ export function useChat(account: string, threadId: string, searchId: string | un
       if (!terminal && !transport.signal.aborted) throw new Error("Luồng phản hồi bị gián đoạn.");
       forgetRequest(draft);
       update(target, { run: null });
-    } catch {
+    } catch (error) {
+      // A definitive refusal precedes run creation. Unknown outcomes still
+      // need reconciliation by the original request ID, including on reload.
+      if (!acceptedId && error instanceof ApiError && (
+        (error.httpStatus === 409 && ["RUN_ACTIVE", "REQUEST_MISMATCH"].includes(error.payload.status ?? "")) ||
+        (error.httpStatus === 429 && error.payload.status === "QUEUE_FULL") ||
+        (error.httpStatus === 422 && error.payload.status === "INVALID_INPUT")
+      )) {
+        forgetRequest(draft);
+        reject(draft);
+        update(target, {
+          notice: error.payload.status === "RUN_ACTIVE"
+            ? "Chưa gửi. Hội thoại đang xử lý một lượt khác."
+            : error.httpStatus === 429 ? "Chưa gửi. Hệ thống đang bận, bạn có thể thử lại sau."
+            : "Chưa gửi. Hãy kiểm tra lại nội dung tin nhắn.",
+        });
+        return;
+      }
       if (transport.signal.aborted) {
         forgetRequest(draft);
         update(target, { run: null });
@@ -195,8 +226,10 @@ export function useChat(account: string, threadId: string, searchId: string | un
 
   async function stop() {
     const target = threadId;
-    if (stopping.current.has(target)) return;
-    stopping.current.add(target);
+    const key = turn?.requestId ?? run?.draft.requestId ?? currentRunId;
+    if (!key || stopping.current.get(target) === key) return;
+    stopping.current.set(target, key);
+    const isCurrent = () => stopping.current.get(target) === key;
     const transport = turn ? transports.current.get(target) : undefined;
     try {
       let id = currentRunId;
@@ -211,11 +244,15 @@ export function useChat(account: string, threadId: string, searchId: string | un
           }
         }
       }
+      if (!isCurrent()) return;
       if (!id) {
         update(target, { notice: "Lượt chat đang khởi động. Hãy thử dừng lại." });
         return;
       }
-      const result = await api<Run>("/runs/" + id + ":cancel", { method: "POST", expectedAccount: account });
+      const result = await api<Run>("/runs/" + id + ":cancel", {
+        method: "POST", expectedAccount: account, signal: AbortSignal.timeout(5_000),
+      });
+      if (!isCurrent()) return;
       if (!pending(result.status)) {
         client.setQueryData(["run", account, id], result);
         if (transport && transport === transports.current.get(target)) transport.abort();
@@ -226,9 +263,9 @@ export function useChat(account: string, threadId: string, searchId: string | un
         : terminalNotice(result.status, committed.length > 0) || "Lượt chat đã kết thúc." });
       void client.invalidateQueries({ queryKey: ["thread", account, target] });
     } catch {
-      update(target, { notice: "Chưa dừng được lượt chat. Hãy thử lại." });
+      if (isCurrent()) update(target, { notice: "Chưa dừng được lượt chat. Hãy thử lại." });
     } finally {
-      stopping.current.delete(target);
+      if (isCurrent()) stopping.current.delete(target);
     }
   }
 
@@ -241,6 +278,7 @@ export function useChat(account: string, threadId: string, searchId: string | un
 
   return {
     canSend, waiting, currentDraft: turn, text: state.text ?? "", notice: state.notice,
+    rejected, removeRejected,
     canReconnect: !!retry || !!(currentRunId && live.isError),
     reconnect() {
       if (retry) void send(retry);

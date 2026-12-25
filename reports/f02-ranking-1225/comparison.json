@@ -1,0 +1,18 @@
+{
+  "research_intelligence.py": {
+    "before": "1cfa8989b99704190470383b8ddf290f1926c616246989d653b35e4a4cad650e",
+    "candidate": "bdfbef20e1b7291ccfe80c6c5e24ad43e06e80fa0168ca9724c300477772fa1c"
+  },
+  "research_queue.py": {
+    "before": "45b0cf5cf852130b126cd73d84cc24bdeefa668b8a48acb3ff5fa2939fa0e0df",
+    "candidate": "adf47f96edee35de522646035c3559e4d58886bf1b3b0f6ddd784b38f1779115"
+  },
+  "research_ranking.py": {
+    "before": "092aade4255685195759ad552875eb269f2b63188dcd616ec092c6a157e254de",
+    "candidate": "973404581656f661dec34f25c64c199704a82bf576d5661b2a7d8356abee565d"
+  },
+  "research_runtime.py": {
+    "before": "880695a412ebd1877c577021e246b5ce24d2772ddfcc92c868bce2f8290674a2",
+    "candidate": "a4816d415ff016f9dece508a4ec7cbd3381d24d29473058218b8dfaeb483e7eb"
+  }
+}

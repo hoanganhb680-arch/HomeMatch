@@ -76,7 +76,7 @@ export function summaryFields(fields: Field[], items: Record<string, Item>) {
 }
 
 type DateValue = { start: string; end?: string | null; precision: string; [key: string]: unknown };
-export type Conflict = { target: { versions: Versions; item?: Item } | null };
+type Conflict = { target: { versions: Versions; item?: Item } | null };
 export type Draft = {
   field: string; scope: Scope; versions: Versions; operation: Operation; strength: Strength | "";
   value: string; end: string; choices: string[]; optionOrder: string[]; custom: boolean; weights: Record<string, string>;

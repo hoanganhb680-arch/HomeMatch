@@ -1,0 +1,402 @@
+{
+ "06a1f7f92ea02d3d": {
+  "case": "2",
+  "cluster": "a096a91ba4eaefc3",
+  "status": "R"
+ },
+ "620e5d01740d9658": {
+  "case": "2",
+  "cluster": "99c3e3e0ada18c1f",
+  "status": "P"
+ },
+ "633fbeb19d5112fe": {
+  "case": "2",
+  "cluster": "28676bfa1e54c5f4",
+  "status": "P"
+ },
+ "72fe66185893f297": {
+  "case": "2",
+  "cluster": "f0e089945df892a9",
+  "status": "R"
+ },
+ "7303c40c1a7fc99c": {
+  "case": "2",
+  "cluster": "e2eadaf55f7595c0",
+  "status": "P"
+ },
+ "8f8761ad28de1396": {
+  "case": "2",
+  "cluster": "ca28e8613266d9c5",
+  "status": "P"
+ },
+ "05da08206cb80e1e": {
+  "case": "3",
+  "cluster": "59b4b1a3d958a48e",
+  "status": "P"
+ },
+ "68af78b5589c425c": {
+  "case": "3",
+  "cluster": "af92df79e20f1396",
+  "status": "P"
+ },
+ "6e2c5601bb751b7c": {
+  "case": "3",
+  "cluster": "6e1180b10d95d5f3",
+  "status": "P"
+ },
+ "ab6c6577f8b8f410": {
+  "case": "3",
+  "cluster": "d5186109da4604b6",
+  "status": "P"
+ },
+ "b45c58ee44a3890f": {
+  "case": "3",
+  "cluster": "768a27197e98bbe6",
+  "status": "P"
+ },
+ "f9c5108710f25367": {
+  "case": "3",
+  "cluster": "a4ab55a9545154fa",
+  "status": "P"
+ },
+ "1e8bd7cd7f511581": {
+  "case": "4",
+  "cluster": "eb9edc045b610aeb",
+  "status": "A"
+ },
+ "40eeaed02db74010": {
+  "case": "4",
+  "cluster": "bfe88ca2c7f4f94b",
+  "status": "P"
+ },
+ "84f3074842250189": {
+  "case": "4",
+  "cluster": "9d4c75f2e4154e98",
+  "status": "R"
+ },
+ "9a001532ac07917f": {
+  "case": "4",
+  "cluster": "cd72614461587782",
+  "status": "R"
+ },
+ "9ca64ef3dee5f283": {
+  "case": "4",
+  "cluster": "2132f5fcc40fd98d",
+  "status": "A"
+ },
+ "aba2c44e251223a4": {
+  "case": "4",
+  "cluster": "daf0a12e07dab262",
+  "status": "L"
+ },
+ "6574737bbf35271c": {
+  "case": "5",
+  "cluster": "5947242438afb912",
+  "status": "A"
+ },
+ "c7103914df83d89b": {
+  "case": "5",
+  "cluster": "b33c904d6e3aea4a",
+  "status": "D"
+ },
+ "cdee0b8d950f8d43": {
+  "case": "5",
+  "cluster": "c08c5237a5c3d161",
+  "status": "D"
+ },
+ "52183d1df31669e8": {
+  "case": "6",
+  "cluster": "24eecec150c96a04",
+  "status": "D"
+ },
+ "7f7b76c1cef904e9": {
+  "case": "6",
+  "cluster": "50bf789d869e0442",
+  "status": "A"
+ },
+ "9fe85afd61937617": {
+  "case": "6",
+  "cluster": "e302d85be9d91fc3",
+  "status": "A"
+ },
+ "a8572a99a97e6ec6": {
+  "case": "6",
+  "cluster": "186a86c1ff5f5790",
+  "status": "A"
+ },
+ "a977d313d752f450": {
+  "case": "6",
+  "cluster": "5141b3684fc8fabd",
+  "status": "A"
+ },
+ "bf71a83379370747": {
+  "case": "6",
+  "cluster": "1e02fcab61739a5e",
+  "status": "A"
+ },
+ "3f941c03605c868d": {
+  "case": "7",
+  "cluster": "9fbb733630c77fa5",
+  "status": "P"
+ },
+ "4ab633d78aab9b69": {
+  "case": "7",
+  "cluster": "63aee0286a5e9f62",
+  "status": "P"
+ },
+ "4ed96af152365486": {
+  "case": "7",
+  "cluster": "c68d098115b7b080",
+  "status": "P"
+ },
+ "78e4c8aac95a6be0": {
+  "case": "7",
+  "cluster": "1f8a1491d69e680e",
+  "status": "P"
+ },
+ "96d48f217f579b1f": {
+  "case": "7",
+  "cluster": "fa2e50c2a59a8826",
+  "status": "P"
+ },
+ "9fc02419f6364fca": {
+  "case": "7",
+  "cluster": "c83d3b97656b6f77",
+  "status": "P"
+ },
+ "127bedc580c96075": {
+  "case": "8",
+  "cluster": "b1751a2a9a1646fb",
+  "status": "A"
+ },
+ "68f569916a9a3957": {
+  "case": "8",
+  "cluster": "7892a61cb88dba86",
+  "status": "A"
+ },
+ "6f191926133bdbd5": {
+  "case": "8",
+  "cluster": "d4916de84b97e639",
+  "status": "R"
+ },
+ "b703e26b7aef1d01": {
+  "case": "8",
+  "cluster": "a5fa203ef1262258",
+  "status": "P"
+ },
+ "ba79addb6c3a6ac2": {
+  "case": "8",
+  "cluster": "dc66554366e2b8c3",
+  "status": "A"
+ },
+ "d614bedcf4303148": {
+  "case": "8",
+  "cluster": "dd371b115d130e30",
+  "status": "D"
+ },
+ "4c1f7bc86450e826": {
+  "case": "9",
+  "cluster": "89fc2ce44a7eabed",
+  "status": "P"
+ },
+ "622190eadc33997a": {
+  "case": "9",
+  "cluster": "230275de211b01cf",
+  "status": "D"
+ },
+ "96781673a4163538": {
+  "case": "9",
+  "cluster": "7e2f85758489f469",
+  "status": "P"
+ },
+ "ca00ea0424fbe298": {
+  "case": "9",
+  "cluster": "65dc0ee129622724",
+  "status": "P"
+ },
+ "e6c0fdf3d4e0a7b5": {
+  "case": "9",
+  "cluster": "cfcb16775e3d604d",
+  "status": "P"
+ },
+ "f6d283cee1845064": {
+  "case": "9",
+  "cluster": "86a2da123a613c9d",
+  "status": "A"
+ },
+ "657fb70bac9a369e": {
+  "case": "10",
+  "cluster": "f5a3908faf61c7be",
+  "status": "S"
+ },
+ "7673b3ca55345ba5": {
+  "case": "10",
+  "cluster": "ea37b7338ac19919",
+  "status": "A"
+ },
+ "798eb6ff378c83ed": {
+  "case": "10",
+  "cluster": "5f6fde9ac79469b1",
+  "status": "R"
+ },
+ "838bb913eef241a9": {
+  "case": "10",
+  "cluster": "d7b02ea47469c19c",
+  "status": "A"
+ },
+ "a886bdf7901e51e6": {
+  "case": "10",
+  "cluster": "0393eff9afd8fe55",
+  "status": "A"
+ },
+ "fb026204644db928": {
+  "case": "10",
+  "cluster": "24439d66e2c505ec",
+  "status": "A"
+ },
+ "56fda78f84c511e7": {
+  "case": "11",
+  "cluster": "662d9ed6b148b7e7",
+  "status": "P"
+ },
+ "65d5d26ce893c901": {
+  "case": "11",
+  "cluster": "a30cc9f6b4b9713a",
+  "status": "P"
+ },
+ "73b6b0af98ca79dc": {
+  "case": "11",
+  "cluster": "da0f403997c13b4a",
+  "status": "P"
+ },
+ "7633bcb24d2cf4b9": {
+  "case": "11",
+  "cluster": "e253af391f5b16a6",
+  "status": "P"
+ },
+ "952d50c58c0acfd6": {
+  "case": "11",
+  "cluster": "47abab26ed373bd1",
+  "status": "P"
+ },
+ "aeb79f90288cb9ea": {
+  "case": "11",
+  "cluster": "89cae78cd5a9c82d",
+  "status": "P"
+ },
+ "0bc893a16e45ec7f": {
+  "case": "13",
+  "cluster": "0eeb56665db26b41",
+  "status": "P"
+ },
+ "47c281e791386c3d": {
+  "case": "13",
+  "cluster": "ebbd830563564feb",
+  "status": "P"
+ },
+ "7aeb1d013f668979": {
+  "case": "13",
+  "cluster": "712a14f7e4ab64c0",
+  "status": "P"
+ },
+ "7b66493fbac4e260": {
+  "case": "13",
+  "cluster": "c5bbcaeae8b49456",
+  "status": "P"
+ },
+ "943ed5f57fac0159": {
+  "case": "13",
+  "cluster": "a8db18ff75b7690f",
+  "status": "P"
+ },
+ "f65c35398c8b794f": {
+  "case": "13",
+  "cluster": "410d577f5cac65b2",
+  "status": "P"
+ },
+ "2a9d5bd4900efa0c": {
+  "case": "14",
+  "cluster": "c44592577a47d787",
+  "status": "A"
+ },
+ "2c1700e0e2fe40a1": {
+  "case": "14",
+  "cluster": "6c96467cd874acce",
+  "status": "A"
+ },
+ "67faa104e197a1c3": {
+  "case": "14",
+  "cluster": "31532e67e8bbc3df",
+  "status": "P"
+ },
+ "6a7e51b619d5cf6d": {
+  "case": "14",
+  "cluster": "8a4678c75a7bbfb6",
+  "status": "A"
+ },
+ "ddf3b386748bfc5f": {
+  "case": "14",
+  "cluster": "96af59072f64ec14",
+  "status": "S"
+ },
+ "f19f76d6662be512": {
+  "case": "14",
+  "cluster": "6b26dc9a5f90ca55",
+  "status": "A"
+ },
+ "1eac2cbae8e0f785": {
+  "case": "15",
+  "cluster": "9b0de267399d8771",
+  "status": "D"
+ },
+ "780c13ef5a26ed60": {
+  "case": "15",
+  "cluster": "db66f4115654247d",
+  "status": "D"
+ },
+ "1147ae41576525b1": {
+  "case": "16",
+  "cluster": "00bdbb004dfb6385",
+  "status": "A"
+ },
+ "6f14d06eed26f86e": {
+  "case": "17",
+  "cluster": "384536a8619bc76d",
+  "status": "D"
+ },
+ "b4979890635ad077": {
+  "case": "17",
+  "cluster": "f8b483567334f494",
+  "status": "D"
+ },
+ "32908002cc2cc2a0": {
+  "case": "18",
+  "cluster": "e295cf5b7b6e846c",
+  "status": "A"
+ },
+ "55e6f5c585a535eb": {
+  "case": "18",
+  "cluster": "baf2238d83c09c39",
+  "status": "P"
+ },
+ "71fc17a475f96359": {
+  "case": "18",
+  "cluster": "1e853ffc4c451950",
+  "status": "P"
+ },
+ "9a737cc30c220a0b": {
+  "case": "18",
+  "cluster": "ba49e17563c4d854",
+  "status": "A"
+ },
+ "d1f5b2af3a1320b2": {
+  "case": "18",
+  "cluster": "6de6771f583faab8",
+  "status": "P"
+ },
+ "ee5979f945da7a49": {
+  "case": "18",
+  "cluster": "92470898703c9bd8",
+  "status": "A"
+ }
+}

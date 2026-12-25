@@ -1,0 +1,20 @@
+{
+  "handover": [
+    [false, "Mình giữ lại một giường trong căn này, còn một suất 3,5 triệu/tháng cho người tới sau."],
+    [true, "Chuyển công tác nên sang lại nguyên phòng 3,5 triệu/tháng, mình dọn hết đồ, để lại hai giường."],
+    [false, "Cho thuê căn hộ 3.500.000 đồng/tháng. Đính chính: khách vừa ký hợp đồng, xin ngừng nhận cuộc gọi."],
+    [false, "Chúng em là đôi vợ chồng muốn thuê nguyên căn 3,5 triệu/tháng có chỗ cho hai bé."],
+    [true, "House for rent at 3,500,000 VND/month with twin beds in both bedrooms and shared parking."],
+    [true, "Phòng khép kín 3.500.000đ/tháng cho cả phòng, có gác, hai nệm và bếp chung ngoài sân."]
+  ],
+  "mixed_terms": [
+    [false, "Cho thuê chỗ còn trống trong phòng bốn người 3,5 triệu/tháng, còn ba người ở tiếp."],
+    [true, "Căn hộ cho thuê dài hạn 3.500.000 đồng/tháng, không tính thêm người, sẵn hai giường gỗ."],
+    [false, "One bunk in our room for 3,500,000 VND/month. Three current tenants remain."],
+    [true, "Nhà nguyên căn 3,5 triệu/tháng, hai phòng có giường sẵn. Chi phí vệ sinh tính riêng theo đầu người."],
+    [false, "Giá nguyên phòng 3,5 triệu/tháng nếu trả trước hai năm, trả hằng tháng thì 7 triệu."],
+    [false, "Phòng 3.500.000đ/tháng. Không còn chỗ từ tuần này."],
+    [true, "Private studio 3,500,000 VND/month. Comes with a double bed and a folding guest bed, courtyard shared with owner."],
+    [false, "Khoản cọc cho phòng đôi 3,5 triệu. Giá thuê đang chờ chủ chốt."]
+  ]
+}

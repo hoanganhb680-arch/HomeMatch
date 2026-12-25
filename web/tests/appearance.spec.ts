@@ -1,3 +1,4 @@
+import { signInFromHome } from "./sign-in";
 import {test, expect} from "@playwright/test";
 
 test("theme, keyboard history, modal focus and draft persist together", async ({page}) => {
@@ -49,9 +50,7 @@ test("theme changes finish cleanly even with repeated clicks while typing", asyn
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.emulateMedia({reducedMotion:"no-preference"});
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", {exact:true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button",{name:"Đăng nhập",exact:true}).click();
+  await signInFromHome(page);
   await page.getByRole("button",{name:"Chat mới",exact:true}).click();
   const draft = page.getByRole("textbox",{name:"Nhu cầu thuê nhà"});
   await draft.fill("Tìm nơi ở");

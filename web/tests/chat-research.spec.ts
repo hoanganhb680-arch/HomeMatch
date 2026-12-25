@@ -1,3 +1,4 @@
+import { signInFromHome } from "./sign-in";
 import { expect, test } from "@playwright/test";
 
 const cases = [
@@ -21,9 +22,7 @@ for (const scenario of cases) test(scenario.title, async ({ page }) => {
       await route.fulfill({response});
     });
   }
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", {exact:true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button",{name:"Đăng nhập",exact:true}).click();
+  await signInFromHome(page);
   await expect(page.getByRole("button",{name:"Chat mới",exact:true})).toBeVisible();
   const session = await page.evaluate(async () => (await fetch("/api/v1/auth/session")).json());
   expect(session.model_mode).toBe(replay ? "replay" : "live");
@@ -80,9 +79,7 @@ for (const scenario of cases) test(scenario.title, async ({ page }) => {
 });
 
 test("reopened chat shows gaps per listing and keeps uncertain rent outside its shortlist", async ({page}) => {
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", {exact: true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", {name: "Đăng nhập", exact: true}).click();
+  await signInFromHome(page);
   const created = page.waitForResponse(r => r.url().endsWith("/api/v1/conversations") && r.request().method() === "POST");
   await page.getByRole("button", {name: "Chat mới", exact: true}).click();
   const {id} = await (await created).json();
@@ -94,7 +91,7 @@ test("reopened chat shows gaps per listing and keeps uncertain rent outside its 
       criteria_gaps: [{field: "living_rules.pets", label: "Thú cưng", value: ["DOG"], strength: "HARD", status: "UNKNOWN"}]};
     thread.messages = [{id: "m", role: "assistant", text: "Đã đọc tin.", created_at: 1, research: {
       status: "COMPLETED", area: "Hà Đông", leads: [lead], uncertain: [
-        {...lead, title: "Phòng B", url: "https://example.org/b", price_quote: "2 triệu/tháng", evidence: "CARD_ONLY"}],
+        {...lead, title: "Phòng B", url: "https://example.org/b", price_quote: "2 triệu/tháng", evidence: "CARD_ONLY", review_reason: "MULTIPLE"}],
       unverified_conditions: ["Có sân hoặc ban công"],
     }}];
     await route.fulfill({json: thread});
@@ -119,14 +116,13 @@ test("reopened chat shows gaps per listing and keeps uncertain rent outside its 
   await expect(report.locator("ol")).toContainText("Có sân hoặc ban công — chưa xác minh");
   await report.getByText("Giá thẻ tin cần kiểm tra (1)").click();
   await expect(report.locator("details")).toContainText("Mới có giá trên thẻ tin");
+  await expect(report.locator("details")).toContainText("Chưa tách được giá của từng căn");
   await expect(report.locator("details")).toContainText("Thú cưng · Chó (bắt buộc) — chưa xác minh");
 });
 
 
 for (const following of [true, false]) test(`search result respects chat scroll (following=${following})`, async ({page}) => {
-  await page.goto("/");
-  await page.getByLabel("Mật khẩu", {exact: true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
-  await page.getByRole("button", {name: "Đăng nhập", exact: true}).click();
+  await signInFromHome(page);
   const created = page.waitForResponse(r => r.url().endsWith("/api/v1/conversations") && r.request().method() === "POST");
   await page.getByRole("button", {name: "Chat mới", exact: true}).click();
   const {id, search_id} = await (await created).json();
