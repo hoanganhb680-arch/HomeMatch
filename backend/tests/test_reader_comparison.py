@@ -162,3 +162,15 @@ def test_local_payload_does_not_build_other_grammars(monkeypatch):
         local_payload("local_lease_audit", data, link_schema(tuple(data)))
     with pytest.raises(ValueError):
         local_payload("unsupported", data, link_schema(tuple(data)))
+
+
+def test_lease_schema_default_and_explicit_calls_use_the_same_wire_contract():
+    from app.research_local import local_payload
+
+    data = {"1": "A furnished apartment, rent unchanged."}
+    task = "local_lease_audit"
+    implicit = audit_schema(tuple(data))
+    explicit = audit_schema(tuple(data), task=task)
+    assert local_payload(task, data, implicit) == local_payload(task, data, explicit)
+    with pytest.raises(ValueError):
+        local_payload("local_rate_audit", data, implicit)

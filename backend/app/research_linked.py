@@ -48,9 +48,14 @@ RENT if any applies to the accommodation itself or another offer. NONE if no oth
 }
 
 
-@lru_cache(maxsize=32)
 def audit_schema(keys, task="local_lease_audit"):
+    # Normalize keyword and default arguments before caching the generated class.
     shape, _ = AUDITS[task]
+    return _audit_schema(tuple(keys), shape)
+
+
+@lru_cache(maxsize=32)
+def _audit_schema(keys: tuple[str, ...], shape: type[LeaseAudit]):
     return create_model("LeaseAudits", __base__=Strict, **{k: (shape, ...) for k in keys})
 
 
