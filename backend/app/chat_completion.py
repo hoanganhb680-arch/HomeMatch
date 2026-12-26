@@ -72,11 +72,13 @@ def complete_turn(
     search_origin = None
     phase = "provider_envelope"
     question_proposed = False
+    unresolved_search = False
     try:
         if isinstance(reply, GeminiReply):
             provider_reply, reply = reply, None
             question_proposed = bool(provider_reply.questions or provider_reply.rejected_questions)
             reply = _current_envelope(provider_reply, text, profile)
+            unresolved_search = provider_reply.unresolved_search(reply)
         if reply is None:
             raise ValueError("missing or invalid structured reply")
         phase = "directive"
@@ -105,6 +107,13 @@ def complete_turn(
                 reply_text="Có mục chưa cập nhật được trong hồ sơ.",
                 user_directive=directive,
             )
+        if unresolved_search:
+            # Even a previously authorised search must not resume after ambiguous timing.
+            state = interrupt_search(state)
+            notice = "Mình chưa bắt đầu tìm vì chưa xác minh được yêu cầu. Bạn có thể gửi lại yêu cầu tìm."
+            if unconfirmed_write:
+                notice = f"{reply.reply_text} {notice}"
+            reply = Envelope(reply_text=notice, user_directive=reply.user_directive)
         pending = state.get("pending_search")
         dispatch = None
         phase = "search_intent"

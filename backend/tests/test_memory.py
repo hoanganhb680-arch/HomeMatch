@@ -418,3 +418,32 @@ def test_graphiti_only_releases_outbox_when_ingestion_definitely_failed(
     else:
         assert not deleted
         assert memory.status("an")["deletion"]["status"] == "NEEDS_RECONCILIATION"
+
+
+@pytest.mark.skipif(os.getenv("HOMEMATCH_TEST_FALKORDB") != "1", reason="uses local FalkorDB")
+def test_local_graphiti_original_episode_survives_extraction_failure(monkeypatch):
+    from graphiti_core.llm_client.gemini_client import GeminiClient
+
+    from app.graphiti_memory import GraphitiProvider
+
+    async def unavailable(*args, **kwargs):
+        raise TimeoutError("remote model")
+
+    monkeypatch.setattr(GeminiClient, "generate_response", unavailable)
+    provider = GraphitiProvider(Settings(graphiti_gemini_key="fixture-only"))
+    key = uuid4().hex
+    user = provider.create_user(key)
+    other = provider.create_user(uuid4().hex)
+    messages = [
+        {"role": "user", "content": "Tôi làm ở xưởng gốm Sương Mai."},
+        {"role": "assistant", "content": "Không ghi câu này"},
+    ]
+    try:
+        result = provider.ingest(user, messages, key)
+        assert provider.task(result) == "succeeded"
+        facts = provider.search(user, "xưởng gốm", 0.8)
+        assert len(facts) == 1 and "Sương Mai" in facts[0] and "Không ghi" not in facts[0]
+        assert provider.search(other, "xưởng gốm", 0.8) == []
+    finally:
+        provider.delete(user, key)
+    assert provider.search(user, "xưởng gốm", 0.8) == []

@@ -27,3 +27,7 @@ export const tabStorage = {
     for (const key of keys) if (matches(key)) write(key, null);
   },
 };
+
+export function isRequestId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
+}

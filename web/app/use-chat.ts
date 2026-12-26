@@ -1,4 +1,4 @@
-import {tabStorage} from "./tab-storage";
+import {isRequestId, tabStorage} from "./tab-storage";
 import {requestKey, useRejectedDrafts} from "./chat-drafts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -29,8 +29,7 @@ function readRequest(key: string): Draft | undefined {
   if (raw === null) return;
   try {
     const value = JSON.parse(raw);
-    if (typeof value?.requestId === "string" &&
-      /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value.requestId) &&
+    if (isRequestId(value?.requestId) &&
       typeof value.threadId === "string" && typeof value.searchId === "string" &&
       typeof value.content === "string" && value.content.trim() && value.content.length <= 4000) {
       return value;

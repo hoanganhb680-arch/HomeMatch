@@ -44,7 +44,9 @@ class PublisherReads:
         action = {
             "sequence": len(self.actions) + 1,
             "branch": branch or self.branch,
-            "url": url,
+            # The action journal needs the endpoint, not a private query or coordinates.
+            # The full URL remains part of the per-job cache key above.
+            "url": url.partition("?")[0],
             "kind": kind,
             "operation": rpc.get("name") or method,
             "arguments": rpc.get("arguments", {}),

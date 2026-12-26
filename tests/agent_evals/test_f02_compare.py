@@ -1,8 +1,8 @@
 import unittest
 from pathlib import Path
 
-from tools.f02_compare import compare, score
 from tools.f02_blind_score import evaluate, grade
+from tools.f02_compare import compare, score
 
 
 class RentalComparisonTests(unittest.TestCase):

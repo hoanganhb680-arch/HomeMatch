@@ -36,7 +36,9 @@ async def test_independent_audit_controls_binding(
             raise TimeoutError
         if task == "local_lease_audit":
             return audit(data, relation=relation, exception=exception, line=1), {}
-        noun = ("Studio", "apartment")[(task == "local_counterparty") ^ swap]
+        noun = ("Studio", "apartment")[(task in {"local_counterparty", "local_offer_state"}) ^ swap]
+        if task == "local_offer_state":
+            return {k: {"state": "PRIVATE", "dwelling": noun} for k in data}, {}
         return {k: {"billing": "REGULAR", "kind": "HOME", "dwelling": noun} for k in data}, {}
 
     search.model.local = infer
@@ -76,6 +78,8 @@ async def test_other_amounts_need_distinct_dimensions_and_positive_attribution(
                 k: {**v, "charges": charges}
                 for k, v in audit(data, exception=exception, line=1).items()
             }, {}
+        if task == "local_offer_state":
+            return {k: {"state": "PRIVATE", "dwelling": "Flat"} for k in data}, {}
         return {k: {"billing": "REGULAR", "kind": "HOME", "dwelling": "Flat"} for k in data}, {}
 
     search.model.local = infer
@@ -206,8 +210,12 @@ async def test_linked_batch_separates_discount_from_fees_under_loss(monkeypatch,
                     "subject_line": 1,
                 }
             return out, {}
-        assert task in {"local_rate_entitlement", "local_counterparty"}
         assert ads[1] not in data.values()
+        if task == "local_offer_state":
+            return {
+                k: {"state": "PRIVATE", "dwelling": text.split()[0]} for k, text in data.items()
+            }, {}
+        assert task in {"local_rate_entitlement", "local_counterparty"}
         return {
             k: {"billing": "REGULAR", "kind": "HOME", "dwelling": text.split()[0]}
             for k, text in data.items()

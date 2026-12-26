@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy import func, select
 
 from .chat_completion import complete_turn
-from .chat_research import ChatResearch, interrupt_search, visible_research
+from .chat_research import ChatResearch, ResearchError, interrupt_search, visible_research
 from .db import (
     Message,
     Privacy,
@@ -23,6 +23,7 @@ from .db import (
     lock_account,
     uid,
 )
+from .domain import BUDGET_AMOUNTS, COST_SCOPE, budget_basis
 from .elicitation import (
     begin_turn_state,
     current_dialogue_state,
@@ -31,6 +32,7 @@ from .elicitation import (
     recap,
 )
 from .fixture_agent import fixture_patch, fixture_reply
+from .gemini_wire import GeminiReply
 from .mcp_tools import McpTools, ReadInput, UpdateInput
 from .preferences import fingerprint
 from .research_a2a import ResearchA2A
@@ -38,6 +40,7 @@ from .research_a2a import ResearchA2A
 logger = logging.getLogger("homematch.chat")
 DEADLINE_SECONDS = 10
 FINAL_RESERVE = 0.5
+MAX_MODEL_DECISIONS = 3
 
 
 class ChatError(Exception):
@@ -91,6 +94,8 @@ class Turn:
         self.memory_consent_revision = run.memory_consent_revision
         self.memory_attempted = False
         self.memory_facts = []
+        self.trial_source: str | None = None
+        self.trial_options: list[dict] = []
 
     def remaining(self):
         remaining = self.deadline - time.time() - FINAL_RESERVE
@@ -100,7 +105,7 @@ class Turn:
 
     def decision(self):
         self.remaining()
-        if self.counters["model_decisions"] >= 3:
+        if self.counters["model_decisions"] >= MAX_MODEL_DECISIONS:
             raise BudgetExceeded("model decisions")
         self.counters["model_decisions"] += 1
         self.counters["graph_steps"] += 1
@@ -540,6 +545,24 @@ class ChatRuntime:
             counters["fallback"] = True
         answer = Message(id=uid(), thread_id=thread.id, run_id=run.id, role="assistant")
         completion = None
+        trial_inputs = None
+        if (
+            status == "COMPLETED"
+            and isinstance(reply, GeminiReply)
+            and reply.try_alternative is not None
+        ):
+            source_id, choices = self.research.latest_trials(db, run.owner_id, thread, profile)
+            try:
+                if not source_id or reply._source_job != source_id or receipts or unconfirmed_write:
+                    raise ValueError("stale or mixed trial")
+                reply.authorize_trial(source_id, choices, source.text)
+                trial_inputs = self.research.trial_inputs(
+                    self.research.owned(db, run.owner_id, source_id),
+                    profile,
+                    reply.try_alternative - 1,
+                )
+            except (ValueError, ResearchError):
+                status, error = "FAILED", "TRIAL_STALE"
         if status == "COMPLETED":
             completion = complete_turn(
                 state=begin_turn_state(thread.state),
@@ -554,11 +577,17 @@ class ChatRuntime:
             )
             thread.state = state = completion.state
             answer.text = completion.text
+            if trial_inputs and completion.search_origin is not None:
+                answer.text = (
+                    f"Mình tìm thử phương án {reply.try_alternative} một lần. Hồ sơ vẫn giữ nguyên."
+                )
         else:
             state = thread.state or fresh_state()
             if state.get("pending_search"):
                 thread.state = interrupt_search(state)
             base = "Đã dừng lượt chat." if status == "CANCELLED" else "Lượt chat đã gián đoạn."
+            if error == "TRIAL_STALE":
+                base = "Phương án không còn hiệu lực. Mình chưa bắt đầu tìm."
             if error == "MODEL_UNAVAILABLE":
                 base = "Dịch vụ xử lý hội thoại đang bận. Bạn có thể gửi lại tin nhắn."
             if error == "MODEL_DEADLINE":
@@ -578,11 +607,11 @@ class ChatRuntime:
         search_origin = completion.search_origin if completion else None
         unresolved = missing(profile, state)
         items = profile["profile"]["items"]
-        if (
-            any(items.get(k, {}).get("state") == "KNOWN" for k in ("budget.max", "budget.target"))
-            and items.get("budget.cost_scope", {}).get("state", "UNKNOWN") == "UNKNOWN"
+        if items.get(COST_SCOPE, {}).get("state") != "INDIFFERENT" and any(
+            items.get(key, {}).get("state") == "KNOWN" and budget_basis(items, key) is None
+            for key in BUDGET_AMOUNTS
         ):
-            unresolved.append("budget.cost_scope")
+            unresolved.append(COST_SCOPE)
         run.result = {
             "status": status,
             "text": answer.text,
@@ -596,7 +625,7 @@ class ChatRuntime:
         if completion and completion.blocked_handoff:
             run.result = dict(run.result, handoff_blocked_reason="UNCONFIRMED_PROFILE_WRITE")
         if run.result["handoff_requested"]:
-            self.research_a2a.enqueue_chat(db, run, snapshot)
+            self.research_a2a.enqueue_chat(db, run, snapshot, trial_inputs=trial_inputs)
             run.result = dict(
                 run.result, search_request_run_id=search_origin, research_job_id=run.id
             )

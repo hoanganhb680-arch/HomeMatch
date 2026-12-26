@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import re
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -14,13 +15,27 @@ from graphiti_core.driver.falkordb_driver import FalkorDriver
 from graphiti_core.embedder.gemini import GeminiEmbedder, GeminiEmbedderConfig
 from graphiti_core.llm_client.config import LLMConfig
 from graphiti_core.llm_client.gemini_client import GeminiClient
-from graphiti_core.nodes import EpisodeType
+from graphiti_core.nodes import EpisodeType, EpisodicNode
 from graphiti_core.search.search_filters import SearchFilters
 
 from .memory import IngestionRejected
 
 RECALL_LIMIT = 5
 RECALL_WORD_LIMIT = 60  # Leave space for the group filter and OR operators in FalkorDB.
+
+
+class ExtractionUnavailable(RuntimeError):
+    """The model failed during preparation, before Graphiti starts its writes."""
+
+
+class ExtractionClient(GeminiClient):
+    async def generate_response(self, *args, **kwargs):
+        try:
+            return await super().generate_response(*args, **kwargs)
+        except Exception as error:
+            # Graphiti wraps provider timeouts and parsing failures. Mark the phase
+            # here rather than guessing from an error message or a database error.
+            raise ExtractionUnavailable from error
 
 
 class GraphitiProvider:
@@ -79,7 +94,7 @@ class GraphitiProvider:
             ),
         )
         try:
-            llm = GeminiClient(
+            llm = ExtractionClient(
                 config=config,
                 client=client,
                 thinking_config=types.ThinkingConfig(thinking_level="MINIMAL"),
@@ -132,15 +147,37 @@ class GraphitiProvider:
             async with self._graph(database, user, timeout=12) as graph:
                 if not exists:
                     await graph.build_indices_and_constraints()
-                await graph.add_episode(
-                    name=key,
-                    episode_body=contents,
-                    source=EpisodeType.message,
-                    source_description="HomeMatch tenant conversation",
-                    reference_time=datetime.now(UTC),
-                    group_id=user,
-                    update_communities=False,
+                now = datetime.now(UTC)
+                metadata = {
+                    "name": key,
+                    "source": EpisodeType.message,
+                    "source_description": "HomeMatch tenant conversation",
+                    "group_id": user,
+                }
+                try:
+                    await graph.add_episode(
+                        **metadata,
+                        episode_body=contents,
+                        reference_time=now,
+                        update_communities=False,
+                    )
+                    return
+                except ExtractionUnavailable:
+                    logging.getLogger(__name__).warning("memory_extraction_unavailable")
+                # Store only verbatim user content in the same consent-scoped graph.
+                # Keep this outside the exception handler so an uncertain DB write
+                # cannot be misclassified as a rejected model request.
+                episode = EpisodicNode(
+                    **metadata,
+                    uuid=str(uuid5(NAMESPACE_URL, f"{user}:{key}")),
+                    content=contents,
+                    created_at=now,
+                    valid_at=now,
                 )
+                await episode.save(graph.driver)
+                saved = await EpisodicNode.get_by_uuid(graph.driver, episode.uuid)
+                if saved.group_id != user or saved.content != contents:
+                    raise RuntimeError("Unconfirmed local episode")
 
     def search(self, user, query, timeout):
         user = self._validate_user(user)

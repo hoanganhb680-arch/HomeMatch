@@ -61,13 +61,22 @@ def split_area(area):
 
 def locality_regions(name):
     """May contain several plausible parents across boundary changes."""
-    key = re.sub(r"^(?:phuong|xa|quan|huyen|thi-xa|thanh-pho|tp)-", "", area_key(name or ""))
+    normalized = area_key(name or "")
+    district = district_key(name or "")
+    if district and normalized != district:
+        return frozenset(region for region, names in _DISTRICTS.items() if district in names)
+    key = re.sub(r"^(?:phuong|xa|thanh-pho|tp)-", "", normalized)
     return frozenset(_PARENTS.get(key, ()))
 
 
 def district_key(name: str) -> str | None:
     key = re.sub(r"^(?:quan|huyen|thi-xa)-", "", area_key(name))
     return key or None
+
+
+def registered_district(district, city):
+    """Only indexed district names can be proposed as a new search area."""
+    return bool(district and district_key(district) in _DISTRICTS.get(city, ()))
 
 
 def compare_locality(wanted, locality, region, street, *, typed_district=None):

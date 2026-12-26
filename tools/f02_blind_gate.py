@@ -11,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[1] / "reports/f02-research-engine"
 
 
 def read_lines(path):
-    return [json.loads(line) for line in path.read_text("utf8").splitlines() if line.strip()]
+    return [
+        json.loads(line) for line in path.read_text("utf8").splitlines() if line.strip()
+    ]
 
 
 def by_key(rows, key):
@@ -30,8 +32,12 @@ def paired_interval(deltas):
     return draws[249], draws[9749]
 
 
+def text_id(value):
+    return value.strip().casefold() if isinstance(value, str) else ""
+
+
 def evaluate(scenarios, runs, judgments, candidate, reference, *, verified=False):
-    verified = verified or candidate == "verified"
+    """Select the protocol explicitly. Arm names are opaque in blinded experiments."""
     if candidate == reference:
         raise ValueError("choose different arms")
     scenarios = by_key(scenarios, lambda s: s["id"])
@@ -53,7 +59,9 @@ def evaluate(scenarios, runs, judgments, candidate, reference, *, verified=False
     if any(len(splits) != 1 for splits in clusters.values()):
         raise ValueError("adjudicated room crosses splits")
     attempts = by_key(runs, lambda r: (r["case"], r["arm"]))
-    caps = json.loads((ROOT / "protocol.json").read_text("utf8"))["caps_per_scenario"]
+    protocol = json.loads((ROOT / "protocol.json").read_text("utf8"))
+    caps = protocol["caps_per_scenario"]
+    required = protocol["split"]["holdout"]
     problems, pairs, top_pairs = [], [], []
     grouped = defaultdict(list)
     coverage = []
@@ -63,6 +71,8 @@ def evaluate(scenarios, runs, judgments, candidate, reference, *, verified=False
         problems.append(f"{overlap} publications cross the dev and holdout splits")
     unjudged = set()
     unknown_rooms = set()
+    room_families = defaultdict(set)
+    confirmed_pairs = []
     for case, spec in scenarios.items():
         if spec["split"] != "holdout":
             continue
@@ -78,11 +88,13 @@ def evaluate(scenarios, runs, judgments, candidate, reference, *, verified=False
             continue
         if not arms[0].get("capture_id") or not arms[0].get("environment_id"):
             problems.append(f"{case}: missing paired capture metadata")
-        totals, top = [], []
+        totals, top, confirmed = [], [], []
         for arm in arms:
             usage = arm["usage"]
             if verified:
-                if not arm.get("hard_fields"):
+                if not arm.get("hard_fields") or len(arm["hard_fields"]) != len(
+                    set(arm["hard_fields"])
+                ):
                     problems.append(f"{case}: no HARD criteria for this metric")
                 if any(
                     arm["safety"].get(k) != 0
@@ -93,14 +105,21 @@ def evaluate(scenarios, runs, judgments, candidate, reference, *, verified=False
                         "source_instructions",
                     )
                 ):
-                    problems.append(f"{case}: missing verified safety evidence or violation")
+                    problems.append(
+                        f"{case}: missing verified safety evidence or violation"
+                    )
                 if (
                     type(usage.get("model_http_attempts")) is not int
-                    or not 0 <= usage["model_http_attempts"] <= 3
+                    or type(usage.get("model_decisions")) is not int
+                    or not 0
+                    <= usage["model_decisions"]
+                    <= usage["model_http_attempts"]
+                    <= caps["model_decisions"]
                 ):
                     problems.append(f"{case}: missing or excessive model attempts")
             if any(
-                type(usage.get(k)) not in (int, float) or not 0 <= usage[k] <= cap
+                type(usage.get(k)) not in ((int, float) if k.endswith("_s") else (int,))
+                or not 0 <= usage[k] <= cap
                 for k, cap in caps.items()
             ):
                 problems.append(f"{case}: missing usage or exceeded budget")
@@ -111,19 +130,28 @@ def evaluate(scenarios, runs, judgments, candidate, reference, *, verified=False
                 problems.append(f"{case}: missing safety evidence or violation")
             docs = arm["documents"]  # doc id -> HARD fields the system marked PASS
             ranks = arm["top5"]
-            if len(ranks) > 5 or len(set(ranks)) != len(ranks) or not set(ranks) <= docs.keys():
+            if (
+                len(ranks) > 5
+                or len(set(ranks)) != len(ranks)
+                or not set(ranks) <= docs.keys()
+            ):
                 raise ValueError(f"{case}: invalid ranking")
-            rooms, shortlist = set(), set()
+            rooms, shortlist, confirmed_top = set(), set(), set()
+            ranked_units = set()
             for doc, claims in docs.items():
                 j = labels.get((case, doc))
                 if j is None:
                     unjudged.add((case, doc))
                     continue
                 hard = j["hard"]
-                if not j.get("reviewer") or any(
-                    not j.get("basis", {}).get(k) for k, v in hard.items() if v in {"PASS", "FAIL"}
+                if not text_id(j.get("reviewer")) or any(
+                    not text_id(j.get("basis", {}).get(k))
+                    for k, v in hard.items()
+                    if v in {"PASS", "FAIL"}
                 ):
-                    problems.append(f"{case}/{doc}: missing reviewer or criterion evidence")
+                    problems.append(
+                        f"{case}/{doc}: missing reviewer or criterion evidence"
+                    )
                 if set(hard) != set(arm["hard_fields"]) or not set(hard.values()) <= {
                     "PASS",
                     "UNKNOWN",
@@ -132,23 +160,32 @@ def evaluate(scenarios, runs, judgments, candidate, reference, *, verified=False
                 }:
                     problems.append(f"{case}/{doc}: incomplete criterion judgments")
                     continue
-                if not set(claims) <= {key for key, value in hard.items() if value == "PASS"}:
+                if not set(claims) <= {
+                    key for key, value in hard.items() if value == "PASS"
+                }:
                     problems.append(f"{case}/{doc}: unsupported HARD claim")
                 if doc in ranks and "FAIL" in hard.values():
                     problems.append(f"{case}/{doc}: HARD violation in Top 5")
                 if (j["disputed"] or j["possible_merge"]) and (
-                    not j.get("reviewer")
-                    or not j.get("adjudicator")
-                    or j["reviewer"] == j["adjudicator"]
+                    not text_id(j.get("adjudicator"))
+                    or text_id(j["reviewer"]) == text_id(j["adjudicator"])
                 ):
                     problems.append(f"{case}/{doc}: independent review missing")
-                if not j["room"]:
+                if verified and text_id(j["room"]):
+                    room_families[j["room"]].add(spec["family"])
+                    if doc in ranks:
+                        if j["room"] in ranked_units:
+                            problems.append(f"{case}: same room repeated in Top 5")
+                        ranked_units.add(j["room"])
+                if not text_id(j["room"]):
                     unknown_rooms.add((case, doc))
                 elif verified and (
-                    not j.get("identity_basis")
+                    not text_id(j.get("identity_basis"))
                     or j.get("available") not in ("UNKNOWN", "YES", "NO")
                 ):
-                    problems.append(f"{case}/{doc}: missing identity or availability evidence")
+                    problems.append(
+                        f"{case}/{doc}: missing identity or availability evidence"
+                    )
                 elif verified and j.get("available") == "NO":
                     if doc in ranks:
                         problems.append(f"{case}/{doc}: unavailable in shortlist")
@@ -156,27 +193,42 @@ def evaluate(scenarios, runs, judgments, candidate, reference, *, verified=False
                     rooms.add(j["room"])
                     if doc in ranks:
                         shortlist.add(j["room"])
+                        if set(claims) == set(hard):
+                            confirmed_top.add(j["room"])
             totals.append(len(rooms))
             top.append(len(shortlist))
+            confirmed.append(len(confirmed_top))
+        confirmed_pairs.append(confirmed[1] - confirmed[0])
         pairs.append(totals[1] - totals[0])
         top_pairs.append(top[1] - top[0])
         coverage.append(int(top[1] > 0) - int(top[0] > 0))
-        grouped[spec["family"]].append((pairs[-1], top_pairs[-1], coverage[-1]))
+        grouped[spec["family"]].append(
+            (pairs[-1], top_pairs[-1], coverage[-1], confirmed_pairs[-1])
+        )
     scoreable = bool(pairs) and not unjudged
-    if verified and len(grouped) < 24:
+    if verified and any(len(families) > 1 for families in room_families.values()):
+        problems.append("room overlap between holdout families requires regrouping")
+    if verified and len(grouped) < required:
         problems.append("insufficient independent holdout families")
     if verified and unknown_rooms:
         problems.append("unresolved identities require separate reporting")
-    family_scores = [tuple(mean(values) for values in zip(*rows)) for rows in grouped.values()]
+    family_scores = [
+        tuple(mean(values) for values in zip(*rows)) for rows in grouped.values()
+    ]
     if verified and scoreable:
-        pairs, top_pairs, coverage = map(list, zip(*family_scores))
+        pairs, top_pairs, coverage, confirmed_pairs = map(list, zip(*family_scores))
+        if mean(confirmed_pairs) < 0 or (
+            mean(top_pairs) > 0 and mean(confirmed_pairs) <= 0
+        ):
+            problems.append("Top 5 gain lacks supported HARD claims")
     interval = paired_interval(pairs) if scoreable else None
-    if (len(pairs) < 24 if verified else len(pairs) != 24) or unjudged:
+    if (len(pairs) < required if verified else len(pairs) != required) or unjudged:
         problems.append("incomplete independent holdout")
     return {
         "pairs": len(pairs),
         "mean_delta": mean(pairs) if scoreable else None,
         "paired_95": interval,
+        "confirmed_top5_delta": mean(confirmed_pairs) if scoreable else None,
         "top5_delta": mean(top_pairs) if scoreable else None,
         "families": len(grouped),
         "coverage_delta": mean(coverage) if scoreable else None,
@@ -200,7 +252,11 @@ if __name__ == "__main__":
     parser.add_argument("judgments", type=Path)
     parser.add_argument("--candidate", required=True)
     parser.add_argument("--reference", required=True)
-    parser.add_argument("--verified", action="store_true")
+    parser.add_argument(
+        "--verified",
+        action="store_true",
+        help="Compatibility flag. Release CLI always checks evidence.",
+    )
     parser.add_argument("--scenarios", type=Path, default=ROOT / "scenarios.jsonl")
     args = parser.parse_args()
     print(
@@ -211,7 +267,7 @@ if __name__ == "__main__":
                 read_lines(args.judgments),
                 args.candidate,
                 args.reference,
-                verified=args.verified,
+                verified=True,
             ),
             indent=2,
         )

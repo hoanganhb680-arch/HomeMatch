@@ -549,3 +549,60 @@ async def test_budget_pair_edits_reset_and_snapshot(search_chat, monkeypatch):
         cap = next(f for f in assessed.criteria_findings if f.field == "budget.max")
         assert cap.status == ("PASS" if scope == "RENT_ONLY" else "DIFFERS")
     assert len(seen) == 2
+
+
+def test_one_off_choice_is_atomic_and_not_a_profile_revision(live_store, monkeypatch):
+    import time
+
+    from app.chat_research import ChatResearch, ResearchError
+    from app.db import Snapshot
+    from app.preferences import fingerprint
+    from app.research_plan import compile_search
+    from app.research_runtime import evidence_version
+
+    monkeypatch.setenv("F02_DECISION_SUPPORT", "1")
+    prefs, sessions, owner, other, search = live_store
+    service = ChatResearch(sessions, prefs)
+    versions = {"persistent": 0, "current_search": 0}
+    receipt = service.submit(
+        owner, str(uuid4()), versions, search_id=search, inputs={"max_rent_vnd": 3300000}
+    )
+    with sessions.begin() as db:
+        source = service.owned(db, owner, receipt["id"])
+        before = service.profile(db, owner, search)
+        original = compile_search(before, source.origin, source.inputs)
+        service.finish(
+            source,
+            "COMPLETED",
+            {
+                "schema_version": 2,
+                "evidence_policy": evidence_version(),
+                "input_digest": fingerprint(original.document),
+                "decision": {"alternatives": [{"changes": {"budget.max": 3400000}}]},
+            },
+            time.time() + 60,
+        )
+    request = str(uuid4())
+    barrier = Barrier(2)
+
+    def retry():
+        barrier.wait(timeout=5)
+        return service.submit(owner, request, versions, trial=(receipt["id"], 0))
+
+    with ThreadPoolExecutor(2) as pool:
+        results = [pool.submit(retry) for _ in range(2)]
+        first, second = [r.result(timeout=15) for r in results]
+    assert first["id"] == second["id"]
+    with pytest.raises(ResearchError) as error:
+        service.submit(other, request, versions, trial=(receipt["id"], 0))
+    assert error.value.http_status == 403
+    with sessions.begin() as db:
+        job = service.owned(db, owner, first["id"])
+        saved = db.get(Snapshot, job.snapshot_id).document
+        assert compile_search(saved, job.origin, job.inputs).ceiling == 3400000
+        assert saved == before == service.profile(db, owner, search)
+        source = service.owned(db, owner, receipt["id"])
+        source.expires_at = time.time() - 1
+    with pytest.raises(ResearchError) as expired:
+        service.submit(owner, str(uuid4()), versions, trial=(receipt["id"], 0))
+    assert expired.value.http_status == 409

@@ -1,3 +1,4 @@
+import { CostDetails, DecisionSummary } from "./rental-decision";
 import { Icon } from "./interface-icon";
 import {useMemo, useState, type Dispatch, type SetStateAction} from "react";
 import {offerKey, type ChatResearch, type Condition, type CriterionGap, type RentalLead} from "./contracts";
@@ -5,7 +6,7 @@ import {hasFixedTotal, monthlyPrice, GapList, ListingGaps, ListingPrice, MatchLa
 import {JourneyMap, ListingJourney} from "./listing-journey";
 
 type ShortlistProps = {account: string; report: ChatResearch; leads: RentalLead[]};
-type Criteria = {conditions?: (Condition | string)[]; minimum?: number | null};
+type Criteria = {decision?: ChatResearch["decision"]; conditions?: (Condition | string)[]; minimum?: number | null};
 
 function budgetLabel(leads: RentalLead[]) {
   const facts = leads.flatMap(lead => lead.criteria_findings ?? []);
@@ -83,7 +84,7 @@ function Comparison({leads: all, criteria, hidden, setHidden}: {
     <tbody>{leads.map(lead => <tr key={offerKey(lead)}>
       <th scope="row"><a href={lead.url} target="_blank" rel="noreferrer">{all.indexOf(lead) + 1}. {lead.street_address || lead.title}</a>
         <small>{lead.source}{lead.room_code ? " · " + lead.room_code : ""}</small></th>
-      <td><Price lead={lead} /></td>
+      <td><Price lead={lead} /><CostDetails compact lead={lead} decision={criteria.decision} /></td>
       <td>{lead.floor_area_m2 != null ? lead.floor_area_m2 + " m²" : "Chưa rõ diện tích"}</td>
       <td><MatchLabel lead={lead} /><Missing lead={lead} criteria={criteria} shared={shared} /></td>
     </tr>)}</tbody>
@@ -101,9 +102,10 @@ function OfferCard({lead, rank, account, leads, criteria}: Offers & {lead: Renta
         {lead.street_address?.trim() && <p className="listing-address"><Icon name="pin" size={16}/><span>{lead.street_address}</span></p>}
         <h4 className="listing-title"><a href={lead.url} target="_blank" rel="noreferrer">{lead.title}</a></h4>
         <div className="listing-byline">{lead.source} <MatchLabel lead={lead} /></div>
+        <CostDetails lead={lead} decision={criteria.decision} />
         <Missing lead={lead} criteria={criteria} />
         <div className="listing-actions">
-          <ListingJourney account={account} lead={lead} leads={leads} />
+          <ListingJourney account={account} lead={lead} leads={leads} matrix={criteria.decision?.matrix_enabled} />
           {lead.match_group ? <details>
             <summary><Icon name="expand" size={16}/>Chi tiết tin</summary>
             <ListingGaps lead={lead} {...criteria} hideGaps />
@@ -134,7 +136,7 @@ export function RentalShortlist({account, report, leads}: ShortlistProps) {
   const [selected, setSelected] = useState("");
   const current = leads.find(row => offerKey(row) === selected)
     ?? leads.find(row => offerKey(row) === pins[0]?.url) ?? leads[0];
-  const criteria = {conditions: report.condition_details ?? report.unverified_conditions, minimum: report.min_floor_area_m2};
+  const criteria = {decision: report.decision, conditions: report.condition_details ?? report.unverified_conditions, minimum: report.min_floor_area_m2};
   const mode = view === "compare" && leads.length < 2 ? "list" : view;
   return <>
     <header className="chat-result-heading">
@@ -145,6 +147,7 @@ export function RentalShortlist({account, report, leads}: ShortlistProps) {
         {report.incomplete && <small>Chưa khảo sát hết các nguồn</small>}
       </div>
     </header>
+    <DecisionSummary decision={report.decision}/>
     {!!leads.length && <div role="group" aria-label="Cách xem tin thuê" className="result-views">
       {views.map(({value, label}) => value === "compare" && leads.length < 2 ? null :
         <button key={value} type="button" aria-pressed={mode === value} onClick={() => setView(value)}>

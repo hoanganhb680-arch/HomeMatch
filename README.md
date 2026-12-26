@@ -96,9 +96,9 @@ Lệnh bật SearXNG local, chạy đối chứng với baseline, dựng gói ch
 
 ### F02 mặc định và khởi động model local
 
-F02 dùng `normalized` và Linked v10 (`F02_READER_POLICY=linked`) mặc định, với Qwen3.5 4B Q4_K_M trên máy local. Khi đã kết nối bộ đọc local, bộ đọc đối chiếu vai trò người đăng, quyền thuê và giá tháng. Tin nhiều căn, nhu cầu ở ghép hoặc tổng chi phí vẫn có bước đọc chi tiết riêng. Khi timeout, một số tin đúng có thể vắng mặt trong Top 5. Xem [kết quả và giới hạn](reports/f02-reader-contest/README.md).
+F02 mặc định dùng `normalized` với chính sách `decision-7` trên bộ đọc `linked` và Qwen3.5 4B Q4_K_M local. Cấu hình này bật xác minh trạng thái tin, phân tích chi phí và phương án thử một lần. Tuyến đi lại chỉ để tham khảo. Ma trận tự động cần thêm Photon và Valhalla local. Khi đã kết nối bộ đọc local, bộ đọc đối chiếu vai trò người đăng, quyền thuê và giá tháng. Tin nhiều căn, nhu cầu ở ghép hoặc tổng chi phí vẫn có bước đọc chi tiết riêng. Khi timeout, một số tin đúng có thể vắng mặt trong Top 5. Xem [kết quả và giới hạn](reports/f02-reader-contest/README.md).
 
-Để quay lại bộ đọc trước, chờ hết job đang chạy rồi đặt `F02_READER_POLICY=corroborated` (v7) cho cả API và worker và tạo lại hai dịch vụ. Để trở lại mặc định, bỏ biến này hoặc đặt `linked`. Các chế độ so sánh cũ chỉ dùng khi đo hồi quy.
+Muốn quay lại chính sách v10, chờ hết job đang chạy, giữ `F02_READER_POLICY=linked`, đặt `F02_DECISION_SUPPORT=0` cho cả API và worker rồi tạo lại hai dịch vụ. Bật lại bằng `F02_DECISION_SUPPORT=1`. Không dùng biên nhận đọc tin của chính sách cũ cho lần đánh giá mới. `F02_DECISION_READER` và `F02_DECISION_RANKING` cho phép tách riêng thí nghiệm về bộ đọc và xếp hạng.
 
 Chế độ `F02_RESEARCH_ENGINE=evidence` chỉ dành cho thử nghiệm, [xem số đo và giới hạn](reports/f02-evidence-1224/README.md). Đặt cùng cấu hình ở API và worker. Để đọc nghĩa giá bằng model local, khởi động dịch vụ tương thích llama.cpp trong cùng môi trường mạng và đặt `F02_PORTAL_LOCAL_PORT` bằng cổng loopback của dịch vụ đó. Trong container, 127.0.0.1 trỏ về chính container. Không mở cổng model ra mạng ngoài. Khi bỏ trống cổng hoặc model lỗi, hệ thống vẫn đối chiếu các dữ kiện độc lập còn dùng được. Nhánh này không chuyển sang Gemini. Đặt `F02_RESEARCH_ENGINE=baseline` nếu cần quay về bộ cũ.
 

@@ -8,14 +8,21 @@ from datetime import UTC, datetime
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import and_, func, or_, select, text, update
 
-from .db import ResearchJob, Snapshot, lock_account, uid
+from .db import ResearchJob, Run, Snapshot, lock_account, uid
+from .domain import budget_basis
 from .elicitation import Update
 from .preferences import fingerprint
 from .research_local import local_pool
 from .research_pilot import discover
 from .research_plan import compile_search
 from .research_reassessment import eligible_report, reassess
-from .research_runtime import JobResearchHooks, activity, configured_engine, evidence_version
+from .research_runtime import (
+    JobResearchHooks,
+    activity,
+    configured_engine,
+    decision_support,
+    evidence_version,
+)
 
 logger = logging.getLogger(__name__)
 REPORT_TTL = 24 * 3600
@@ -50,6 +57,7 @@ PUBLIC_REPORT_FIELDS = frozenset(
         "stop_reason",
         "activity",
         "summary",
+        "decision",
         "schema_version",
     }
 )
@@ -96,7 +104,8 @@ def search_reply(reply, status):
 
 def resolve_search_turn(state, reply, profile, run_id, *, question_proposed=False):
     """Apply the model's decision. Profile fields are only used to describe the launch."""
-    pending = state.get("pending_search")
+    previous = state.get("pending_search")
+    pending = dict(previous) if previous else None
     directive = reply.user_directive
     kind = directive.kind if directive else None
     if kind == "DEFER_SEARCH":
@@ -111,7 +120,8 @@ def resolve_search_turn(state, reply, profile, run_id, *, question_proposed=Fals
         )
     active = pending and not pending.get("interrupted")
     if kind == "REQUEST_SEARCH":
-        pending = dict(pending) if active else {"request_run_id": run_id}
+        if not active:
+            pending = {"request_run_id": run_id}
     elif kind != "HANDOFF" and not (kind == "CONTINUE_SEARCH" and active):
         return reply, pending, None
     if kind == "REQUEST_SEARCH" or (
@@ -123,6 +133,7 @@ def resolve_search_turn(state, reply, profile, run_id, *, question_proposed=Fals
             pending.pop("waiting_for", None)
             if question_proposed:
                 pending["interrupted"] = True
+            # A renter can ask us to wait without asking for a follow-up question.
             status = "Mình chưa bắt đầu tìm. Khi muốn dùng hồ sơ hiện có, bạn cứ nhắn tìm ngay."
             return (
                 reply.model_copy(update={"reply_text": search_reply(reply, status)}),
@@ -138,7 +149,7 @@ def resolve_search_turn(state, reply, profile, run_id, *, question_proposed=Fals
     origin = pending["request_run_id"] if active else run_id
     area, ceiling = search_inputs(profile)
     place = f" ở {area}" if area else ""
-    scope = profile["profile"]["items"].get("budget.cost_scope", {}).get("value")
+    scope = budget_basis(profile["profile"]["items"], "budget.max")
     label = {"TOTAL_COST": "tổng chi phí", "RENT_ONLY": "tiền thuê"}.get(scope, "ngân sách")
     budget = (
         f" với {label} tối đa " + f"{ceiling:,}".replace(",", ".") + " ₫/tháng"
@@ -186,7 +197,60 @@ class ChatResearch:
                 429, "QUEUE_FULL", "Bạn đang có nhiều lượt tìm. Hãy chờ hoặc dừng một lượt."
             )
 
-    def submit_snapshot(self, db, owner, request_id, snapshot, expected, *, run_id=None):
+    @staticmethod
+    def trial_inputs(source, profile, index):
+        choices = source.report.get("decision", {}).get("alternatives", [])
+        if (
+            not decision_support()
+            or source.status != "COMPLETED"
+            or not source.expires_at
+            or source.expires_at <= time.time()
+            or source.versions != profile["versions"]
+            or type(index) is not int
+            or not 0 <= index < len(choices)
+            or source.report.get("evidence_policy") != evidence_version()
+        ):
+            raise ResearchError(409, "INVALID_TRIAL", "Phương án không còn hiệu lực.")
+        base = compile_search(profile, source.origin, source.inputs)
+        if fingerprint(base.document) != source.report.get("input_digest"):
+            raise ResearchError(409, "STALE", "Điều kiện gốc đã thay đổi.")
+        from .research_options import compose_trial
+
+        try:
+            changes = compose_trial(
+                base.document, source.inputs.get("trial_changes", {}), choices[index]["changes"]
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ResearchError(409, "INVALID_TRIAL", "Phương án không còn hợp lệ.") from exc
+        return {**source.inputs, "trial_changes": changes}
+
+    def latest_trials(self, db, owner, thread, profile):
+        job = db.scalar(
+            select(ResearchJob)
+            .join(Run, Run.id == ResearchJob.run_id)
+            .where(
+                ResearchJob.search_id == thread.search_id,
+                ResearchJob.owner_id == owner,
+                Run.thread_id == thread.id,
+                Run.owner_id == owner,
+            )
+            .order_by(ResearchJob.created_at.desc(), ResearchJob.id.desc())
+            .limit(1)
+        )
+        if job is not None:
+            try:
+                self.trial_inputs(job, profile, 0)
+            except ResearchError:
+                return None, []
+            return job.id, [
+                {k: option[k] for k in ("changes", "units", "offers")}
+                for option in job.report["decision"]["alternatives"]
+            ]
+        return None, []
+
+    def submit_snapshot(
+        self, db, owner, request_id, snapshot, expected, *, run_id=None, trial_inputs=None
+    ):
         versions = self.profile(db, owner, snapshot.search_id)["versions"]
         existing = db.scalar(
             select(ResearchJob).where(
@@ -197,6 +261,7 @@ class ChatResearch:
             if (
                 existing.origin not in {"CHAT", "A2A"}
                 or existing.snapshot_id != snapshot.id
+                or existing.inputs != (trial_inputs or {})
                 or existing.versions != expected
             ):
                 raise ResearchError(409, "REQUEST_CONFLICT", "Mã yêu cầu đã được sử dụng.")
@@ -213,7 +278,8 @@ class ChatResearch:
             snapshot_id=snapshot.id,
             versions=expected,
             request_id=request_id,
-            fingerprint=fingerprint(["A2A", snapshot.id, expected]),
+            inputs=trial_inputs or {},
+            fingerprint=fingerprint(["A2A", snapshot.id, expected, trial_inputs or {}]),
             origin="CHAT" if run_id else "A2A",
             report={"engine": configured_engine()},
             deadline=time.time() + JOB_DEADLINE,
@@ -254,16 +320,24 @@ class ChatResearch:
         inputs=None,
         origin="FORM",
         refresh=None,
+        trial: tuple[str, int] | None = None,
     ):
         with self.sessions.begin() as db:
             lock_account(db, owner)
+            if trial:
+                previous = self.owned(db, owner, trial[0])
+                search_id, origin = previous.search_id, "TRIAL"
             if refresh:
                 previous = self.owned(db, owner, refresh)
                 search_id, inputs = previous.search_id, previous.inputs
                 origin = previous.origin if previous.origin != "CHAT" else "REFRESH"
+                # The one-off request belongs only to its original snapshot. Even
+                # its form overrides may refer to a now superseded cost basis.
+                if "trial_changes" in inputs:
+                    origin, inputs = "REFRESH", {}
             if not self.preferences.owned_search(db, owner, search_id):
                 raise ResearchError(403, "FORBIDDEN", "Không có quyền đọc hồ sơ.")
-            signature = fingerprint([search_id, origin, inputs, expected, refresh])
+            signature = fingerprint([search_id, origin, inputs, expected, trial or refresh])
             previous = db.scalar(
                 select(ResearchJob).where(
                     ResearchJob.owner_id == owner, ResearchJob.request_id == request_id
@@ -278,6 +352,9 @@ class ChatResearch:
                 return self.receipt(previous, profile["versions"])
             if expected is not None and expected != profile["versions"]:
                 raise ResearchError(409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi trước khi tìm.")
+            if trial:
+                source = self.owned(db, owner, trial[0])
+                inputs = self.trial_inputs(source, profile, trial[1])
             self.check_capacity(db, owner)
             snapshot = Snapshot(id=uid(), owner_id=owner, search_id=search_id, document=profile)
             db.add(snapshot)
@@ -364,6 +441,14 @@ class ChatResearch:
                 "engine": job.report.get("engine"),
                 "activity": activity(job.report["publisher_actions"]),
             }
+        if report:
+            # No calls can still belong to a terminal lease. Preserve their charge.
+            for key in ("publisher_actions", "model_actions"):
+                if key in report:
+                    report[key] = [
+                        dict(a, status="INTERRUPTED") if a["status"] == "STARTED" else a
+                        for a in report[key]
+                    ]
         job.status, job.report, job.expires_at = status, report or {}, expires_at
         job.lease = job.lease_until = None
 
@@ -373,6 +458,9 @@ class ChatResearch:
             return False
         if job.versions != versions:
             self.finish(job, "STALE")
+        elif job.attempts and job.report.get("read_policy") != evidence_version():
+            # Never blend a partial inventory or receipts across worker rollouts.
+            self.finish(job, "FAILED")
         elif job.deadline <= time.time():
             self.finish_interrupted(job, reason="DEADLINE")
         else:
@@ -380,6 +468,11 @@ class ChatResearch:
         return True
 
     def finish_interrupted(self, job, *, reason=None):
+        # Partial evidence predates recovery. A sleeping host must not refresh its TTL.
+        expires_at = job.created_at + REPORT_TTL
+        if expires_at <= time.time():
+            self.finish(job, "EXPIRED", {})
+            return
         partial = job.report.get("partial", {})
         status = (
             "COMPLETED"
@@ -400,7 +493,7 @@ class ChatResearch:
         )
         if reason:
             report["stop_reason"] = reason
-        self.finish(job, status, report, time.time() + REPORT_TTL)
+        self.finish(job, status, report, expires_at)
 
     def claim(self, job_id=None):
         now = time.time()
@@ -469,7 +562,9 @@ class ChatResearch:
                 return discarded
             job.status, job.lease = "READING", uid()
             job.lease_until = now + 8
-            job.report = dict(job.report, engine=engine, read_until=until)
+            job.report = dict(
+                job.report, engine=engine, read_until=until, read_policy=evidence_version()
+            )
             job.attempts += 1
             return job.id, owner, job.lease, until, ceiling, area, engine, document
 
@@ -496,7 +591,7 @@ class ChatResearch:
         if claim is None:
             return False
         job_id, owner, token, deadline, ceiling, area, engine, document = claim
-        hooks = JobResearchHooks(self, job_id, owner, token)
+        hooks = JobResearchHooks(self, job_id, owner, token, read_deadline=deadline)
 
         def source_finished(source):
             with self.sessions.begin() as db:
@@ -574,7 +669,8 @@ class ChatResearch:
                         report["model_actions"] = job.report["model_actions"]
                     if status == "COMPLETED" and report.get("schema_version") == 2:
                         report.update(
-                            evidence_policy=evidence_version(), input_digest=fingerprint(document)
+                            evidence_policy=job.report["read_policy"],
+                            input_digest=fingerprint(document),
                         )
                     expires = expires or time.time() + REPORT_TTL
                     self.finish(job, status, report, expires)

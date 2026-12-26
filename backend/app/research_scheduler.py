@@ -22,7 +22,7 @@ from .research_offers import area_evidence, split_offers
 from .research_plan import known_value
 from .research_queue import EvidenceQueue, echoes_price, suspect_measurement
 from .research_reads import PublisherReads
-from .research_runtime import ENGINES, LIMITS, activity, configured_reader
+from .research_runtime import ENGINES, LIMITS, activity, configured_reader, decision_support
 from .research_unit_feed import feed_settings
 
 
@@ -83,7 +83,16 @@ class Search:
         self.coverage_issue = None
 
     def enqueue(self, action):
-        key = action.op, action.target, action.preferred_type, action.offset, action.text_search
+        key = (
+            action.op,
+            action.target,
+            action.preferred_type,
+            action.offset,
+            action.text_search,
+            # Exploratory discovery sends different filters. A detail URL
+            # identifies the same page regardless of how it was discovered.
+            action.kind == "discovery" and action.exploratory,
+        )
         if key not in self.seen:
             self.seen.add(key)
             self.queue[action.branch].append(action)
@@ -112,6 +121,13 @@ class Search:
 
     def choose(self, remaining):
         adaptive = self.adaptive
+        explore = decision_support()
+
+        def overage(action):
+            if not explore or not self.ceiling or action.kind != "detail":
+                return 0
+            row = self.rows.get(action.target)
+            return max(0, row.rent_vnd - self.ceiling) if row and not row.range_card else 0
 
         def priority(action):
             s = self.stats[action.branch]
@@ -132,7 +148,10 @@ class Search:
             if card and card.range_card:
                 # One read can expose multiple options; no score or assumed minimum is published.
                 impact = (0, 0)
+            over = overage(action)
             return (
+                action.exploratory or bool(over),
+                over,
                 # A successor ward can cover several districts. Complete the direct
                 # directory path before spending its discovery slot on a weaker alias.
                 self.federated
@@ -149,7 +168,13 @@ class Search:
                 s["last"],
             )
 
-        pending_details = sum(a.kind == "detail" for queue in self.queue.values() for a in queue)
+        # Backup candidates may use spare reads, never reserve capacity
+        # that could still be spent paging through in-budget inventory.
+        pending_details = sum(
+            a.kind == "detail" and not a.exploratory and not overage(a)
+            for queue in self.queue.values()
+            for a in queue
+        )
         candidates = (
             action
             for queue in self.queue.values()
@@ -259,8 +284,10 @@ class Search:
             units = [r for r in units if r.observed_at]
         assessed = pilot.assess_leads(units, self.document, self.area, strict_region=self.evidence)
         return [
-            r.model_copy(update={"review_reason": "AMBIGUOUS_REGION"})
-            if not r.review_reason and self._ambiguous_region(r)
+            r.model_copy(
+                update={"review_reason": "AMBIGUOUS_REGION", "match_group": "NEEDS_VERIFICATION"}
+            )
+            if r.match_group != "EXCLUDED" and not r.review_reason and self._ambiguous_region(r)
             else r
             for r in assessed
         ]
@@ -345,6 +372,7 @@ class Search:
             claims.update((identity, f.field) for f in hard if f.status == "PASS")
             if (
                 row.physical_unit
+                and row.match_group == "MATCHES_LISTING"
                 and hard
                 and not needs_verification
                 and all(f.status == "PASS" for f in hard)
@@ -814,6 +842,20 @@ class Search:
         incomplete = stop != "NO_MORE_ACTIONS" or any(
             s["status"] not in {"OK", "EMPTY"} for s in report["sources"]
         )
+        if decision_support():
+            from .research_matrix import enrich_commutes, matrix_endpoint
+            from .research_options import diagnose
+
+            inventory = self._assess_inventory()
+            report["decision"] = diagnose(
+                inventory,
+                dict(report, incomplete=incomplete, stop_reason=stop),
+                self.document,
+                self.area,
+                self.model.events if self.model else [],
+            )
+            report["decision"]["matrix_enabled"] = bool(matrix_endpoint())
+            await enrich_commutes(reads, self.document, report)
         return dict(
             report,
             stop_reason=stop,

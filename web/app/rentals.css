@@ -201,3 +201,33 @@
   .chat-listings:has(.result-views) > :not(.chat-result-heading,.result-views) { grid-column: 1 / -1; }
   .chat-listings .result-views { max-width: 100%; }
 }
+
+
+.decision-summary, .rental-alternative, .decision-detail, .decision-detail output {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.decision-summary, .rental-alternative {
+  padding: .8rem 1rem;
+  margin-block: .65rem;
+  border: 1px solid color-mix(in srgb,currentColor 12%,transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb,var(--primary-dark) 5%,transparent);
+}
+.decision-detail { margin-block: .5rem; font-size: .9rem; }
+.decision-detail summary, .decision-summary summary { cursor:pointer; font-weight:600; padding-block:.4rem; }
+.decision-detail fieldset { min-inline-size:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr)); gap:.65rem; padding:.65rem 0; border:0; }
+.decision-detail label, .decision-detail input { display:block; width:100%; min-width:0; font-size:.86rem; }
+.decision-detail input { margin-top:.3rem; padding:.5rem; background:transparent; color:inherit; border:1px solid color-mix(in srgb,currentColor 24%,transparent); border-radius:8px; }
+
+.journey-mode input {
+  width: min(100%, 10rem);
+  min-width: 0;
+  padding: .5rem;
+  background: transparent;
+  color: inherit;
+  border: 1px solid color-mix(in srgb,currentColor 24%,transparent);
+  border-radius: 8px;
+}

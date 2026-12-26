@@ -2,6 +2,74 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
+**26/12/2026 · decision-7 đã làm mặc định trên localhost 3030 theo yêu cầu.** Bản phát hành Decision-7 trên main kế thừa v10 `7867f03`. Đối chiếu bằng `git rev-parse HEAD`, `git ls-remote origin refs/heads/main` và SHA-256 các file ứng dụng trong ba container. Khi so sánh Git với bản dựng trên Windows, chuẩn hóa CRLF thành LF cho file văn bản. [Báo cáo, lệnh và giới hạn](reports/f02-tradeoffs/release-decision-7.md). API và worker cùng chính sách, web và backend khớp mã nguồn local qua SHA. Giữ DB, Graphiti, model live và Qwen local. 144 chat, 400 tin, 70 hồ sơ, 116 revision, 4 job trước và sau. Muốn quay về v10 đặt F02_DECISION_SUPPORT=0 đồng bộ hai dịch vụ theo README.
+
+- chat_model, gemini_wire, chat_research, chat_completion và chat thống nhất GeminiReply, bảo toàn việc chờ chủ động, chặn tiếp tục khi căn cứ sai lượt, kiểm tra lại tìm thử. research_identity, research_ranking xử lý tranh chấp quyền thuê và phân bổ lượt đọc. research_runtime, research_intelligence, research_local, chat_research quản lý thời gian chung, đóng trạng thái gián đoạn và không cấp lại TTL khi ngủ máy. Đã sửa cấu hình Compose, README và test liên quan.
+- Bộ PostgreSQL cuối 1.338 qua, 3 bỏ qua, 13 live tách riêng. FalkorDB 3/3. Chạy đối chứng với cờ tắt 296 qua, Playwright 68 qua 21 bỏ qua, nguồn thật 3/3 sau khi chạy lại, Gemini live 2/2. 9 HTTP Gemini cho bốn tin, Đống Đa 4 triệu đúng một job trả một tin, hoãn 0. Lượt local_route bị timeout, reader vẫn trả kết quả. Build, typecheck, Ruff và diff --check qua. Holdout tổng hợp 36 ca giữ recall 0,9526, giảm 8 báo HARD sai về 0. Chưa chứng minh tăng số phòng thật.
+
+**Việc ưu tiên tiếp theo** — Đo Qwen khi GPU vừa thức dậy và khi chịu tải trên cùng tập tin thật, tách chi phí định tuyến khỏi xác minh để giảm timeout mà giữ nguyên ngân sách.
+
+### Trước khi chuyển mặc định
+
+**26/12/2026 · Kiểm tra liên tính năng trên main 7867f03, chưa commit.** [Báo cáo, lệnh và giới hạn](reports/f02-tradeoffs/regression-20261226.md). Giữ thay đổi từ phiên trước. Localhost 3030 vẫn là v10, cờ Decision Support chỉ bật khi kiểm thử. Không push hoặc thay v10.
+
+- P01 sửa chat, chat_completion, chat_model và gemini_wire. Tách quyết định tra cứu khỏi ghi hồ sơ, đối chiếu chứng cứ qua nhiều vế và thời điểm tìm, xử lý nhiều đầu ra trong budget. Graphiti giữ lời gốc khi trích xuất lỗi đã xác định. UI live đã qua ca hai scope, phân quyền, stop và nhớ qua hai chat rồi xóa. Ca Đống Đa từng tạo đúng một job và hoãn tạo 0. Lần thử cuối dừng ở tin đầu do thiếu chứng cứ và lượt đối chiếu timeout. 50 lần thử HTTP Gemini cho P01 trong đợt, chưa tính Graphiti.
+- F02 sửa research_options, research_matrix, research_geo và UI phương án, bản đồ, dự toán chi phí theo job. Nhóm Playwright nguồn thật với reader local và P01 fixture qua 8/8. Bộ holdout tổng hợp 36 kịch bản giảm báo HARD sai từ 8 về 0, recall giữ 0,9526. Chấm lại 34 tin thật đã lưu hòa v10. Chưa chấm mù mới với người phân xử thứ hai.
+- Backend trước sửa cuối chạy pytest theo báo cáo, PostgreSQL qua 1.306, bỏ 3, loại 13 live. Ba ca FalkorDB qua riêng. npm run test:e2e qua 68 bỏ 21, typecheck và build qua. Sau sửa chạy lại nhóm liên quan, không cộng các đợt trùng.
+
+**Mục tiêu phiên trước** — Giảm việc phải gọi lượt đối chiếu thứ hai khi model bỏ sót chứng cứ của yêu cầu chờ, đo trên dev rồi kiểm tra lại bằng holdout hội thoại mới với giới hạn gọi cụ thể.
+
+### Kết quả trước đợt kiểm tra này
+
+**26/12/2026 · Decision-6, ba tính năng nhỏ F02, main chưa commit.** [Báo cáo và lệnh thử](reports/f02-tradeoffs/README.md). Cây làm việc bao gồm các thay đổi phiên trước. Dỡ stack hiển thị thử hm-decisions-7867 trên 13073, cổng 3030 v10 HTTP 200. Chưa push. Không gọi Gemini, F01 fixture. Vẫn giữ đồ thị OSM local cho phép đo lại.
+
+- Search Optimization, research_actions, research_scheduler, research_options, chat_research và UI hỗ trợ phương án theo quan sát kể cả khi đọc hết hạn mức, thay đổi nhiều điều kiện, ghép lượt thử và loại đọc trùng giữa nhánh trực tiếp và nhánh mở rộng. Sửa phân trang bị tin vượt trần chiếm chỗ. Xác nhận trên Hai Bà Trưng, 1 triệu không có tin đạt, thử 3,8 triệu đúng một job, được một tin, lượt gốc không đổi.
+- Analysis và Location, research_matching, research_cost, research_identity, research_geo và research_matrix. Giá sau khuyến mại khác nhau và ghim mâu thuẫn giữa hai bài cùng mã không bị ghi đè. Tách giả định phí, cọc và dự phòng đi lại ở UI. ETA chưa sử dụng cho HARD hoặc thứ hạng. 0/25 vị trí có bằng chứng tổng phí đầy đủ trong đợt 8 ca.
+- `python -m pytest -p no:cacheprovider -o faulthandler_timeout=40 -q --tb=short -rs tests ../tests/agent_evals -m "not live"` trong Docker PG riêng qua 1.295, bỏ 2, loại 13 live. Hai test FalkorDB chạy riêng đều qua với cảnh báo Pydantic của Graphiti. Chạy lại 184 ca liên quan sau dọn kiểm tra đơn vị ma trận đều qua. 35 test search_tradeoffs gồm 100 bộ số sinh, đảo 800 tin tổng hợp. Ruff, diff --check, build và `npm run typecheck` qua.
+- `npm run test:e2e` qua 67, bỏ 21 theo cấu hình. [Nhóm live](reports/f02-tradeoffs/e2e.jsonl) 8/8 với Qwen và nguồn thật, 8 job hoàn thành, 4 hủy, 24 lượt reader OK. Sau sửa phân trang, bật Valhalla local chạy lại [journey-live và tradeoff-live](reports/f02-tradeoffs/e2e-final.jsonl) 2/2. Đây là lượt lặp, chưa chạy hội thoại Gemini.
+- `python reports/f02-tradeoffs/score.py paired.jsonl` chấm 34 tin thật sau bắt lại cặp Quận 3 lỗi mạng và đối chiếu đủ hash. Cả hai bản cùng 14 vị trí đúng và 10 cần xác minh. Mẫu mô phỏng cũ qua replay.py còn 0 false HARD so với 8 của v10, cả hai 122 đúng. archive.py với seed mới trên 290 mã lịch sử, 55 đúng mỗi bản, đảo đầu vào đổi thứ tự 10/36 xuống 0/36. M4 chưa qua.
+
+**Mục tiêu phiên trước** — Chấm mù trên nguồn được phép có mã căn đang mở thuê với người phân xử độc lập thứ hai để kiểm định số căn tăng thêm trước khi xét thay v10.
+
+### Các phiên trước
+
+**26/12/2026 · Red team M2/M4, decision-4 local trên main, chưa commit.** [Báo cáo, giới hạn và cách chạy lại](reports/f02-boundaries/README.md). Cây làm việc giữ cả thay đổi M0–M4 trước đó. Không gọi Gemini, không tăng budget. Đã dỡ stack thử nghiệm riêng. Cổng 3030 giữ v10 và trả HTTP 200.
+
+- Sửa kiểm tra đầu vào và căn chỉnh địa lý trong research_geo, research_matrix, research_matching và research_scheduler. Dùng build_graph.py và compare_routes.py với Valhalla local, 48 tuyến và 8 ma trận khớp khi đảo và lặp ghim. Chưa xác minh ETA giờ cao điểm. Thư mục tạm đo bản đồ còn ở `%TEMP%/hm7867f03_f02meas/geo4`.
+- Sửa phạm vi ngân sách khi kế thừa trong chat và chat_research, khóa chính sách đọc theo lượt nhận việc trong chat_research và research_runtime, kiểm tra nháp hỏng trong hanoi-search. Thêm test đỏ trước khi sửa, gồm lỗi sau mất lease, tin ẩn, kiểu dữ liệu sai và lỗi mở lại panel.
+- Docker PostgreSQL tách biệt, `python -m pytest -p no:cacheprovider -o faulthandler_timeout=40 -q --tb=short -rs tests ../tests/agent_evals -m "not live"` qua 1.258, bỏ 2, loại 13 live. `HOMEMATCH_TEST_FALKORDB=1` chạy riêng `tests/test_memory.py -k "original_episode or superseded_claim"` qua cả hai, còn cảnh báo Pydantic từ Graphiti. Sau thay đổi cuối của harness, chạy lại `../tests/agent_evals/test_research_gate.py` qua 16/16. Ruff và `git -c core.safecrlf=false diff --check` đạt.
+- Web `npm run typecheck`, build và `npm run test:e2e` qua 67, bỏ 20. Với LIVE_RENTAL_SOURCES=1 và LIVE_MAP_PROVIDERS=1, `npm run test:e2e -- journey-live.spec.ts listing-evidence-live.spec.ts research-adversarial.spec.ts research.spec.ts -g "routes between selected|live search outside|actual publisher|evidence|reassess|cancel, switch|cancel a source|reads attributed"` qua 7/7. F01 fixture, F02 nguồn thật, Qwen local, Photon và Valhalla. [10 job thử](reports/f02-boundaries/e2e.jsonl) có 4 hủy. 0/24 vị trí có đủ bằng chứng tổng phí.
+- Chỉnh tools/f02_blind_gate.py, f02_trial_setup.py và script trong f02-decision, f02-independent. Đồng nhất đầu vào trên 108 dòng đóng mô phỏng. Hai lần chạy replay.py và grade.compare() từ bản xuất Git 7867f03 khác đường dẫn cho kết quả khớp hash. Trên 36 ca cũ, đúng 122 ở cả hai bản, false HARD 8 xuống 0. M4 chưa qua điều kiện thay v10.
+
+**Mục tiêu phiên trước** — Chấm mù theo cụm căn độc lập trên nguồn được phép có mã phòng đang mở thuê, với người phân xử thứ hai, trước khi xét thay v10.
+
+### Lịch sử kiểm chứng gần nhất
+
+**26/12/2026 · M0–M4, decision-3 local trên main, chưa commit.** [Báo cáo và cách chạy lại](reports/f02-independent/README.md). Cây làm việc bao gồm cả thay đổi M0–M4 phiên trước. Đối chứng Git `7867f03`. Giữ 3030 trên v10. Không gọi Gemini, không thay đổi ngân sách, không push.
+
+- M0 và M1 sửa ở `research_local`, `research_linked`, `research_intelligence` và `research_runtime`. Dựng lại gói và schema cùng thứ tự ổn định, đối chiếu từng bài sau suy luận, từ chối khóa lặp, tách điều khoản thanh toán khỏi sự kiện giao dịch và vô hiệu receipt cũ. `python reports/f02-independent/score_paired.py` chấm Qwen local, tập mới 16/16 vị trí dương đúng so với 13/16, lượt mất phản hồi 48/48 so với 42/48, không lọt âm ở bản thử. Một tin giữ chỗ bị gán sai lý do loại. Cận dưới CI theo nhóm bằng 0.
+- M2 và M3 sửa chỉ mục cấp quận, phân xử đồng hạng theo mã căn, bảo toàn kết quả khi tính tuyến lỗi hoặc cạn giờ, tách query khỏi nhật ký HTTP, sửa giải thích ngân sách và tin đã rút trên web. Tái lập bằng `notice.py` và `archive.py` trên [tài liệu Đà Nẵng](docs/f02-source-permissions.md). 290 căn lịch sử, mỗi bên 56 đúng, 0 vi phạm, 39 mô phỏng khớp, thay đổi thứ tự giảm 11/36 xuống 0/36. Chưa đo ETA thực địa.
+- M4 **chưa qua**. `market.py` đọc 15 tin Trọ Hà Nội và 17 tin eno.vn. Trọ Hà Nội có 11 thẻ đúng mỗi bên, bản thử thêm 1 tranh chấp. Bình Thạnh thêm 5 thẻ cần xác minh, chưa chứng minh giá thuê cả căn. Chưa có kho căn đang mở có thẩm quyền. Chưa có người chấm độc lập thứ hai.
+- `npm run typecheck` thành công. `npm run test:e2e` trên hm-decisions-7867 cổng 13073 có 65 qua, 20 bỏ qua, gồm thẻ chi phí và đường đi ở 390 và 1280 px. Khi chạy fixture v10 với cờ mới từng có 10 lỗi do giả lập sai hợp đồng trạng thái. Đã tham số hóa cùng assertion cho cả hai reader. `python -m pytest -q backend/tests/test_independent_reader.py backend/tests/test_decision_support.py backend/tests/test_linked_reader.py` qua 79 ca. Ruff và `git -c core.safecrlf=false diff --check` đạt.
+- Trong Docker riêng, `python -m pytest -p no:cacheprovider -q tests ../tests/agent_evals -m "not live"` qua 1.231, bỏ 2, loại 13 live. Hai test FalkorDB chạy riêng với `HOMEMATCH_TEST_FALKORDB=1` và `-k "original_episode or superseded_claim"` đều qua. Graphiti còn cảnh báo Pydantic. Với LIVE_RENTAL_SOURCES=1, `npm run test:e2e -- listing-evidence-live.spec.ts research-adversarial.spec.ts research.spec.ts -g "live search outside|actual publisher|evidence|reassess|cancel, switch|cancel a source|reads attributed"` qua 6/6. Chat fixture, Qwen và nguồn thật. [9 job](reports/f02-independent/e2e.jsonl) gồm 5 hoàn thành và 4 hủy, đủ 15 lượt model OK, 14/19 thẻ có dự toán và không thẻ nào đủ căn cứ tổng phí.
+
+**Mục tiêu phiên trước** — Tổ chức chấm độc lập trên tập căn có mã đang mở thuê được cấp quyền, gồm ca tranh chấp giữa tiêu đề và nội dung, trước khi quyết định thay v10.
+
+### Lịch sử kiểm chứng
+
+**25/12/2026 · M0–M4 trước F03, nhánh main, thay đổi local chưa commit.** [Báo cáo, số đo, cách tái lập và giới hạn](reports/f02-decision/README.md). Mốc đối chứng `7867f03`. Giữ 3030 và dữ liệu chính trên Linked v10. Không push, không gọi Gemini. M4 chưa đạt tiêu chí phát hành.
+
+- M0–M1 thêm bộ chấm trong `reports/f02-decision`, thử Qwen local với trạng thái giao dịch riêng, giữ bằng chứng bất lợi qua các tin cùng căn. `research_cost` đối chiếu tháng giá cao cộng phí. M2 tách xếp hạng thử nghiệm và `research_matrix` cho tuyến có hướng, chỉ chạy hàng loạt với dịch vụ cục bộ. M3 thêm `research_options`, API tìm thử và chuyển qua A2A theo lựa chọn từ lượt hiện tại. Thử không sửa hai scope. Sửa lỗi refresh dùng lại giá đã thử. UI chat, bản đồ, so sánh, chi phí và form dùng cùng đánh giá.
+- Cờ `F02_DECISION_SUPPORT` mặc định 0. Có thể tắt riêng `F02_DECISION_READER` hoặc `F02_DECISION_RANKING` trên môi trường thử. API và worker phải cùng cấu hình. Chưa đo tuyến thực địa, chưa phân xử độc lập tin tranh chấp, chưa chạy Gemini live. Nguồn thật chỉ có Trọ Hà Nội, 29 URL qua điều kiện đọc, 13 giữ riêng đều dương. Hai bộ cùng có 11 vị trí đạt đúng trên ba Top 5 giữ riêng. Mô phỏng 36 nhu cầu có lỗi báo đạt sai giảm 8 xuống 0, số vị trí đúng giữ ở 122, khoảng tin cậy chênh lệch [0, 0]. Qwen còn bỏ sót ưu đãi dịch vụ và ca đặt cọc khi đổi thứ tự.
+- Chạy `python reports/f02-decision/metrics.py`, `python reports/f02-decision/grade.py`, `replay.py`, `trial.py`, `market.py` theo môi trường trong báo cáo. Trong Docker với PostgreSQL 17 riêng, `python -m pytest -p no:cacheprovider -o faulthandler_timeout=40 -q --tb=short -rs tests ../tests/agent_evals -m "not live"` qua 1192, bỏ qua 2, loại 13 live. Hai ca FalkorDB chạy riêng với `HOMEMATCH_TEST_FALKORDB=1` và `python -m pytest -q tests/test_memory.py -k "original_episode or superseded_claim"` qua cả hai. Có cảnh báo Pydantic của Graphiti. Bổ sung 7 ca chặn chọn phương án sai sau đó, chạy `python -m pytest -q tests/test_decision_support.py` qua 30. Trước đó bộ Windows bị ảnh hưởng cấu hình live khi chạy fixture, đã cố định provider cho fixture chat. Kết quả hồi quy đầy đủ từ Linux Docker.
+- `npm run typecheck` và `npm run test:e2e` trên stack thử `hm-decisions-7867` cổng 13073 qua lần lượt kiểm tra kiểu và 65 E2E, 20 bỏ qua. Bài chi phí dùng phản hồi có kiểm soát ở 390 và 1280 px. Chạy Ruff cho file Python thay đổi, `git -c core.safecrlf=false diff --check` và chấm lại sau sửa.
+
+- Chạy thêm `npm run test:e2e -- listing-evidence-live.spec.ts research-adversarial.spec.ts research.spec.ts -g "live search outside|actual publisher|evidence|reassess|cancel, switch|cancel a source|reads attributed"` với LIVE_RENTAL_SOURCES=1 và Qwen cổng 17827. Qua 6/6 trên cổng 13073. [Dữ liệu 9 job](reports/f02-decision/e2e-live.jsonl) có 5 hoàn thành, 4 hủy. Tất cả lượt hoàn thành đều chạm ngân sách, chưa đủ căn cứ để tự đề nghị nới. 14 thẻ có dự toán, không thẻ nào xác minh đủ tổng chi phí.
+
+**Mục tiêu phiên trước** — Thu bộ đối chứng tin thật có mã căn, ca âm và nhãn độc lập về phí ưu đãi, nhận cọc và tình trạng thuê để phân xử lỗi bỏ sót của Qwen trước khi xét đổi mặc định.
+
+### Lịch sử bàn giao trước thử nghiệm
+
 **25/12/2026 · Bản chốt Qwen3.5 4B Q4_K_M và Linked v10.** Chốt theo yêu cầu người dùng để tạm dừng phát triển P01/P02. Mốc local trước dọn `fc9948de`. [Ma trận thử nghiệm](reports/f02-reader-contest/README.md). Không tuyên bố vượt cổng chất lượng. Qwen Linked đạt 22/28 khi đủ lượt, hai lần đạt sai cho cùng tin khi thử bỏ lượt.
 
 - F02 mặc định linked trong Python, Compose và .env.example. Loại Grounded khỏi runtime, giữ v7 đối chứng và biên nhận phân biệt phiên bản và SHA. Gỡ trọng số Gemma và Ministral đã đối chiếu SHA, 23 container thử đã dừng, 37 tag image cũ. Không thay volume dữ liệu. Lưu bản sao PostgreSQL trước triển khai.
@@ -11,7 +79,7 @@
 - Triển khai bằng docker compose -p homematch --env-file .env -f compose.yaml -f compose.graphiti.yaml up --build --wait --wait-timeout 180 với F02_READER_NETWORK=docker-desktop, F02_PORTAL_LOCAL_PORT=17827, F02_READER_POLICY=linked và SHA-256 của 35.gguf. API và worker xác nhận normalized, linked 10, cùng SHA. Playwright trên 3030 đăng nhập, mở chat cũ, hồ sơ, lịch sử, reload mobile và tìm chat không phát sinh ghi nghiệp vụ. Đối chiếu trước và sau có 144 hội thoại, 400 tin nhắn, 70 hồ sơ và 4 job.
 - Kiểm tra sau triển khai tìm thấy trường hợp đối số task mặc định và tường minh sinh hai lớp Pydantic khác nhau. Hồi quy mới tái hiện ValueError trước sửa. Chuẩn hóa đối số trước cache, không thay nội dung gửi. Chạy python -m pytest -q tests/test_reader_comparison.py tests/test_lease_quorum.py tests/test_linked_scope.py tests/test_linked_reader.py tests/test_research_local_portal.py tests/test_mixed_reader.py tests/test_research_invariants.py tests/test_research_pilot.py tests/test_batch_binding.py -m "not postgres and not live" qua 342 sau sửa. Lấy lại 5 tin Thanh Xuân khớp hash, thử tin đầu với Qwen thật có một lượt OK, hai lượt ReadTimeout, không xác nhận tin. Không tính kiểm tra một tin này vào bảng so sánh.
 
-**Việc ưu tiên tiếp theo** — Khi tiếp tục F02, xác minh lại tốc độ sau khi nạp mới Qwen một mình và chạy lại nhóm tin thật cùng các tình huống mất lượt trên v10.
+Đã tiếp tục đối chiếu Qwen trên tin thật và ca mất lượt ở mục M0–M4 phía trên.
 
 ### Trước khi chốt bản phát hành
 

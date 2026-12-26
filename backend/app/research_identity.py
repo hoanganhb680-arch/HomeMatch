@@ -37,12 +37,43 @@ def consolidate(rows: Iterable[Lead]) -> list[Lead]:
             key=lambda r: (
                 r.observed_at.timestamp() if r.observed_at else 0,
                 r.evidence == "MONTHLY_MENTION",
+                bool((r.fee_coverage_quote or "").strip()),
                 r.url,
             ),
         )
+        availability = {r.availability for r in editions} - {"UNCONFIRMED"}
         urls = sorted({urldefrag(r.url).url for r in editions})
         conflicting = set().union(*(r.conflicting_fields for r in editions))
         changes = {}
+        if availability & {"WITHDRAWN", "DISPUTED"}:
+            changes["availability"] = "WITHDRAWN" if availability == {"WITHDRAWN"} else "DISPUTED"
+        # A stable unit ID identifies the dwelling, not the contract on offer.
+        # A contradictory scope cannot be cleared by choosing the newest URL.
+        scopes = {r.review_reason for r in editions}
+        if len(scopes) > 1 and scopes - {None, "UNVERIFIED", "AMBIGUOUS_REGION"}:
+            changes.update(
+                unit_scope_pending=True,
+                review_reason="UNVERIFIED",
+                scope_excerpt=None,
+                fee_coverage_quote=None,
+            )
+        # A point estimate is not a stable entrance when publications disagree.
+        if (
+            len(
+                {
+                    (r.published_point.lat, r.published_point.lon)
+                    for r in editions
+                    if r.published_point
+                }
+            )
+            > 1
+        ):
+            changes["published_point"] = None
+        # Compare the whole rent schedule. Never let the latest teaser price erase
+        # an earlier higher recurring rent, or carry its citation to another ad.
+        if len({r.monthly_peak_vnd for r in editions}) > 1:
+            conflicting.update(("budget.max", "budget.target", "budget.total_max"))
+            changes.update(monthly_peak_vnd=None, peak_quote=None, fee_coverage_quote=None)
         if len({(r.room_fee_vnd, r.person_fee_vnd) for r in editions}) > 1:
             conflicting.add("budget.total_max")
             changes.update(

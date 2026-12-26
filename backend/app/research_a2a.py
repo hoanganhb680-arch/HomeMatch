@@ -139,7 +139,7 @@ class ResearchA2A:
     def __init__(self, research):
         self.research = research
 
-    def enqueue_chat(self, db, run, snapshot):
+    def enqueue_chat(self, db, run, snapshot, *, trial_inputs=None):
         params = SendMessage.model_validate(
             {
                 "message": {
@@ -159,9 +159,9 @@ class ResearchA2A:
             }
         )
         db.flush()
-        return self.accept(db, run.owner_id, params, run_id=run.id)
+        return self.accept(db, run.owner_id, params, run_id=run.id, trial_inputs=trial_inputs)
 
-    def accept(self, db, owner, params, *, run_id=None):
+    def accept(self, db, owner, params, *, run_id=None, trial_inputs=None):
         """The caller holds the account lock until both snapshot and acceptance commit."""
         message = params.message
         request = message.parts[0].data
@@ -177,6 +177,7 @@ class ResearchA2A:
             snapshot,
             request.versions.model_dump(),
             run_id=run_id,
+            trial_inputs=trial_inputs,
         )
 
     def submit(self, owner, params):

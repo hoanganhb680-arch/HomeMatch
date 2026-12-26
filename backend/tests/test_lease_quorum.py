@@ -335,6 +335,10 @@ def test_reader_default_and_receipt_identity(monkeypatch):
     monkeypatch.delenv("F02_READER_POLICY", raising=False)
     monkeypatch.delenv("F02_READER_SHA256", raising=False)
     assert configured_reader() is ReaderPolicy.LINKED
+    monkeypatch.delenv("F02_DECISION_SUPPORT", raising=False)
+    current = evidence_version()
+    assert isinstance(current, str) and current != 10
+    monkeypatch.setenv("F02_DECISION_SUPPORT", "0")
     assert evidence_version() == 10
     request = {"1": TEXTS[0]}
     key = ResearchModel.request_key("local_contract", request)

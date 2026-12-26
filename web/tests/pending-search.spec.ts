@@ -84,6 +84,7 @@ for (const postpone of [false, true]) {
       const profile = await (await page.request.get("/api/v1/preferences?search_id=" + finalThread.search_id)).json();
       expect(profile.profile.items["location.area"].value).toBe("Đống Đa");
       expect(profile.profile.items["budget.max"].value).toBe(4_000_000);
+      expect(profile.profile.items["budget.cost_scope"]).toMatchObject({value:"RENT_ONLY", scope:"CURRENT_SEARCH"});
       await expect(report).toContainText("Đống Đa",{timeout:55_000});
       if (!scripted) {
         expect(researchRequests.every(id => id === second.result.research_job_id)).toBe(true);

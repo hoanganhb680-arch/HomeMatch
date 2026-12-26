@@ -1,6 +1,6 @@
 "use client";
 
-import { offerKey } from "./contracts";
+import { offerKey, travelModes as modes } from "./contracts";
 import dynamic from "next/dynamic";
 import {useCallback, useMemo, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
@@ -10,7 +10,6 @@ import type {PinRole} from "./journey-map";
 
 export const JourneyMap = dynamic(() => import("./journey-map"), {ssr: false,
   loading: () => <div className="research-map-skeleton">Đang mở bản đồ…</div>});
-const modes = {WALK: "Đi bộ", MOTORBIKE: "Xe máy", BICYCLE: "Xe đạp", CAR: "Ô tô"};
 const kinds: Record<string, string> = {street: "Đoạn đường", house: "Địa điểm", city: "Thành phố",
   district: "Khu vực", locality: "Khu vực", published: "Ghim gần đúng từ tin", pin: "Ghim bạn đặt"};
 const point = ({lat, lon}: MapPoint) => ({lat, lon});
@@ -40,7 +39,7 @@ function PlacePicker({account, label, initial, selected, onSelect, onPin, pickin
     {submitted && <div aria-live="polite">
       {results.isFetching ? "Đang tra địa chỉ…" : results.isError ? (results.error instanceof ApiError ? results.error.payload.detail : null) || "Chưa tra được địa chỉ." :
         results.data?.length === 0 ? "Chưa thấy địa chỉ. Thử tên đường ngắn hơn hoặc đặt ghim." : null}
-      {!!results.data?.length && <ul className="journey-options">{results.data.map((p, index) =>
+      {results.isSuccess && !results.isFetching && !!results.data.length && <ul className="journey-options">{results.data.map((p, index) =>
         <li key={index}><button type="button" onClick={() => onSelect(p)}>{p.label} <small>{kinds[p.kind] ?? "Địa danh"}
           {results.data.some((other, i) => i !== index && other.label === p.label) && ` · ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`}</small></button></li>)}</ul>}
     </div>}
@@ -49,9 +48,12 @@ function PlacePicker({account, label, initial, selected, onSelect, onPin, pickin
   </fieldset>;
 }
 
-type PlannerProps = {account: string; lead: RentalLead; leads: RentalLead[]; target?: string; initialMode?: string};
+type PlannerProps = {matrix?: boolean; account: string; lead: RentalLead; leads: RentalLead[]; target?: string; initialMode?: string};
 
-function JourneyPlanner({account, lead: initial, leads, target, initialMode}: PlannerProps) {
+function JourneyPlanner({account, lead: initial, leads, target, initialMode, matrix}: PlannerProps) {
+  const [buffer, setBuffer] = useState("");
+  const minutes = Number(buffer);
+  const padding = buffer !== "" && Number.isSafeInteger(minutes) && minutes >= 0 ? minutes : null;
   const [selectedOffer, setSelectedOffer] = useState(offerKey(initial));
   const lead = leads.find(item => offerKey(item) === selectedOffer) ?? initial;
   const [origins, setOrigins] = useState<Record<string, MapPlace | null>>(() => Object.fromEntries(
@@ -69,6 +71,16 @@ function JourneyPlanner({account, lead: initial, leads, target, initialMode}: Pl
   const maxMinutes = lead.criteria_gaps?.find(c => c.field === "commute.max")?.value;
   const [picking, setPicking] = useState<PinRole | null>(null);
   const [pinError, setPinError] = useState("");
+  const routeOrigins = pins.map(pin => point(pin.point));
+  const comparison = useQuery({
+    queryKey: ["local-matrix", account, routeOrigins, destination?.lat, destination?.lon, mode],
+    enabled: !!matrix && routeOrigins.length > 1 && !!destination && !!mode,
+    retry: false, staleTime: 300000, refetchOnWindowFocus: false,
+    queryFn: ({signal}) => api<({km:number;seconds:number}|null)[]>("/research/map/matrix",
+      {method:"POST",expectedAccount:account,signal,body:JSON.stringify({
+        origins:routeOrigins, destination:point(destination!), mode
+      })}),
+  });
   const route = useQuery({queryKey: ["map-route", account, origin?.lat, origin?.lon, destination?.lat, destination?.lon, mode],
     enabled: !!origin && !!destination && !!mode, retry: false, staleTime: 300000, refetchOnWindowFocus: false,
     queryFn: ({signal}) => api<MapJourney>("/research/map/route", {method: "POST", expectedAccount: account, signal,
@@ -81,7 +93,8 @@ function JourneyPlanner({account, lead: initial, leads, target, initialMode}: Pl
   const switchListing = useCallback((url: string) => {
     setSelectedOffer(url); setPicking(null); setPinError("");
   }, []);
-  const estimate = route.data;
+  const estimate = route.isSuccess ? route.data : undefined;
+  const adjusted = estimate && padding != null ? Math.ceil(estimate.seconds/60) + padding : null;
   return <div className="journey-planner">
     {leads.length > 1 && <label className="journey-listing">So đường đi từ các tin <select value={offerKey(lead)}
       onChange={e => switchListing(e.target.value)}>
@@ -99,16 +112,32 @@ function JourneyPlanner({account, lead: initial, leads, target, initialMode}: Pl
       select(picking, {...p, label: p.lat.toFixed(5) + ", " + p.lon.toFixed(5), kind: "pin"});
     }}/>
     {picking && <p role="status">Chạm vào bản đồ để đặt {picking === "origin" ? "điểm đi" : "điểm đến"}.</p>}
+    {matrix && comparison.isSuccess && <div className="map-offers" aria-label="So thời gian tới cùng điểm đến">
+      {pins.map((pin,i) => {
+        const time=comparison.data[i]?.seconds;
+        return <button key={pin.url} type="button" aria-pressed={pin.url===offerKey(lead)}
+          onClick={()=>switchListing(pin.url)}>Tin {pin.rank} · {time == null ? "Chưa có tuyến" : Math.ceil(time/60)+" phút"}</button>;
+      })}
+      <small>Tham khảo theo ghim, chưa tính ùn tắc.</small>
+    </div>}
+    {matrix && comparison.isError && <small>Chưa so được nhiều tuyến. Vẫn có thể xem từng tin.</small>}
     {pinError && <p role="alert">{pinError}</p>}
     <div aria-live="polite">{estimate ? <div className="journey-estimate">
       <strong>{estimate.km < 1 ? `${Math.round(estimate.km * 1000)} m` :
         `${estimate.km.toLocaleString("vi-VN", {maximumFractionDigits: 2})} km`} · {estimate.seconds > 0 && estimate.seconds < 60
-        ? "dưới 1 phút" : `khoảng ${Math.round(estimate.seconds / 60)} phút`}</strong>
+        ? "dưới 1 phút" : `khoảng ${Math.ceil(estimate.seconds / 60)} phút`}</strong>
       <small>{mode && modes[mode]} · ước tính theo mạng đường OpenStreetMap. Chưa tính giao thông theo giờ khởi hành.</small>
       {origin && destination && mode && <a target="_blank" rel="noreferrer" href={"https://www.google.com/maps/dir/?" + new URLSearchParams({
         api: "1", origin: [origin.lat, origin.lon].join(","), destination: [destination.lat, destination.lon].join(","),
         travelmode: {CAR: "driving", MOTORBIKE: "two-wheeler", WALK: "walking", BICYCLE: "bicycling"}[mode],
       })}>Đối chiếu hai ghim trên Google Maps ↗</a>}
+      <label className="journey-mode">Thời gian dự phòng (phút)
+        <input type="number" inputMode="numeric" min="0" step="1" placeholder="Tự ước lượng" value={buffer} onChange={e=>setBuffer(e.target.value)}/>
+      </label>
+      {adjusted != null && <output>Theo giả định của bạn · {adjusted} phút gồm dự phòng.
+        {typeof maxMinutes === "number" && (adjusted > maxMinutes
+          ? " Vượt ngưỡng " + (adjusted-maxMinutes) + " phút." : " Còn " + (maxMinutes-adjusted) + " phút so với ngưỡng.")}
+      </output>}
       {typeof maxMinutes === "number" && <small>Ngưỡng trong hồ sơ: {maxMinutes} phút. Ước tính áp dụng giữa hai điểm bạn chọn.</small>}
       {(estimate.origin_offset_m > 0 || estimate.destination_offset_m > 0) && <small>
         Từ ghim tới đường có thể đi · đầu tuyến {estimate.origin_offset_m} m, cuối tuyến {estimate.destination_offset_m} m. Phần này nằm ngoài ước tính.</small>}

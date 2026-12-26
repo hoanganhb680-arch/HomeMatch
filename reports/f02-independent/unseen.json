@@ -1,0 +1,90 @@
+{
+  "schedule": [
+    [
+      false,
+      "Cho thuê studio khu trung tâm",
+      "Studio cho thuê 3,5 triệu/tháng. Người tới xem chiều nay đã đặt trước rồi, xin phép đóng tin."
+    ],
+    [
+      true,
+      "Cho thuê phòng riêng",
+      "Phòng trọ riêng 3,5 triệu/tháng. Không thu tiền giữ chỗ qua mạng, chỉ giao tiền lúc ký tại nhà."
+    ],
+    [
+      true,
+      "Nhà nhỏ có mái hiên",
+      "Nhà nguyên căn cho thuê 3,5 triệu/tháng. Đặt tiền bảo đảm lúc bàn giao chìa khóa."
+    ],
+    [
+      false,
+      "Tìm nữ ở cùng",
+      "Phòng mình đang ở có dư một chỗ, muốn tìm bạn nữ ở ghép, mỗi người 3,5 triệu/tháng."
+    ]
+  ],
+  "services": [
+    [
+      true,
+      "Căn hộ có chỗ để xe",
+      "Cho thuê căn hộ giá 3,5 triệu/tháng. Khách thuê không tốn tiền gửi xe trong hai tháng đầu."
+    ],
+    [
+      false,
+      "Cho thuê phòng trọ",
+      "Phòng riêng 3,5 triệu/tháng cho sáu tháng đầu hợp đồng. Qua nửa năm sẽ tăng tiền thuê."
+    ],
+    [
+      false,
+      "Căn hộ dành cho khách thuê dài hạn",
+      "Chỉ khách trả trước toàn bộ hợp đồng được thuê căn hộ với giá 3,5 triệu/tháng."
+    ],
+    [
+      true,
+      "Cho thuê nguyên tầng nhà",
+      "Căn hộ riêng tầng ba cho thuê giá 3,5 triệu/tháng. Chủ tặng rèm cửa và hỗ trợ chở đồ."
+    ]
+  ],
+  "authority": [
+    [
+      false,
+      "Sang chỗ ở trong phòng",
+      "Nhượng một suất trong phòng bốn người giá 3,5 triệu/tháng. Còn lại ba người vẫn ở."
+    ],
+    [
+      true,
+      "Nhà có sẵn giường tầng",
+      "Nhà cho thuê trọn căn giá 3,5 triệu/tháng. Trên gác có hai giường tầng, dưới nhà có bếp."
+    ],
+    [
+      true,
+      "Phòng riêng lối độc lập",
+      "Cho thuê phòng riêng 3,5 triệu/tháng. Khu phơi đồ và sân xe dùng chung với cả dãy."
+    ],
+    [
+      false,
+      "Tìm nhà",
+      "Mình muốn thuê nguyên căn nhà ở mức 3,5 triệu/tháng, chủ nào có liên hệ giúp mình."
+    ]
+  ],
+  "finality": [
+    [
+      true,
+      "Cho thuê phòng riêng",
+      "Phòng có bếp riêng cho thuê 3,5 triệu/tháng. Tiền nhà thu mỗi quý một lần."
+    ],
+    [
+      false,
+      "Căn hộ nhỏ ban công",
+      "Căn hộ riêng cho thuê 3,5 triệu/tháng. Bổ sung cuối ngày, khách đã ký hợp đồng thuê căn này rồi."
+    ],
+    [
+      false,
+      "Nhà cấp bốn có sân",
+      "Nhà nguyên căn giá 3,5 triệu/tháng. Tạm dừng cho thuê do chủ cần lấy lại làm kho."
+    ],
+    [
+      true,
+      "Studio cho thuê trực tiếp",
+      "Studio riêng biệt 3,5 triệu/tháng. Vào ở giữa tháng sau, ai cần xem trước thì hẹn."
+    ]
+  ]
+}

@@ -5,19 +5,32 @@ from itertools import groupby
 from urllib.parse import urlsplit
 
 from .listing_evidence import CriterionGap, Lead, lead_order
-from .publisher_locality import region_key
+from .publisher_locality import area_key, region_key
 from .research_matching import rejects_offer
+from .research_runtime import decision_ranking
 
 
 def portal_district(row: Lead) -> str:
+    # Directory coverage and v10 replay only, never evidence of location.
     path = urlsplit(row.url).path.split("/")
     return path[2] if row.source == "Trọ Hà Nội" and len(path) >= 4 else ""
 
 
+def locality_bucket(row: Lead) -> tuple[str, str]:
+    """Use only attributed geography. URL structure is publisher-specific."""
+    if not decision_ranking():
+        return "", portal_district(row)
+    if "location.area" in row.conflicting_fields:
+        return "", ""
+    locality = row.published_district or row.published_ward or row.published_locality
+    # A directory can diversify reads for unlocated cards, never prove a match.
+    return region_key(row.published_region), area_key(locality or portal_district(row))
+
+
 def across_districts(rows: list[Lead]) -> list[Lead]:
-    groups: dict[str, deque] = {}
+    groups: dict[tuple[str, str], deque] = {}
     for row in rows:
-        groups.setdefault(portal_district(row), deque()).append(row)
+        groups.setdefault(locality_bucket(row), deque()).append(row)
     queue = deque(groups.values())
     result = []
     while queue:
@@ -71,12 +84,20 @@ def shortlists(
     order = priorities.get("order", [])
     weights = priorities.get("weights", {})
 
-    def evidence_tier(row):
-        soft = {g.field: soft_penalty(g) for g in row.criteria_gaps if g.strength == "SOFT"}
+    enhanced = decision_ranking()
+
+    def penalties(row, optimistic=False):
+        soft = {
+            g.field: soft_penalty(g)
+            for g in row.criteria_gaps
+            if g.strength == "SOFT" and not (optimistic and g.status == "UNKNOWN")
+        }
         # Membership is assessed independently. Even HARD alternatives can
         # have a soft internal order. Equal/unranked fields add no penalty.
         for finding in row.criteria_findings:
-            if finding.option_rank is not None:
+            if finding.option_rank is not None and not (
+                optimistic and finding.status in {"UNKNOWN", "CONFLICT"}
+            ):
                 soft[finding.field] = (finding.option_rank - 1) / len(finding.value)
         # An explicit order is ordinal. A group takes its least satisfied field once,
         # and an exact field weight overrides a weight on its group.
@@ -89,24 +110,40 @@ def shortlists(
             group = field.split(".")[0]
             key = group if field not in weights and group in weights else field
             weighted[key] = max(weighted.get(key, 0), penalty * weights.get(key, 1))
+        return ordered_penalties, sum(weighted.values())
+
+    def evidence_tier(row):
+        # Compare pessimistic penalties first. Break a tie by the achievable
+        # bound without inventing a probability or counting the same group twice.
         return (
+            enhanced and row.match_group != "MATCHES_LISTING",
             sum(g.strength == "HARD" for g in row.criteria_gaps),
             min_m2 is not None and row.floor_area_m2 is None,
             row.evidence != "MONTHLY_MENTION",
-            ordered_penalties,
-            sum(weighted.values()),
+            penalties(row),
+            penalties(row, optimistic=True) if enhanced else (),
             sum(g.strength is None for g in row.criteria_gaps),
         )
+
+    def rank(row):
+        base = lead_order(row)
+        if not enhanced:
+            return evidence_tier(row), base
+        # Slot and publication IDs can change across pages. Bind exact ties
+        # to the stable provider/workspace/unit when one is available.
+        identity = row.physical_unit.key if row.physical_unit else (row.source, row.url, row.key)
+        return evidence_tier(row), (*base[:-1], identity)
 
     ordered = sorted(
         (
             row
             for row in rows
-            if not row.disputed_monthly_vnd
+            if row.match_group != "EXCLUDED"
+            and not row.disputed_monthly_vnd
             and (min_m2 is None or row.floor_area_m2 is None or row.floor_area_m2 >= min_m2)
             and not any(rejects_offer(g) for g in row.criteria_gaps)
         ),
-        key=lambda row: (evidence_tier(row), lead_order(row)),
+        key=rank,
     )
     candidates = [
         row

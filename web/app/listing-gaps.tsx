@@ -66,6 +66,7 @@ function Inquiry({text}: {text: string}) {
 }
 
 export function hasFixedTotal(lead: RentalLead) {
+  if (lead.cost) return lead.cost.complete && lead.cost.monthly_floor === lead.cost.high_month_floor;
   return Boolean(lead.evidence === "MONTHLY_MENTION" && lead.fee_coverage_quote &&
     lead.monthly_min_vnd != null && !lead.occupants_missing &&
     !lead.conflicting_fields?.some(field => field.startsWith("budget.")));

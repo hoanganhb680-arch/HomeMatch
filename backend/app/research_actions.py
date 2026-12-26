@@ -18,6 +18,7 @@ from .publisher_locality import region_key
 from .research_eno import eno_detail, read_eno
 from .research_reads import PublisherReads
 from .research_region import discovery_areas
+from .research_runtime import decision_support
 from .research_unit_feed import feed_page, feed_units
 from .research_web import discover_web
 
@@ -38,11 +39,14 @@ class Action:
     preferred_type: str | None = None
     offset: int = 0
     text_search: bool = False
+    exploratory: bool = False
 
     def checkpoint_key(self):
         # Scheduling hints do not change the external read or its recovery key.
         identity = asdict(self)
         identity.pop("unit_inventory")
+        if not self.exploratory:
+            identity.pop("exploratory")
         if not self.offset:
             identity.pop("offset")
         if not self.text_search:
@@ -159,7 +163,7 @@ async def _page(search: Search, action: Action, reads: PublisherReads, result: _
     response.raise_for_status()
     result.count, result.rows = pilot.campus_leads(
         response.text,
-        None if search.verified and not search.evidence else search.ceiling,
+        None if (search.verified and not search.evidence) or decision_support() else search.ceiling,
         include_intervals=True,
         structured_only=search.verified,
     )
@@ -194,7 +198,8 @@ async def _portal_detail(search: Search, action: Action, reads: PublisherReads, 
     result.rows.extend(
         option
         for option in options
-        if search.ceiling is None
+        if decision_support()
+        or search.ceiling is None
         or option.rent_vnd <= search.ceiling
         or (search.verified and option.evidence != "MONTHLY_MENTION")
     )
@@ -204,7 +209,9 @@ async def _eno(search: Search, action: Action, reads: PublisherReads, result: _R
     card_locations = {}
     result.count, result.rows = await read_eno(
         reads,
-        None if search.verified and not search.normalized else search.ceiling,
+        None
+        if action.exploratory or (search.verified and not search.normalized)
+        else search.ceiling,
         action.target,
         detail_limit=0,
         structured_only=search.verified,
@@ -214,9 +221,12 @@ async def _eno(search: Search, action: Action, reads: PublisherReads, result: _R
         pagination=result.pagination,
         scoped_city=None if search.flexible_area else search.city,
         hard_area=search.area
-        if search.document["items"].get("location.area", {}).get("strength") == "HARD"
+        if not action.exploratory
+        and search.document["items"].get("location.area", {}).get("strength") == "HARD"
         else None,
-        property_types=[action.preferred_type]
+        property_types=[]
+        if action.exploratory
+        else [action.preferred_type]
         if action.preferred_type
         else requested_types(search.document),
     )
@@ -228,10 +238,26 @@ async def _eno(search: Search, action: Action, reads: PublisherReads, result: _R
             action.source,
             "detail",
             card_locations.get(row.url),
+            exploratory=action.exploratory,
         )
         for row in result.rows
         if row.publication_id
     )
+    if action.exploratory:
+        return
+    if (
+        decision_support()
+        and search.normalized
+        and not result.rows
+        and not action.offset
+        and search.city
+        and not search.flexible_area
+        and (search.ceiling or requested_types(search.document) or search.locality)
+    ):
+        # One low-priority sample of the same parent, never a new job or a new budget.
+        result.actions.append(
+            Action("eno", "alternatives", search.city, action.source, exploratory=True)
+        )
     if (
         search.evidence
         and not result.rows
@@ -359,7 +385,11 @@ async def _feed(search: Search, action: Action, reads: PublisherReads, result: _
 
 async def _feed_detail(search: Search, action: Action, reads: PublisherReads, result: _Result):
     units = await feed_units(reads, action.target)
-    result.rows = [row for row in units if search.ceiling is None or row.rent_vnd <= search.ceiling]
+    result.rows = (
+        units
+        if decision_support()
+        else [row for row in units if search.ceiling is None or row.rent_vnd <= search.ceiling]
+    )
 
 
 _OPERATIONS = {

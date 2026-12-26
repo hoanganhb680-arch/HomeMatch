@@ -305,3 +305,138 @@ def test_reassessment_fails_closed_on_missing_origin_or_expired_evidence():
     job.report = report
     snapshot.owner_id = "other"
     assert reassess(job, snapshot, latest, 60) is None
+
+
+async def test_trial_uses_only_authorized_scenario_and_replays_once(clients, monkeypatch):
+    from test_decision_support import unit
+
+    from app.research_matching import assess_leads
+    from app.research_options import diagnose
+
+    monkeypatch.setenv("F02_DECISION_SUPPORT", "1")
+    alice, bob, _ = clients
+    search = create_conversation(alice, "trial")["search_id"]
+    service = alice.app.state.chat.research
+    observed = []
+
+    async def found(ceiling, area, *, document, **kwargs):
+        observed.append(ceiling)
+        checked = assess_leads([unit()], document, area)
+        report = {
+            "schema_version": 2,
+            "summary": {"matched": int(ceiling >= 3500000)},
+            "leads": [],
+            "sources": [{"name": "inventory", "status": "OK", "read": 1}],
+        }
+        report["decision"] = diagnose(checked, report, document, area, [])
+        return report
+
+    monkeypatch.setattr("app.chat_research.discover", found)
+    original = create_job(alice, search, max_rent_vnd=3000000).json()
+    assert await service.process_one(original["id"])
+    path = f"/v1/research/jobs/{original['id']}/alternatives/0/try"
+    body = {"request_id": str(uuid4()), "expected_versions": VERSIONS}
+    assert bob.post(path, json=body).status_code == 403
+    assert alice.post(path.replace("/0/", "/-1/"), json=body).status_code == 409
+    trial = alice.post(path, json=body)
+    assert trial.status_code == 202, trial.text
+    assert trial.json()["origin"] == "TRIAL"
+    assert trial.json()["id"] == alice.post(path, json=body).json()["id"]
+    assert await service.process_one(trial.json()["id"])
+    assert observed == [3000000, 3500000]
+    assert alice.get("/v1/research/jobs/" + original["id"]).json()["versions"] == VERSIONS
+    patch_profile(
+        alice,
+        search,
+        0,
+        0,
+        "CURRENT_SEARCH",
+        {"op": "SET", "field": "budget.max", "value": 3100000, "strength": "HARD"},
+    )
+    assert alice.post(path, json={**body, "request_id": str(uuid4())}).status_code == 409
+
+    # A refresh means returning to the saved profile, never reusing a one-off override.
+    refreshed = alice.post(
+        f"/v1/research/jobs/{trial.json()['id']}/refresh",
+        json={"request_id": str(uuid4()), "expected_versions": dict(VERSIONS, current_search=1)},
+    )
+    assert refreshed.status_code == 202, refreshed.text
+    assert refreshed.json()["inputs"] == {}
+    assert await service.process_one(refreshed.json()["id"])
+    assert observed[-1] == 3100000
+
+
+def test_worker_does_not_mix_readers_after_reclaim(clients, monkeypatch):
+    from app.db import ResearchJob
+
+    monkeypatch.setenv("F02_DECISION_SUPPORT", "1")
+    alice, _, _ = clients
+    worker = alice.app.state.chat.research
+    search = create_conversation(alice, "interruption")["search_id"]
+    job = create_job(alice, search).json()["id"]
+    assert worker.claim(job)
+    with worker.sessions.begin() as db:
+        row = db.get(ResearchJob, job)
+        row.lease_until = time.time() - 1
+        row.report = {
+            **row.report,
+            "publisher_actions": [{"kind": "discovery", "status": "STARTED"}],
+            "partial": {"leads": [{"title": "obsolete"}], "sources": [{"status": "OK", "read": 1}]},
+        }
+    monkeypatch.setenv("F02_DECISION_SUPPORT", "0")
+    assert worker.claim(job) is None
+    with worker.sessions.begin() as db:
+        row = db.get(ResearchJob, job)
+        assert row.status == "FAILED" and row.attempts == 1
+        assert row.report["activity"]["attempted"] == 1 and "obsolete" not in str(row.report)
+
+
+def test_waking_after_retention_never_renews_a_partial_result(clients):
+    from app.chat_research import REPORT_TTL
+    from app.db import ResearchJob
+
+    alice, _, _ = clients
+    worker = alice.app.state.chat.research
+    search = create_conversation(alice, "late wake")["search_id"]
+    job_id = create_job(alice, search).json()["id"]
+    assert worker.claim(job_id)
+    with worker.sessions.begin() as db:
+        job = db.get(ResearchJob, job_id)
+        job.created_at = time.time() - REPORT_TTL - 60
+        job.deadline = job.created_at + 30
+        job.report = dict(
+            job.report,
+            partial={"sources": [{"status": "OK", "read": 1}], "leads": [{"title": "old"}]},
+        )
+    assert worker.get("an", job_id)["status"] == "EXPIRED"
+    with worker.sessions() as db:
+        assert not db.get(ResearchJob, job_id).report
+
+
+def test_interrupted_reads_are_charged_but_never_shown_as_finished(clients):
+    from app.chat_research import REPORT_TTL
+    from app.db import ResearchJob
+
+    alice, _, _ = clients
+    worker = alice.app.state.chat.research
+    search = create_conversation(alice, "deadline")["search_id"]
+    job_id = create_job(alice, search).json()["id"]
+    assert worker.claim(job_id)
+    with worker.sessions.begin() as db:
+        job = db.get(ResearchJob, job_id)
+        job.created_at = time.time() - 150
+        job.deadline = time.time() - 1
+        job.report = dict(
+            job.report,
+            publisher_actions=[{"kind": "detail", "status": "STARTED"}],
+            model_actions=[{"task": "local_offer_state", "status": "STARTED", "key": "x"}],
+            partial={"sources": [{"status": "OK", "read": 1}]},
+        )
+    assert worker.get("an", job_id)["status"] == "COMPLETED"
+    with worker.sessions() as db:
+        job = db.get(ResearchJob, job_id)
+        assert job.report["incomplete"] and job.expires_at <= job.created_at + REPORT_TTL
+        for name in ("model_actions", "publisher_actions"):
+            assert [a["status"] for a in job.report[name]] == ["INTERRUPTED"]
+        assert job.report["activity"]["attempted"] == 1
+        assert job.report["activity"]["completed"] == 0

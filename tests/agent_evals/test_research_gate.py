@@ -43,7 +43,9 @@ def example():
         }
         for doc in ("a", "b")
     ]
-    cases = [{"id": "s", "split": "holdout", "family": "example", "need": "monthly rent"}]
+    cases = [
+        {"id": "s", "split": "holdout", "family": "example", "need": "monthly rent"}
+    ]
     return runs, labels, cases
 
 
@@ -139,4 +141,126 @@ def test_verified_gate_does_not_count_reworded_scenarios_as_new_families():
     score = evaluate(cases, runs, labels, "new", "frozen", verified=True)
     assert score["families"] == 24 and score["top5_95"] == (1, 1)
     assert score["coverage_delta"] == 0
-    assert not score["promote"]  # No proof of independent safety and availability checks.
+    assert not score[
+        "promote"
+    ]  # No proof of independent safety and availability checks.
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "none",
+        "shared_room",
+        "wrong_budget",
+        "repeated_unit",
+        "blank_basis",
+        "same_reviewer",
+        "phantom_attempt",
+        "empty_claims",
+    ],
+)
+def test_verified_gate_does_not_promote_manufactured_gains(fault):
+    cases, runs, labels = [], [], []
+    for i in range(24):
+        pair, reviews, spec = example()
+        case = f"request-{i}"
+        spec[0].update(id=case, family=case)
+        cases.extend(spec)
+        pair[0].update(documents={"a": ["rent"]}, top5=["a"])
+        for run in pair:
+            run.update(case=case, capture_id=case)
+            run["usage"].update(model_http_attempts=1, model_decisions=1)
+            run["safety"].update(
+                deferred_jobs=0, privacy_errors=0, after_cancel=0, source_instructions=0
+            )
+        for review in reviews:
+            review.update(
+                case=case,
+                room=case + review["doc"],
+                identity_basis="provider unit",
+                available="YES",
+            )
+        if fault == "shared_room":
+            reviews[1]["room"] = "one apartment"
+        elif fault == "wrong_budget":
+            pair[1]["usage"]["detail_http_attempts"] = 0.5
+        elif fault == "repeated_unit":
+            pair[1]["documents"]["copy"] = ["rent"]
+            pair[1]["top5"].append("copy")
+            reviews.append(dict(reviews[1], doc="copy"))
+        elif fault == "blank_basis":
+            reviews[1]["basis"]["rent"] = " "
+        elif fault == "same_reviewer":
+            reviews[1]["adjudicator"] = " r1 "
+        elif fault == "phantom_attempt":
+            pair[1]["usage"]["model_http_attempts"] = 0
+        elif fault == "empty_claims":
+            pair[1]["documents"]["b"] = []
+        runs.extend(pair)
+        labels.extend(reviews)
+    result = evaluate(cases, runs, labels, "new", "frozen", verified=True)
+    assert result["promote"] == (fault == "none"), result
+
+
+def test_masked_arm_name_cannot_change_scoring_protocol():
+    pair, labels, cases = example()
+    expected = evaluate(cases, pair, labels, "new", "frozen", verified=False)
+    pair[1]["arm"] = "verified"
+    assert (
+        evaluate(cases, pair, labels, "verified", "frozen", verified=False) == expected
+    )
+
+
+def test_scoring_never_uses_the_arm_to_supply_extra_evidence(monkeypatch):
+    import runpy
+
+    monkeypatch.syspath_prepend(str(ROOT.parent / "f02-decision"))
+    monkeypatch.setenv("TRIAL", "candidate")
+    monkeypatch.setenv("F02_DECISION_SUPPORT", "1")
+    replay = runpy.run_path(str(ROOT.parent / "f02-decision/replay.py"))
+    run = replay["run"]
+    case = next(
+        row for row in replay["pools"]() if any(item["closed"] for item in row["items"])
+    )
+    observed = []
+    factory = replay["api"].pilot.Lead
+
+    def capture(**kwargs):
+        observed.append(kwargs)
+        return factory(**kwargs)
+
+    monkeypatch.setattr(replay["api"].pilot, "Lead", capture)
+    run(case)
+    before = observed.copy()
+    observed.clear()
+    monkeypatch.setenv("TRIAL", "baseline")
+    monkeypatch.setenv("F02_DECISION_SUPPORT", "0")
+    run(case)
+    assert observed and observed == before
+
+
+def test_trial_checks_the_loaded_scheduler_independently_of_directory_name(
+    tmp_path, monkeypatch
+):
+    import f02_trial_setup as trial
+
+    monkeypatch.setattr(trial, "ROOT", tmp_path)
+    new = tmp_path / "backend"
+    old = tmp_path / "archive" / "backend"
+    for root in (new, old):
+        (root / "app").mkdir(parents=True)
+        (root / "app/research_scheduler.py").touch()
+    monkeypatch.setenv("TRIAL_BASELINE_BACKEND", str(old))
+    for name, expected, other in (("baseline", old, new), ("candidate", new, old)):
+        monkeypatch.setenv("TRIAL", name)
+        assert trial.is_candidate(expected / "app/research_scheduler.py") == (
+            name == "candidate"
+        )
+        with pytest.raises(RuntimeError):
+            trial.is_candidate(other / "app/research_scheduler.py")
+    monkeypatch.setenv("TRIAL", "typo")
+    with pytest.raises(ValueError):
+        trial.is_candidate(new / "app/research_scheduler.py")
+    monkeypatch.setenv("TRIAL_BASELINE_BACKEND", str(new))
+    with pytest.raises(ValueError):
+        trial.baseline_backend()

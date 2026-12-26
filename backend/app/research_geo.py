@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 from math import asin, cos, radians, sin, sqrt
+from sys import float_info
 from time import monotonic
 from typing import Literal
 
@@ -21,8 +22,8 @@ def valhalla_url() -> str:
 
 
 class Point(InputModel):
-    lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
-    lon: float = Field(ge=-180, le=180, allow_inf_nan=False)
+    lat: float = Field(strict=True, ge=-90, le=90, allow_inf_nan=False)
+    lon: float = Field(strict=True, ge=-180, le=180, allow_inf_nan=False)
 
 
 class PlaceQuery(InputModel):
@@ -40,10 +41,13 @@ class PlaceHit(Place):
     country_code: str | None = None
 
 
+TravelMode = Literal["WALK", "BICYCLE", "MOTORBIKE", "CAR"]
+
+
 class RouteQuery(InputModel):
     origin: Point
     destination: Point
-    mode: Literal["WALK", "BICYCLE", "MOTORBIKE", "CAR"]
+    mode: TravelMode
 
 
 class Journey(BaseModel):
@@ -67,10 +71,28 @@ async def lookup_places(client: httpx.AsyncClient, body: PlaceQuery) -> list[Pla
     response.raise_for_status()
     places = []
     for feature in response.json()["features"]:
-        props, geometry = feature["properties"], feature["geometry"]
-        if geometry["type"] != "Point":
+        if not isinstance(feature, dict):
             continue
-        lon, lat = geometry["coordinates"]
+        props, geometry = feature.get("properties"), feature.get("geometry")
+        if (
+            not isinstance(props, dict)
+            or not isinstance(geometry, dict)
+            or geometry.get("type") != "Point"
+        ):
+            continue
+        coordinates = geometry.get("coordinates")
+        if (
+            not isinstance(coordinates, list)
+            or len(coordinates) != 2
+            or any(type(c) not in (float, int) for c in coordinates)
+        ):
+            continue
+        if any(
+            props.get(k) is not None and not isinstance(props[k], str)
+            for k in ("name", "city", "countrycode", "type")
+        ):
+            continue
+        lon, lat = coordinates
         street = " ".join(str(props.get(k) or "") for k in ("housenumber", "street")).strip()
         parts = [
             props.get("name"),
@@ -132,6 +154,14 @@ def offset_metres(point: Point, road: tuple[float, float]) -> int:
     return round(12_742_000 * asin(sqrt(min(1, a))))
 
 
+def validate_travel(distance, seconds, *, same_point: bool) -> None:
+    """A zero-cost path is valid only for identical endpoints."""
+    if not all(type(v) in (int, float) and 0 <= v <= float_info.max for v in (distance, seconds)):
+        raise ValueError("invalid travel estimate")
+    if (not distance or not seconds) and not (same_point and distance == seconds == 0):
+        raise ValueError("inconsistent zero-cost route")
+
+
 async def measure_route(client: httpx.AsyncClient, body: RouteQuery) -> Journey:
     params = {
         "locations": [body.origin.model_dump(), body.destination.model_dump()],
@@ -148,15 +178,28 @@ async def measure_route(client: httpx.AsyncClient, body: RouteQuery) -> Journey:
         raise HTTPException(422, "Không tìm được đường nối hai điểm bằng phương tiện này.")
     res.raise_for_status()
     trip = res.json()["trip"]
-    if trip["status"] != 0 or trip["units"] != "kilometers" or len(trip["legs"]) != 1:
+    if (
+        type(trip["status"]) is not int
+        or trip["status"] != 0
+        or trip["units"] != "kilometers"
+        or len(trip["legs"]) != 1
+    ):
         raise ValueError("unexpected itinerary")
+    summary = trip["summary"]
+    validate_travel(summary["length"], summary["time"], same_point=body.origin == body.destination)
     path = decode_shape(trip["legs"][0]["shape"])
+    start = offset_metres(body.origin, path[0])
+    end = offset_metres(body.destination, path[-1])
+    if start > offset_metres(body.origin, path[-1]) and end > offset_metres(
+        body.destination, path[0]
+    ):
+        raise ValueError("reversed route geometry")
     return Journey(
         km=trip["summary"]["length"],
         seconds=trip["summary"]["time"],
         path=path,
-        origin_offset_m=offset_metres(body.origin, path[0]),
-        destination_offset_m=offset_metres(body.destination, path[-1]),
+        origin_offset_m=start,
+        destination_offset_m=end,
     )
 
 
@@ -174,10 +217,16 @@ def mount_geo(app: FastAPI, principal):
             await asyncio.sleep(slot - now)
         headers = {"User-Agent": "HomeMatch-local/1.0", "X-Client-Id": "homematch-local-research"}
         try:
-            async with httpx.AsyncClient(timeout=10, headers=headers) as client:
+            async with httpx.AsyncClient(timeout=10, headers=headers, trust_env=False) as client:
                 return await fn(client, body)
-        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError):
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, IndexError, AttributeError):
             raise HTTPException(503, "Dịch vụ bản đồ chưa phản hồi hợp lệ. Hãy thử lại.") from None
+
+    from .research_matrix import MatrixRequest, measure_many
+
+    @app.post("/v1/research/map/matrix")
+    async def matrix(body: MatrixRequest, owner: str = Depends(principal)):
+        return await run("local_matrix", measure_many, body)
 
     @app.post("/v1/research/map/places", response_model=list[Place])
     async def places(body: PlaceQuery, owner: str = Depends(principal)):

@@ -321,3 +321,29 @@ def test_amount_scope_from_card_cannot_be_erased_by_a_bare_detail_price(title):
     page = BeautifulSoup('<p class="detail-copy">3 triệu/tháng</p>', "html.parser")
     row = portal_observation(page, {}, card)
     assert row.evidence == "UNCERTAIN_DETAIL"
+
+
+@pytest.mark.parametrize(
+    "basis,expected", [("TOTAL_COST", "tổng chi phí"), ("RENT_ONLY", "tiền thuê")]
+)
+def test_handoff_summary_keeps_inherited_ceiling_scope_when_local_target_is_different(
+    basis, expected
+):
+    from app.domain import effective_items
+
+    other = "RENT_ONLY" if basis == "TOTAL_COST" else "TOTAL_COST"
+    items = effective_items(
+        {"budget.max": known(5100000), "budget.cost_scope": known(basis)},
+        {
+            "budget.target": known(4200000, "SOFT"),
+            "budget.cost_scope": {**known(other), "bound_amounts": ["budget.target"]},
+        },
+    )
+    reply = GeminiReply(
+        search_decision="SEARCH_NOW",
+        reply_text="OK",
+        listing_request_quote="Tìm luôn",
+        search_evidence_segment=1,
+    ).envelope(["Tìm luôn"])
+    answer, _, dispatch = resolve_search_turn({}, reply, {"profile": {"items": items}}, "run")
+    assert dispatch and expected + " tối đa 5.100.000" in answer.reply_text

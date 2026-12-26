@@ -9,7 +9,7 @@ from test_source_scope import example
 
 from app.research_intelligence import ResearchModel
 from app.research_linked import audit_schema, link_schema
-from app.research_runtime import evidence_version
+from app.research_runtime import decision_reader, evidence_version
 
 
 @pytest.mark.parametrize("loss", [0, 1, 2])
@@ -44,9 +44,14 @@ async def test_linked_pair_only_reports_verified_publications(monkeypatch, loss,
                     "exception": "RENT" if i == 1 else "NONE",
                 }
             return votes, {}
-        assert task in {"local_entitlement", "local_counterparty"}
         assert ads[0] in data.values()
         assert set(data.values()) <= {ads[0], ads[3]}
+        if task == "local_offer_state":
+            return {
+                k: {"state": "SHARE" if v == ads[3] else "PRIVATE", "dwelling": "apartment"}
+                for k, v in data.items()
+            }, {}
+        assert task in {"local_entitlement", "local_counterparty"}
         return {
             k: {
                 "kind": "SHARE" if v == ads[3] else "HOME",
@@ -86,6 +91,11 @@ async def test_incomplete_proofs_are_never_published(monkeypatch, failure):
             }, {}
         if failure == "outage":
             raise TimeoutError
+        if task == "local_offer_state":
+            return {
+                k: {"state": "PRIVATE", "dwelling": "villa" if failure == "quote" else "Flat"}
+                for k in data
+            }, {}
         return {
             k: {
                 "kind": "HOME",
@@ -98,7 +108,9 @@ async def test_incomplete_proofs_are_never_published(monkeypatch, failure):
     s.model.local = infer
     await s.verify_pending(opportunistic=False)
     assert not s.snapshot()[0]["leads"]
-    assert len(events) == {"invalid_ref": 1, "no_rates": 1, "outage": 3, "quote": 3}.get(failure, 2)
+    expected = {"invalid_ref": 1, "no_rates": 1, "outage": 3, "quote": 3}
+    # The status reader checks availability separately from billing.
+    assert len(events) == expected.get(failure, 3 if decision_reader() else 2)
 
 
 async def test_reader_receipts_are_bound_to_model_and_slots(monkeypatch):

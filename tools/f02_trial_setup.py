@@ -16,6 +16,23 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def baseline_backend() -> Path:
+    old = Path(os.environ["TRIAL_BASELINE_BACKEND"]).resolve(strict=True)
+    if (old / "app").resolve() == (ROOT / "backend/app").resolve():
+        raise ValueError("Export a separate baseline backend")
+    return old
+
+
+def is_candidate(module_path: str | Path) -> bool:
+    arm = os.environ["TRIAL"]
+    if arm not in {"candidate", "baseline"}:
+        raise ValueError(f"Unknown trial arm: {arm}")
+    expected = ROOT / "backend" if arm == "candidate" else baseline_backend()
+    if Path(module_path).resolve() != (expected / "app/research_scheduler.py").resolve():
+        raise RuntimeError(f"Wrong {arm} scheduler loaded")
+    return arm == "candidate"
+
+
 def schedulers(old: Path):
     for key in list(os.environ):
         if key.startswith(("F02_", "GEMINI_", "GOOGLE_", "GIAYTONHA_")):

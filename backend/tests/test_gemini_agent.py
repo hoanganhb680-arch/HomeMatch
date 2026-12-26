@@ -2190,3 +2190,209 @@ async def test_handoff_can_resolve_missing_budget_basis_without_expanding_author
         basis if basis in ("TOTAL_COST", "RENT_ONLY") else None
     )
     assert doc["versions"]["persistent"] == 0
+
+
+@pytest.mark.parametrize("claim", [True, False])
+async def test_mixed_question_cannot_replace_receipts_with_an_unstaged_claim(runtime, claim):
+    edit = "This trip the rent limit is 3500000."
+    question = "What changes if I spend 7000000?"
+    answer = "A larger budget can increase options."
+    calls = []
+
+    async def respond(request):
+        names = {t["name"] for t in json.loads(request.content)["tools"][0]["functionDeclarations"]}
+        (name,) = names - {"get_preferences"}
+        calls.append(name)
+        if name == "GeminiReply":
+            args = {
+                "search_decision": "KEEP_SEARCH_STATE",
+                "reply_text": "I saved that permanently.",
+                "claims_profile_write": claim,
+                "preference_patch": None,
+                "information_answer": {"question_quote": question, "explanation": answer},
+            }
+        else:
+            assert name == "GeminiTurnPatch"
+            args = {
+                "criteria": [
+                    {
+                        "field": "budget.max",
+                        "value": 3500000,
+                        "op": "SET",
+                        "basis": "STATED",
+                        "evidence_text": edit,
+                    },
+                    {
+                        "field": "budget.max",
+                        "value": 7000000,
+                        "op": "SET",
+                        "basis": "EXPLORATORY",
+                        "evidence_text": question,
+                    },
+                ]
+            }
+        call = {"functionCall": {"name": name, "args": args}}
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {"content": {"role": "model", "parts": [call]}, "finishReason": "STOP"}
+                ]
+            },
+        )
+
+    agent = LiveAgent(
+        replace(Settings(), model_provider="gemini"),
+        InMemorySaver(),
+        api_key="test-only",
+        gemini_transport=httpx.MockTransport(respond),
+    )
+    runtime.model = agent
+    try:
+        run, _ = await turn(runtime, edit + " " + question)
+    finally:
+        await agent.model.aclose()
+    assert calls == ["GeminiReply", "GeminiTurnPatch"]
+    result = run["result"]
+    assert answer in result["text"] and "permanently" not in result["text"]
+    assert len(result["receipts"]) == 1 and not result["handoff_requested"]
+    with runtime.sessions() as db:
+        snapshot = db.get(Snapshot, result["profile_snapshot_ref"]).document
+        assert snapshot["profile"]["items"]["budget.max"]["value"] == 3500000
+        assert snapshot["versions"]["persistent"] == 0
+
+
+@pytest.mark.parametrize("repeat", [False, True])
+async def test_gemini_multiple_envelopes_get_one_correction_and_no_early_write(runtime, repeat):
+    text = "My rent target is 2150000."
+    attempts = 0
+
+    async def respond(request):
+        nonlocal attempts
+        attempts += 1
+        assert not runtime.preferences.history("alice", "search")
+        args = {
+            "search_decision": "KEEP_SEARCH_STATE",
+            "reply_text": "",
+            "preference_patch": {
+                "criteria": [
+                    {
+                        "field": "budget.target",
+                        "value": 2150000,
+                        "op": "SET",
+                        "basis": "STATED",
+                        "evidence_text": text,
+                    }
+                ]
+            },
+        }
+        call = {"functionCall": {"name": "GeminiReply", "args": args}}
+        parts = [call, call] if attempts == 1 or repeat else [call]
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {"content": {"role": "model", "parts": parts}, "finishReason": "STOP"}
+                ]
+            },
+        )
+
+    agent = LiveAgent(
+        replace(Settings(), model_provider="gemini"),
+        InMemorySaver(),
+        api_key="test-only",
+        gemini_transport=httpx.MockTransport(respond),
+    )
+    runtime.model = agent
+    try:
+        run, _ = await turn(runtime, text)
+    finally:
+        await agent.model.aclose()
+    assert run["counters"]["model_http_attempts"] == attempts == 2
+    assert run["counters"]["model_decisions"] == 2
+    assert run["counters"]["fallback"] is repeat
+    assert (
+        len(run["result"]["receipts"])
+        == len(runtime.preferences.history("alice", "search"))
+        == int(not repeat)
+    )
+    assert "research_job_id" not in run["result"]
+
+
+async def test_reject_spurious_launch_without_dropping_two_approved_updates(runtime, monkeypatch):
+    from app.db import ResearchJob
+
+    monkeypatch.setenv("F02_DECISION_SUPPORT", "1")
+    visit = "My rent must stay under 2750000."
+    future = "For future moves I need my own bathroom."
+    question = "What would a bigger budget change?"
+    text = f"{visit} {future} {question}"
+    calls = []
+
+    async def respond(request):
+        tools = json.loads(request.content)["tools"][0]["functionDeclarations"]
+        (tool,) = [item for item in tools if item["name"] != "get_preferences"]
+        calls.append(tool["name"])
+        if tool["name"] == "GeminiReply":
+            assert "try_alternative" not in tool["parameters_json_schema"]["properties"]
+            args = {
+                "search_decision": "REQUEST_LISTINGS_NOW",
+                "listing_request_quote": {"turn": "CURRENT"},
+                "reply_text": "",
+                "information_answer": {"question_quote": question, "explanation": "More options."},
+                "preference_patch": {
+                    "criteria": [
+                        {
+                            "op": "SET",
+                            "field": "budget.max",
+                            "value": 2750000,
+                            "strength": "HARD",
+                            "basis": "STATED",
+                            "evidence_text": visit,
+                        },
+                        {
+                            "op": "SET",
+                            "field": "amenities.private_bathroom",
+                            "value": True,
+                            "scope": "PERSISTENT",
+                            "scope_evidence": future,
+                            "evidence_text": future,
+                            "basis": "STATED",
+                        },
+                    ]
+                },
+            }
+        else:
+            assert tool["name"] == "SearchReview"
+            args = {"decision": "KEEP_SEARCH_STATE", "evidence": question}
+        call = {"functionCall": {"name": tool["name"], "args": args}}
+        return httpx.Response(
+            200,
+            json={
+                "candidates": [
+                    {"content": {"role": "model", "parts": [call]}, "finishReason": "STOP"}
+                ]
+            },
+        )
+
+    agent = LiveAgent(
+        replace(Settings(), model_provider="gemini"),
+        InMemorySaver(),
+        api_key="test-only",
+        gemini_transport=httpx.MockTransport(respond),
+    )
+    runtime.model = agent
+    try:
+        run, _ = await turn(runtime, text)
+    finally:
+        await agent.model.aclose()
+    assert calls == ["GeminiReply", "SearchReview"]
+    result = run["result"]
+    assert not run["counters"]["fallback"] and not result["handoff_requested"]
+    assert "More options." in result["text"] and len(result["receipts"]) == 2
+    assert "pending_search" not in (await runtime.conversation("alice", "thread"))["state"]
+    with runtime.sessions() as db:
+        assert db.query(ResearchJob).count() == 0
+        items = db.get(Snapshot, result["profile_snapshot_ref"]).document["profile"]["items"]
+        assert items["budget.max"]["value"] == 2750000 and items["budget.max"]["strength"] == "HARD"
+        assert items["amenities.private_bathroom"]["scope"] == "PERSISTENT"

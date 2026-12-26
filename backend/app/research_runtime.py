@@ -13,6 +13,9 @@ from .db import lock_account
 
 LIMITS = {"discovery": 8, "detail": 20}
 MODEL_LIMIT = 3
+MODEL_ATTEMPT_SECONDS = 7.0
+LOCAL_INFERENCE_SECONDS = MODEL_LIMIT * 6.0
+DECISION_REVISION = "decision-7"
 ENGINES = {"baseline", "round_robin", "adaptive", "verified", "federated", "evidence", "normalized"}
 
 
@@ -49,6 +52,19 @@ class ReaderPolicy(StrEnum):
         return 7 if self is self.CORROBORATED else 6
 
 
+def decision_support() -> bool:
+    """Use the current policy by default. Keep v10 available for explicit rollback."""
+    return os.getenv("F02_DECISION_SUPPORT", "1") == "1"
+
+
+def decision_reader() -> bool:
+    return decision_support() and os.getenv("F02_DECISION_READER", "1") == "1"
+
+
+def decision_ranking() -> bool:
+    return decision_support() and os.getenv("F02_DECISION_RANKING", "1") == "1"
+
+
 def configured_reader() -> ReaderPolicy:
     return ReaderPolicy(os.getenv("F02_READER_POLICY") or ReaderPolicy.LINKED)
 
@@ -63,6 +79,8 @@ def reader_revision() -> str:
 
 def evidence_version() -> int | str:
     version = configured_reader().version
+    if decision_support():
+        return f"{DECISION_REVISION}:{int(decision_reader())}:{int(decision_ranking())}:{version}:{reader_revision()}"
     revision = reader_revision()
     return f"{version}:{revision}" if revision else version
 
@@ -78,10 +96,16 @@ class ResearchStopped(RuntimeError):
     pass
 
 
+def inference_window(events: list[dict]) -> float:
+    """Share local inference time across attempts, including failures and lost leases."""
+    spent = sum(event.get("elapsed_ms", MODEL_ATTEMPT_SECONDS * 1000) for event in events) / 1000
+    return min(MODEL_ATTEMPT_SECONDS, max(0, LOCAL_INFERENCE_SECONDS - spent))
+
+
 def activity(actions):
     return {
         "attempted": len(actions),
-        "completed": sum(a["status"] != "STARTED" for a in actions),
+        "completed": sum(a["status"] not in {"STARTED", "INTERRUPTED"} for a in actions),
         **{kind: sum(a["kind"] == kind for a in actions) for kind in LIMITS},
     }
 
@@ -96,7 +120,8 @@ JOURNAL_RESERVE_SECONDS = 0.1
 
 
 class JobResearchHooks:
-    def __init__(self, service, job_id, owner, lease):
+    def __init__(self, service, job_id, owner, lease, *, read_deadline=None):
+        self.read_deadline = read_deadline
         self.service, self.job_id, self.owner, self.lease = service, job_id, owner, lease
 
     @contextmanager

@@ -17,6 +17,7 @@ from .research_binding import cited_words, indexed_packet, rent_claims, short_qu
 from .research_normalize import AUDIT, EXTRACT, Review, Statement
 from .research_reader import Claim
 from .research_routing import ROUTE, Route
+from .research_runtime import MODEL_ATTEMPT_SECONDS
 from .research_terms import CHECK, READ, Check, Terms
 from .research_web import publisher_url
 
@@ -50,12 +51,17 @@ _pool: ContextVar[LocalPool | None] = ContextVar("local_inference", default=None
 _metrics: ContextVar[dict | None] = ContextVar("local_metrics", default=None)
 
 
+def local_client() -> httpx.AsyncClient:
+    # The dispatcher owns the shared time budget. Keep direct callers bounded too.
+    return httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=MODEL_ATTEMPT_SECONDS)
+
+
 @asynccontextmanager
 async def local_pool(slots: int = 1):
     """One worker owns all local dispatch. Publisher HTTP uses a separate pool."""
     if slots < 1:
         raise ValueError("Local inference capacity must be positive")
-    async with httpx.AsyncClient(trust_env=False, follow_redirects=False, timeout=6) as client:
+    async with local_client() as client:
         token = _pool.set(LocalPool(client, asyncio.Semaphore(slots)))
         try:
             yield
@@ -101,6 +107,14 @@ class Loopback:
             _metrics.reset(token)
 
     async def __call__(self, task, data, schema):
+        from .research_linked import AUDITS, REVIEWS
+        from .research_runtime import decision_reader
+
+        remap = None
+        if decision_reader() and (task in AUDITS or task in REVIEWS):
+            # Decoding is autoregressive. Never let publisher order, URL or a
+            # sparse slot number decide which other verdicts precede each ad.
+            data, schema, remap = stable_batch(task, data, schema)
         payload = local_payload(task, data, schema)
 
         async def send(client):
@@ -130,16 +144,25 @@ class Loopback:
         if pool:
             response = await send(pool.client)
         else:
-            async with httpx.AsyncClient(
-                trust_env=False, follow_redirects=False, timeout=6
-            ) as client:
+            async with local_client() as client:
                 response = await send(client)
         response.raise_for_status()
         result = response.json()
         choice = result["choices"][0]
         if choice["finish_reason"] != "stop":
             raise ValueError("incomplete")
-        content = json.loads(choice["message"]["content"])
+        content = json.loads(
+            choice["message"]["content"],
+            object_pairs_hook=unique_fields if remap is not None else None,
+        )
+        if remap is not None:
+            if not isinstance(content, dict) or content.keys() != remap.keys():
+                raise ValueError("invalid response slots")
+            content = {
+                original: content[wire]
+                for wire, originals in remap.items()
+                for original in originals
+            }
         if task == "local_screen":
             from .research_queue import restore_screen
 
@@ -148,6 +171,42 @@ class Loopback:
             "totalTokenCount": result["usage"]["total_tokens"],
             "timings": result.get("timings", {}),
         }
+
+
+def unique_fields(pairs):
+    # JSON decoders normally keep the last value. A duplicate slot or attribute
+    # would silently replace one verdict with another before schema validation.
+    values = dict(pairs)
+    if len(values) != len(pairs):
+        raise ValueError("duplicate reader field")
+    return values
+
+
+def stable_batch(task, data, schema):
+    """Rebuild the complete schema and data together. Keep original slots for receipts."""
+    from .research_linked import AUDITS, audit_schema, link_schema, state_schema
+
+    def shape(keys):
+        if task in AUDITS:
+            return audit_schema(keys, task)
+        if task == "local_offer_state":
+            return state_schema(keys)
+        return link_schema(keys)
+
+    if shape(tuple(data)) is not schema:
+        raise ValueError("invalid local reader task")
+
+    def complexity(key):
+        doc = json.dumps(data[key], ensure_ascii=False, sort_keys=True)
+        return len(doc), doc
+
+    # Duplicate text should not get two different answers. This is prompt reuse
+    # only. Every original listing still has its own identity and citation check.
+    groups = {}
+    for slot in data:
+        groups.setdefault(complexity(slot), []).append(slot)
+    mapping = {str(i): groups[key] for i, key in enumerate(sorted(groups), 1)}
+    return {k: data[v[0]] for k, v in mapping.items()}, shape(tuple(mapping)), mapping
 
 
 def local_payload(task: str, data: dict, schema: type[BaseModel]) -> dict:
@@ -164,9 +223,13 @@ def local_payload(task: str, data: dict, schema: type[BaseModel]) -> dict:
         AUDITS,
         REVIEWS,
         Link,
+        OfferState,
+        audit_instruction,
         audit_schema,
         link_schema,
         payment_context,
+        review_instruction,
+        state_schema,
     )
     from .research_offer_reader import FOCUS, INVENTORY, Inventory, focus_schema
     from .research_queue import (
@@ -191,9 +254,10 @@ def local_payload(task: str, data: dict, schema: type[BaseModel]) -> dict:
 
     keys = tuple(data)
     if task in REVIEWS:
-        expected, instruction = link_schema(keys), REVIEWS[task]
+        factory = state_schema if task == "local_offer_state" else link_schema
+        expected, instruction = factory(keys), review_instruction(task)
     elif task in AUDITS:
-        expected, instruction = audit_schema(keys, task), AUDITS[task][1]
+        expected, instruction = audit_schema(keys, task), audit_instruction(task)
     elif task == "local_focus":
         if keys[:2] != ("title", "text") or len(keys) <= 2:
             raise ValueError("invalid focus packet")
@@ -233,8 +297,14 @@ def local_payload(task: str, data: dict, schema: type[BaseModel]) -> dict:
     if expected is not schema:
         raise ValueError("invalid local reader task")
     if task in REVIEWS:
-        schema = literal_schema(data, Link)
+        schema = literal_schema(data, OfferState if task == "local_offer_state" else Link)
         data = indexed_packet(data)
+        if task == "local_offer_state":
+            # Keep chronology intact and expose the terminal clause of *each* ad.
+            data = {
+                key: {"publication": lines, "last_statement": list(lines.values())[-1]}
+                for key, lines in data.items()
+            }
         if task == "local_entitlement":
             data = {key: payment_context(lines) for key, lines in data.items()}
     elif task == "local_screen":

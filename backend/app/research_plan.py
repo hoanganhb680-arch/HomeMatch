@@ -73,12 +73,17 @@ def compile_search(profile: dict, origin: str, inputs: dict) -> SearchPlan:
         else None
     )
     overrides = dict(inputs)
+    trial = overrides.pop("trial_changes", None)
     if origin in {"LEGACY", "PILOT"} and overrides.get("max_rent_vnd") is None:
         # Legacy REST cannot tell an omitted amount from an explicit removal.
         overrides.pop("max_rent_vnd", None)
     if overrides:
         document = form_search_document(document, **overrides)
 
+    if trial:
+        from .research_options import apply_trial
+
+        document = apply_trial(document, trial)
     items = document["items"]
     limits = [
         known_value(items, key)

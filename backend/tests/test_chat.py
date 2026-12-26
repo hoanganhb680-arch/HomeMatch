@@ -51,7 +51,12 @@ async def runtime(tmp_path, monkeypatch):
         db.add(Search(id="search", owner_id="alice"))
         db.flush()
         db.add(Thread(id="thread", search_id="search", owner_id="alice"))
-    app = ChatRuntime(sessions, PreferenceService(sessions), Memory(), Settings(database_url=url))
+    app = ChatRuntime(
+        sessions,
+        PreferenceService(sessions),
+        Memory(),
+        Settings(database_url=url, model_mode="fixture", memory_provider="none"),
+    )
     ready, stop = asyncio.Event(), asyncio.Event()
 
     async def serve():
@@ -781,3 +786,103 @@ def test_recap_reports_both_field_and_note_from_confirmed_changes():
     text = recap(receipts)
     assert "diện tích" in text and "ghi chú" in text
     assert "ghi chú" not in recap(receipts[:1])
+
+
+async def test_trial_binds_last_chat_job_and_never_commits_selection(runtime, monkeypatch):
+    import time
+
+    from app.db import ResearchJob
+    from app.gemini_wire import GeminiReply
+    from app.preferences import fingerprint
+    from app.research_plan import compile_search
+    from app.research_runtime import evidence_version
+
+    monkeypatch.setenv("F02_DECISION_SUPPORT", "1")
+    prior = None
+
+    class Model:
+        async def invoke(self, current, memory):
+            text = current.message.text
+            reply = GeminiReply(
+                search_decision="REQUEST_LISTINGS_NOW",
+                reply_text="",
+                preference_patch=None,
+                listing_request_quote=text,
+                try_alternative=1 if prior else None,
+            )
+            if prior:
+                with runtime.sessions() as db:
+                    ref, options = runtime.research.latest_trials(
+                        db, "alice", current.thread, current.profile
+                    )
+                assert ref == prior
+                reply.authorize_trial(ref, options, text)
+            return reply
+
+    runtime.model = Model()
+    original, _ = await turn(runtime, "Tìm giúp mình vài căn")
+    prior = original["result"]["research_job_id"]
+    for _ in range(50):
+        with runtime.sessions() as db:
+            if db.get(ResearchJob, prior).status == "COMPLETED":
+                break
+        await asyncio.sleep(0.1)
+    with runtime.sessions.begin() as db:
+        job = db.get(ResearchJob, prior)
+        profile = runtime.research.profile(db, "alice", "search")
+        job.inputs = {"max_rent_vnd": 3300000}
+        base = compile_search(profile, job.origin, job.inputs)
+        runtime.research.finish(
+            job,
+            "COMPLETED",
+            {
+                "schema_version": 2,
+                "input_digest": fingerprint(base.document),
+                "evidence_policy": evidence_version(),
+                "decision": {
+                    "alternatives": [{"changes": {"budget.max": 3400000}, "units": 1, "offers": 0}]
+                },
+            },
+            time.time() + 60,
+        )
+    request = str(uuid4())
+    text = "Thử cách đầu tiên lần này nhé"
+    selected, _ = await turn(runtime, text, request)
+    repeated, _ = await turn(runtime, text, request)
+    assert selected["result"]["receipts"] == []
+    assert selected["result"]["research_job_id"] == repeated["result"]["research_job_id"]
+    with runtime.sessions() as db:
+        trial = db.get(ResearchJob, selected["result"]["research_job_id"])
+        assert trial.inputs["trial_changes"] == {"budget.max": 3400000}
+        assert trial.versions == job.versions
+        assert runtime.research.profile(db, "alice", "search") == profile
+
+
+async def test_local_target_does_not_resolve_an_unscoped_inherited_ceiling(runtime):
+    from app.domain import Mutation
+
+    for scope, before, values in [
+        ("PERSISTENT", 0, {"budget.max": 5100000}),
+        ("CURRENT_SEARCH", 1, {"budget.target": 4200000, "budget.cost_scope": "RENT_ONLY"}),
+    ]:
+        result = runtime.preferences.update(
+            "alice",
+            "search",
+            Mutation.model_validate(
+                {
+                    "operation_id": str(uuid4()),
+                    "scope": scope,
+                    "expected_versions": {"persistent": before, "current_search": 0},
+                    "operations": [
+                        {"op": "SET", "field": field, "value": value}
+                        for field, value in values.items()
+                    ],
+                }
+            ),
+        )
+        assert result.status == "SUCCESS"
+    run, _ = await turn(runtime, "Tìm ngay")
+    handoff = runtime.coordinator_handoff(
+        "alice", run["id"], expected_versions=run["result"]["versions"]
+    )
+    assert "budget.cost_scope" in handoff["unresolved_fields"]

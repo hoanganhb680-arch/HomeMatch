@@ -13,6 +13,13 @@ from app.research_linked import link_schema
 from app.research_local import Loopback, local_pool
 
 
+@pytest.fixture(autouse=True, params=["0", "1"], ids=["linked-v10", "decision"])
+def reader_variant(request, monkeypatch):
+    monkeypatch.setenv("F02_DECISION_SUPPORT", request.param)
+    monkeypatch.setenv("F02_DECISION_READER", "1")
+    return request.param == "1"
+
+
 def audit(data, *, relation="SINGLE", exception="NONE", line=0):
     return {k: {"exception": exception, "relation": relation, "subject_line": line} for k in data}
 
@@ -42,6 +49,10 @@ async def test_links_survive_missing_transport_without_sharing_evidence(monkeypa
         out = {}
         for k, doc in data.items():
             role = ("HOME", "SHARE", "CLOSED")[texts.index(doc)]
+            if task == "local_offer_state":
+                state = {"HOME": "PRIVATE", "SHARE": "SHARE", "CLOSED": "BLOCKED"}[role]
+                out[k] = {"state": state, "dwelling": "Flat" if role == "HOME" else ""}
+                continue
             out[k] = {
                 "billing": "REGULAR",
                 "kind": role,
@@ -112,6 +123,9 @@ async def test_incomplete_or_contradictory_evidence_does_not_publish(monkeypatch
         if fault == "timeout":
             raise TimeoutError
         noun = {"foreign": "penthouse", "missing": ""}.get(fault, "Flat")
+        if task == "local_offer_state":
+            state = "SHARE" if fault == "veto" else "PRIVATE"
+            return {k: {"state": state, "dwelling": noun} for k in data}, {}
         kind = "SHARE" if fault == "veto" and task == "local_counterparty" else "HOME"
         return {
             k: {
@@ -183,6 +197,8 @@ async def test_overflow_uses_estimated_top_five_impact_and_reports_unread(monkey
     async def infer(task, data, schema):
         if task == "local_lease_audit":
             return audit(data), {}
+        if task == "local_offer_state":
+            return {k: {"state": "PRIVATE", "dwelling": "Studio"} for k in data}, {}
         return {k: {"billing": "REGULAR", "dwelling": "Studio", "kind": "HOME"} for k in data}, {}
 
     search.model.local = infer
@@ -197,7 +213,7 @@ async def test_overflow_uses_estimated_top_five_impact_and_reports_unread(monkey
     assert len(checked) < len(rows)
 
 
-async def test_no_single_unanchored_cross_sentence_claim_can_pass(monkeypatch):
+async def test_no_single_unanchored_cross_sentence_claim_can_pass(monkeypatch, reader_variant):
     monkeypatch.setenv("F02_READER_POLICY", "linked")
     search = example()
     (row,) = await search.read_document(typed(0), "Studio advertised. Payment 3,500,000 VND/month.")
@@ -206,7 +222,9 @@ async def test_no_single_unanchored_cross_sentence_claim_can_pass(monkeypatch):
     async def infer(task, data, schema):
         if task == "local_lease_audit":
             return audit(data), {}
-        if task == "local_counterparty":
+        if task == "local_offer_state":
+            return {k: {"state": "PRIVATE", "dwelling": "Studio"} for k in data}, {}
+        if task == ("local_entitlement" if reader_variant else "local_counterparty"):
             raise TimeoutError
         return {k: {"billing": "REGULAR", "dwelling": "Studio", "kind": "HOME"} for k in data}, {}
 

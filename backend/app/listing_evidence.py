@@ -48,15 +48,27 @@ class PhysicalUnit(InputModel):
         return self.provider, self.workspace, self.unit_id
 
 
+class CostBreakdown(InputModel):
+    occupants: int | None
+    rent_vnd: int
+    room_fee_vnd: int
+    person_fee_vnd: int
+    monthly_floor: int
+    high_month_floor: int
+    complete: bool
+    headroom_vnd: int | None
+
+
 class Lead(InputModel):
+    cost: CostBreakdown | None = None
     # Local offer identity never asserts a physical unit across publications.
     offer_id: str | None = None
     room_code: str | None = None
     offer_excerpt: str | None = None
     area_excerpt: str | None = None
     range_card: bool = False
-    room_fee_vnd: int = 0
-    person_fee_vnd: int = 0
+    room_fee_vnd: int = Field(default=0, strict=True, ge=0)
+    person_fee_vnd: int = Field(default=0, strict=True, ge=0)
     monthly_min_vnd: int | None = None
     monthly_peak_vnd: int | None = Field(default=None, gt=0)
     peak_quote: str | None = Field(default=None, max_length=180)
@@ -82,7 +94,9 @@ class Lead(InputModel):
     suggested_room_fee_vnd: int | None = None
     suggested_person_fee_vnd: int | None = None
     reader_notes: list[dict[str, JsonValue]] = Field(default_factory=list)
-    availability: Literal["UNCONFIRMED", "PUBLISHED_VACANT"] = "UNCONFIRMED"
+    availability: Literal["UNCONFIRMED", "PUBLISHED_VACANT", "WITHDRAWN", "DISPUTED"] = (
+        "UNCONFIRMED"
+    )
     match_group: (
         Literal["MATCHES_LISTING", "NEEDS_VERIFICATION", "SUGGESTION", "EXCLUDED"] | None
     ) = None

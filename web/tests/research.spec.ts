@@ -268,3 +268,34 @@ test("cancel a source job and reopen its history after reload", async ({ page })
   expect(reopened.status).toBe("CANCELLED");
   expect(reopened.report).toBeUndefined();
 });
+
+
+test("two completed searches for the same offer isolate private cost assumptions", async ({page}) => {
+  await signInFromHome(page);
+  await page.getByRole("button", {name: "Chat mới", exact: true}).click();
+  const panel = page.locator(".listing-search");
+  await mockJobResponse(page, async () => ({
+    sources: [{name: "Publisher", status: "OK", read: 1}], uncertain: [],
+    leads: [{
+      title: "Same listing", url: "https://example.org/room", rent_vnd: 3500000, source: "Publisher",
+      evidence: "MONTHLY_MENTION", detail_price_quote: null, price_quote: "", street_address: null, criteria_gaps: [],
+      cost: {monthly_floor: 3500000, high_month_floor: 3500000, occupants: null, room_fee_vnd: 0,
+        person_fee_vnd: 0, rent_vnd: 3500000, complete: false, headroom_vnd: null},
+    }],
+  }));
+  await page.getByRole("button", {name: "Đối chiếu tin thuê", exact: true}).click();
+  const submit = panel.getByRole("button", {name: "Tìm tin thật"});
+  await panel.getByLabel("Khu vực muốn thuê").fill("Khu nghiên cứu");
+  await submit.click();
+  await panel.locator(".decision-detail summary").click();
+  const deposit = panel.getByLabel(/Tiền cọc/);
+  await deposit.fill("2350000");
+  await submit.click();
+  await expect(panel.getByText("Lịch sử tìm tin (2)")).toBeVisible();
+  await expect(deposit).toHaveValue("");
+  await panel.getByText("Lịch sử tìm tin (2)").click();
+  await panel.locator(".decision-detail summary").click();
+  await deposit.fill("1000000");
+  await panel.locator("details ol button").last().click();
+  await expect(deposit).toHaveValue("");
+});

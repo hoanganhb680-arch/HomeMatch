@@ -368,6 +368,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             inputs=body.model_dump(include={"area", "max_rent_vnd"}, exclude_unset=True),
         )
 
+    @app.post("/v1/research/jobs/{job_id}/alternatives/{index}/try", status_code=202)
+    def try_alternative(
+        job_id: UUID, index: int, body: RefreshRequest, owner: str = Depends(principal)
+    ):
+        return chat.research.submit(
+            owner,
+            str(body.request_id),
+            body.expected_versions.model_dump(),
+            trial=(str(job_id), index),
+        )
+
     @app.get("/v1/research/jobs")
     def research_history(
         search_id: UUID, before: UUID | None = None, owner: str = Depends(principal)

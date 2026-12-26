@@ -1,0 +1,482 @@
+[
+  {
+    "index": 0,
+    "mode": "WALK",
+    "matrix": {
+      "seconds": 3006,
+      "km": 4.197
+    },
+    "inbound": {
+      "km": 4.194,
+      "seconds": 3008.096,
+      "origin_offset_m": 5,
+      "destination_offset_m": 12
+    },
+    "outbound": {
+      "km": 4.194,
+      "seconds": 3007.096,
+      "origin_offset_m": 12,
+      "destination_offset_m": 5
+    }
+  },
+  {
+    "index": 1,
+    "mode": "WALK",
+    "matrix": {
+      "seconds": 3979,
+      "km": 5.573
+    },
+    "inbound": {
+      "km": 5.567,
+      "seconds": 3975.647,
+      "origin_offset_m": 2,
+      "destination_offset_m": 12
+    },
+    "outbound": {
+      "km": 5.567,
+      "seconds": 3974.646,
+      "origin_offset_m": 12,
+      "destination_offset_m": 2
+    }
+  },
+  {
+    "index": 2,
+    "mode": "WALK",
+    "matrix": {
+      "seconds": 1500,
+      "km": 2.076
+    },
+    "inbound": {
+      "km": 2.078,
+      "seconds": 1504.102,
+      "origin_offset_m": 26,
+      "destination_offset_m": 12
+    },
+    "outbound": {
+      "km": 2.078,
+      "seconds": 1506.102,
+      "origin_offset_m": 12,
+      "destination_offset_m": 26
+    }
+  },
+  {
+    "index": 3,
+    "mode": "WALK",
+    "matrix": {
+      "seconds": 6314,
+      "km": 8.86
+    },
+    "inbound": {
+      "km": 8.856,
+      "seconds": 6322.314,
+      "origin_offset_m": 21,
+      "destination_offset_m": 12
+    },
+    "outbound": {
+      "km": 8.856,
+      "seconds": 6320.315,
+      "origin_offset_m": 12,
+      "destination_offset_m": 21
+    }
+  },
+  {
+    "index": 4,
+    "mode": "WALK",
+    "matrix": {
+      "seconds": 5433,
+      "km": 7.618
+    },
+    "inbound": {
+      "km": 7.609,
+      "seconds": 5426.598,
+      "origin_offset_m": 12,
+      "destination_offset_m": 12
+    },
+    "outbound": {
+      "km": 7.609,
+      "seconds": 5426.598,
+      "origin_offset_m": 12,
+      "destination_offset_m": 12
+    }
+  },
+  {
+    "index": 5,
+    "mode": "WALK",
+    "matrix": {
+      "seconds": 6103,
+      "km": 8.608
+    },
+    "inbound": {
+      "km": 8.595,
+      "seconds": 6090.633,
+      "origin_offset_m": 13,
+      "destination_offset_m": 12
+    },
+    "outbound": {
+      "km": 8.595,
+      "seconds": 6090.636,
+      "origin_offset_m": 12,
+      "destination_offset_m": 13
+    }
+  },
+  {
+    "index": 0,
+    "mode": "BICYCLE",
+    "matrix": {
+      "seconds": 1101,
+      "km": 5.059
+    },
+    "inbound": {
+      "km": 4.979,
+      "seconds": 1060.577,
+      "origin_offset_m": 5,
+      "destination_offset_m": 14
+    },
+    "outbound": {
+      "km": 4.861,
+      "seconds": 1036.277,
+      "origin_offset_m": 14,
+      "destination_offset_m": 5
+    }
+  },
+  {
+    "index": 1,
+    "mode": "BICYCLE",
+    "matrix": {
+      "seconds": 1576,
+      "km": 7.103
+    },
+    "inbound": {
+      "km": 6.777,
+      "seconds": 1447.149,
+      "origin_offset_m": 2,
+      "destination_offset_m": 14
+    },
+    "outbound": {
+      "km": 6.418,
+      "seconds": 1359.199,
+      "origin_offset_m": 14,
+      "destination_offset_m": 2
+    }
+  },
+  {
+    "index": 2,
+    "mode": "BICYCLE",
+    "matrix": {
+      "seconds": 708,
+      "km": 3.284
+    },
+    "inbound": {
+      "km": 3.226,
+      "seconds": 690.852,
+      "origin_offset_m": 32,
+      "destination_offset_m": 14
+    },
+    "outbound": {
+      "km": 2.583,
+      "seconds": 571.353,
+      "origin_offset_m": 14,
+      "destination_offset_m": 32
+    }
+  },
+  {
+    "index": 3,
+    "mode": "BICYCLE",
+    "matrix": {
+      "seconds": 2208,
+      "km": 10.178
+    },
+    "inbound": {
+      "km": 10.081,
+      "seconds": 2175.406,
+      "origin_offset_m": 21,
+      "destination_offset_m": 14
+    },
+    "outbound": {
+      "km": 9.751,
+      "seconds": 2105.355,
+      "origin_offset_m": 14,
+      "destination_offset_m": 21
+    }
+  },
+  {
+    "index": 4,
+    "mode": "BICYCLE",
+    "matrix": {
+      "seconds": 1954,
+      "km": 8.881
+    },
+    "inbound": {
+      "km": 8.741,
+      "seconds": 1884.303,
+      "origin_offset_m": 12,
+      "destination_offset_m": 14
+    },
+    "outbound": {
+      "km": 8.828,
+      "seconds": 1906.252,
+      "origin_offset_m": 14,
+      "destination_offset_m": 12
+    }
+  },
+  {
+    "index": 5,
+    "mode": "BICYCLE",
+    "matrix": {
+      "seconds": 2018,
+      "km": 9.492
+    },
+    "inbound": {
+      "km": 9.413,
+      "seconds": 2010.763,
+      "origin_offset_m": 13,
+      "destination_offset_m": 14
+    },
+    "outbound": {
+      "km": 9.209,
+      "seconds": 1939.385,
+      "origin_offset_m": 14,
+      "destination_offset_m": 13
+    }
+  },
+  {
+    "index": 0,
+    "mode": "MOTORBIKE",
+    "matrix": {
+      "seconds": 491,
+      "km": 5.772
+    },
+    "inbound": {
+      "km": 5.772,
+      "seconds": 491.535,
+      "origin_offset_m": 5,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 4.83,
+      "seconds": 464.521,
+      "origin_offset_m": 25,
+      "destination_offset_m": 5
+    }
+  },
+  {
+    "index": 1,
+    "mode": "MOTORBIKE",
+    "matrix": {
+      "seconds": 534,
+      "km": 6.64
+    },
+    "inbound": {
+      "km": 6.64,
+      "seconds": 534.485,
+      "origin_offset_m": 2,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 6.611,
+      "seconds": 527.037,
+      "origin_offset_m": 25,
+      "destination_offset_m": 2
+    }
+  },
+  {
+    "index": 2,
+    "mode": "MOTORBIKE",
+    "matrix": {
+      "seconds": 337,
+      "km": 3.477
+    },
+    "inbound": {
+      "km": 3.477,
+      "seconds": 337.189,
+      "origin_offset_m": 32,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 2.642,
+      "seconds": 262.02,
+      "origin_offset_m": 25,
+      "destination_offset_m": 32
+    }
+  },
+  {
+    "index": 3,
+    "mode": "MOTORBIKE",
+    "matrix": {
+      "seconds": 827,
+      "km": 11.637
+    },
+    "inbound": {
+      "km": 11.637,
+      "seconds": 827.855,
+      "origin_offset_m": 21,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 11.789,
+      "seconds": 811.521,
+      "origin_offset_m": 25,
+      "destination_offset_m": 21
+    }
+  },
+  {
+    "index": 4,
+    "mode": "MOTORBIKE",
+    "matrix": {
+      "seconds": 713,
+      "km": 9.57
+    },
+    "inbound": {
+      "km": 9.569,
+      "seconds": 713.925,
+      "origin_offset_m": 12,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 8.742,
+      "seconds": 661.439,
+      "origin_offset_m": 25,
+      "destination_offset_m": 12
+    }
+  },
+  {
+    "index": 5,
+    "mode": "MOTORBIKE",
+    "matrix": {
+      "seconds": 734,
+      "km": 10.034
+    },
+    "inbound": {
+      "km": 10.033,
+      "seconds": 734.931,
+      "origin_offset_m": 13,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 11.145,
+      "seconds": 766.753,
+      "origin_offset_m": 25,
+      "destination_offset_m": 13
+    }
+  },
+  {
+    "index": 0,
+    "mode": "CAR",
+    "matrix": {
+      "seconds": 493,
+      "km": 5.63
+    },
+    "inbound": {
+      "km": 5.63,
+      "seconds": 493.164,
+      "origin_offset_m": 5,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 5.828,
+      "seconds": 487.241,
+      "origin_offset_m": 25,
+      "destination_offset_m": 5
+    }
+  },
+  {
+    "index": 1,
+    "mode": "CAR",
+    "matrix": {
+      "seconds": 536,
+      "km": 6.498
+    },
+    "inbound": {
+      "km": 6.498,
+      "seconds": 536.114,
+      "origin_offset_m": 2,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 6.611,
+      "seconds": 527.037,
+      "origin_offset_m": 25,
+      "destination_offset_m": 2
+    }
+  },
+  {
+    "index": 2,
+    "mode": "CAR",
+    "matrix": {
+      "seconds": 337,
+      "km": 3.477
+    },
+    "inbound": {
+      "km": 3.477,
+      "seconds": 337.189,
+      "origin_offset_m": 32,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 2.642,
+      "seconds": 262.02,
+      "origin_offset_m": 25,
+      "destination_offset_m": 32
+    }
+  },
+  {
+    "index": 3,
+    "mode": "CAR",
+    "matrix": {
+      "seconds": 793,
+      "km": 12.205
+    },
+    "inbound": {
+      "km": 12.205,
+      "seconds": 793.945,
+      "origin_offset_m": 21,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 13.081,
+      "seconds": 826.781,
+      "origin_offset_m": 25,
+      "destination_offset_m": 21
+    }
+  },
+  {
+    "index": 4,
+    "mode": "CAR",
+    "matrix": {
+      "seconds": 839,
+      "km": 13.107
+    },
+    "inbound": {
+      "km": 13.106,
+      "seconds": 839.103,
+      "origin_offset_m": 12,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 12.892,
+      "seconds": 815.865,
+      "origin_offset_m": 25,
+      "destination_offset_m": 12
+    }
+  },
+  {
+    "index": 5,
+    "mode": "CAR",
+    "matrix": {
+      "seconds": 736,
+      "km": 10.356
+    },
+    "inbound": {
+      "km": 10.355,
+      "seconds": 736.858,
+      "origin_offset_m": 13,
+      "destination_offset_m": 25
+    },
+    "outbound": {
+      "km": 11.146,
+      "seconds": 764.64,
+      "origin_offset_m": 25,
+      "destination_offset_m": 13
+    }
+  }
+]

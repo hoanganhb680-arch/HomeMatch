@@ -51,6 +51,19 @@ test("routes between selected Hanoi places on a real listing and discards a prev
   await expect(dialog.locator(".journey-route")).toBeVisible();
   await expect(dialog.locator(".journey-estimate")).toContainText("Đi bộ");
   await expect(dialog.locator(".journey-frame")).toHaveAttribute("data-basemap", "detail", {timeout: 30000});
+  if (process.env.LIVE_LOCAL_MATRIX === "1") {
+    const pins = leads.filter(item => item.published_point);
+    expect(pins.length).toBeGreaterThan(1);
+    const compare=dialog.getByLabel("So thời gian tới cùng điểm đến");
+    await expect(compare).toBeVisible({timeout:15000});
+    const choices=compare.getByRole("button");
+    expect(await choices.count()).toBeGreaterThanOrEqual(pins.length);
+    expect(await choices.allTextContents()).toEqual(expect.arrayContaining([expect.stringMatching(/phút/)]));
+    console.log("Travel estimates",await choices.allTextContents());
+  }
+  const extra=dialog.getByLabel("Thời gian dự phòng (phút)");
+  await extra.fill("12");
+  await expect(dialog.getByRole("status").filter({hasText:"Theo giả định"})).toContainText(String(Math.ceil(walking.seconds/60)+12)+" phút");
   const screenshot = process.env.HOMEMATCH_MAP_SCREENSHOTS;
   if (screenshot) await dialog.screenshot({path: screenshot + "/desktop.png"});
   await page.setViewportSize({width: 390, height: 844});
@@ -59,6 +72,7 @@ test("routes between selected Hanoi places on a real listing and discards a prev
   const bikeResponse = await motor;
   const bike = await bikeResponse.json();
   const exchange = bikeResponse.request().postDataJSON();
+  await expect(dialog.getByText(/Theo giả định/)).toContainText(String(Math.ceil(bike.seconds/60)+12)+" phút");
   const external = new URL((await dialog.getByRole("link", {name: /Đối chiếu hai ghim/}).getAttribute("href"))!);
   expect(external.searchParams.get("travelmode")).toBe("two-wheeler");
   for (const end of ["origin", "destination"]) {

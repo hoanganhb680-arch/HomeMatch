@@ -1,7 +1,7 @@
 "use client";
 
 import {Reassessment} from "./reassessment";
-import {tabStorage} from "./tab-storage";
+import {isRequestId, tabStorage} from "./tab-storage";
 import { offerKey } from "./contracts";
 import { ListingPrice } from "./listing-gaps";
 import { useState, type FormEvent } from "react";
@@ -11,6 +11,7 @@ import { isResearchActive, researchJobQuery } from "./research-job";
 
 import { describeSource, ListingGaps, UncertainListings } from "./listing-gaps";
 import { PartialResearch, RemainingReads } from "./partial-research";
+import { DecisionSummary, CostDetails, changesLabel } from "./rental-decision";
 import { ListingJourney } from "./listing-journey";
 
 const statusText: Record<ResearchJob["status"], string> = {
@@ -19,6 +20,22 @@ const statusText: Record<ResearchJob["status"], string> = {
 };
 type HistoryPage = {jobs: ResearchJob[]; next: string | null};
 type SearchDraft = {budget?: string; area?: string; destination?: string; edited?: boolean};
+
+function readDraft(key: string): SearchDraft {
+  let stored: unknown;
+  try { stored = JSON.parse(tabStorage.getItem(key) ?? "null"); }
+  catch { return {}; }
+  if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
+  const {area, budget, destination, edited} = stored as Record<string, unknown>;
+  const amount = typeof budget === "string" ? Number(budget) : NaN;
+  return {
+    area: typeof area === "string" && area.length <= 160 ? area : undefined,
+    budget: typeof budget === "string" && (budget === "" ||
+      (Number.isSafeInteger(amount) && amount > 0 && amount <= 1_000_000_000)) ? budget : undefined,
+    destination: typeof destination === "string" ? destination : undefined,
+    edited: edited === true,
+  };
+}
 
 export function HanoiSearch({ account, searchId, profile, onProfileChanged, initialJob }: {
   account: string; searchId: string; initialJob?: string; profile?: Profile; onProfileChanged: () => Promise<unknown>;
@@ -29,10 +46,7 @@ export function HanoiSearch({ account, searchId, profile, onProfileChanged, init
     return item?.state === "KNOWN" ? String(item.value) : "";
   }
   const draftKey = "homematch-rental-search:" + account + "/" + searchId;
-  const [draft, setDraft] = useState<SearchDraft>(() => {
-    try { return JSON.parse(tabStorage.getItem(draftKey) ?? "{}"); }
-    catch { return {}; }
-  });
+  const [draft, setDraft] = useState(() => readDraft(draftKey));
   const cache = useQueryClient();
   const historyKey = ["research-history", account, searchId];
   const history = useInfiniteQuery({
@@ -56,9 +70,11 @@ export function HanoiSearch({ account, searchId, profile, onProfileChanged, init
   // Use the same overrides for the form and POST. Omitted fields inherit the
   // current profile, whereas an explicit null rent removes the cap.
   const inputs = !editing && (job || jobs.find(item => item.id === jobId))?.inputs;
+  const tried = inputs && inputs.trial_changes;
   const displayed = inputs ? {
-    area: inputs.area ?? undefined,
-    budget: inputs.max_rent_vnd === null ? "" : inputs.max_rent_vnd?.toString(),
+    area: tried && typeof tried["location.area"] === "string" ? tried["location.area"] : inputs.area ?? undefined,
+    budget: tried && typeof tried["budget.max"] === "number" && job && job.report?.decision?.cost_scope==="RENT_ONLY"
+      ? String(tried["budget.max"]) : inputs.max_rent_vnd === null ? "" : inputs.max_rent_vnd?.toString(),
     destination: draft.destination,
   } : draft;
   const {budget: editedBudget, area: editedArea, destination: editedDestination} = displayed;
@@ -95,15 +111,18 @@ export function HanoiSearch({ account, searchId, profile, onProfileChanged, init
   const unavailable = !editing && !!job && !stale && !expired && job.status === "FAILED";
 
   function readPending(): {signature: string; id: string} | null {
-    try { return JSON.parse(tabStorage.getItem(pendingKey) ?? "null"); }
+    try {
+      const pending = JSON.parse(tabStorage.getItem(pendingKey) ?? "null");
+      return isRequestId(pending?.id) && typeof pending.signature === "string" ? pending : null;
+    }
     catch { return null; }
   }
 
-  async function submit(refresh = false) {
+  async function submit(refresh = false, trial?: number) {
     if (busy || !versions) return;
     setBusy(true);
     setError("");
-    const path = refresh && jobId ? "/research/jobs/" + jobId + "/refresh" : "/research/jobs?search_id=" + searchId;
+    const path = trial != null && jobId ? "/research/jobs/" + jobId + "/alternatives/" + trial + "/try" : refresh && jobId ? "/research/jobs/" + jobId + "/refresh" : "/research/jobs?search_id=" + searchId;
     const payload = {expected_versions: versions, ...(!refresh && editedArea !== undefined ? {area: area.trim()} : {}),
       ...(!refresh && editedBudget !== undefined ? {max_rent_vnd: budget ? Number(budget) : null} : {})};
     const signature = JSON.stringify([path, payload]);
@@ -203,9 +222,11 @@ export function HanoiSearch({ account, searchId, profile, onProfileChanged, init
     <p className="sr-only" role="status">{showResults
       ? `Tìm xong. Có ${run.leads.length} tin ưu tiên và ${run.uncertain.length} tin cần kiểm tra giá.`
       : ""}</p>
-    {showResults && <div className="listing-search-results result-reveal">
+    {showResults && <div key={jobId} className="listing-search-results result-reveal">
       {run.incomplete && <p role="status">Lượt đọc kết thúc sớm. Đây là các tin đã đối chiếu được.</p>}
       <RemainingReads report={run} />
+      {job && job.inputs.trial_changes && <p className="budget-context">Đang thử riêng {changesLabel(job.inputs.trial_changes, run.decision?.cost_scope, run.decision?.labels)}. Hồ sơ vẫn giữ nguyên.</p>}
+      <DecisionSummary decision={run.decision} busy={busy || !versions} onTry={i => void submit(true,i)} />
       {availableSources < publishers.length && <p className="notice" role="status">
         Đã đọc được {availableSources}/{publishers.length} nguồn. Kết quả bên dưới đến từ các nguồn đã phản hồi.
       </p>}
@@ -223,10 +244,11 @@ export function HanoiSearch({ account, searchId, profile, onProfileChanged, init
         </label>
         <ol>{run.leads.map(row => <li key={offerKey(row)}><a href={row.url} target="_blank" rel="noreferrer">{row.title}</a>
           <p><ListingPrice lead={row} /></p>
+          <CostDetails lead={row} decision={run.decision} />
           <ListingGaps lead={row} minimum={run.min_floor_area_m2} conditions={run.condition_details ?? run.unverified_conditions} />
           {row.street_address && <p>Địa chỉ theo tin · {row.street_address} · <a target="_blank" rel="noreferrer"
             href={mapLink(row.street_address, row.published_ward, row.published_district || row.published_locality, row.published_region)}>{destination.trim() ? "Xem đường đi" : "Xem địa chỉ"} ↗</a></p>}
-          <ListingJourney account={account} lead={row} leads={run.leads} target={destination} initialMode={preference("commute.mode")} />
+          <ListingJourney account={account} lead={row} leads={run.leads} matrix={run.decision?.matrix_enabled} target={destination} initialMode={preference("commute.mode")} />
           <p>{row.source}{row.publisher_origin && " ghi nguồn " + row.publisher_origin}
             {row.posted_on && <> · Đăng ngày <time dateTime={row.posted_on}>{row.posted_on.split("-").reverse().join("/")}</time></>}</p></li>)}</ol>
       </> : run.uncertain.length === 0 && <p>Chưa thu được tin có bằng chứng giá phù hợp từ các nguồn đã đọc.</p>}

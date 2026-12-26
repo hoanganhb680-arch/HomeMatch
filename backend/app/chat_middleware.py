@@ -168,6 +168,8 @@ def _with_profile(request, turn, gemini: bool):
         and context["eligible_question_fields_if_resumed"] == context["eligible_question_fields"]
     ):
         del context["eligible_question_fields_if_resumed"]
+    if gemini and getattr(turn, "trial_options", None):
+        context["available_trials"] = turn.trial_options
     # Inject untrusted context as a data message only. The checkpoint stores the short
     # dialogue and paired tool exchanges, not an extra copy of long-term memory.
     messages = list(request.messages)

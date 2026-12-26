@@ -17,7 +17,7 @@ from .research_binding import (
     index_document,
     short_quotes,
 )
-from .research_linked import AUDITS, REVIEWS
+from .research_linked import AUDITS, REVIEWS, audit_instruction, review_instruction
 from .research_local import (
     Basis,
     Loopback,
@@ -32,7 +32,16 @@ from .research_normalize import Review as RentAudit
 from .research_normalize import Statement, bind_statement, rent_clause, stated_number, written_rent
 from .research_offer_reader import Inventory, decode_receipt, encode_receipt, select_offer
 from .research_reader import READ_INSTRUCTIONS, Reading, interpret
-from .research_runtime import MODEL_LIMIT, ModelWindow, configured_reader, reader_revision
+from .research_runtime import (
+    DECISION_REVISION,
+    MODEL_ATTEMPT_SECONDS,
+    MODEL_LIMIT,
+    ModelWindow,
+    configured_reader,
+    decision_reader,
+    inference_window,
+    reader_revision,
+)
 from .research_terms import Check, Terms, reconcile
 
 
@@ -168,10 +177,12 @@ class ResearchModel:
         ):
             # Slot order affects the actual inference, even for identical documents.
             identity.append(list(data))
+        if decision_reader() and (task in REVIEWS or task in AUDITS):
+            identity.append(DECISION_REVISION)
         if task in REVIEWS:
-            identity.append(REVIEWS[task])
+            identity.append(review_instruction(task))
         elif task in AUDITS:
-            identity.append(AUDITS[task][1])
+            identity.append(audit_instruction(task))
         return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
     async def call(self, task, data, schema, parse, *, retry_transport=False):
@@ -218,11 +229,15 @@ class ResearchModel:
         return await self._dispatch(invoke, task, data, schema, parse, key)
 
     async def _dispatch(self, invoke, task, data, schema, parse, key, metrics=None):
+        timeout = (
+            inference_window(self.events) if isinstance(invoke, Loopback) else MODEL_ATTEMPT_SECONDS
+        )
+        if not timeout:
+            return None
         window = self.hooks.reserve_model(task, key) if self.hooks else True
         if not window:
             return None
         event = {"key": key, "task": task, "status": "STARTED"}
-        timeout = 7.0
         if isinstance(window, ModelWindow):
             remaining = max(0, window.deadline - time.time())
             event["remaining_ms"] = int(remaining * 1000)

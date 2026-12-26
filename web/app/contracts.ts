@@ -38,6 +38,7 @@ export type CriterionGap = {
   observed?: number | string | boolean | null;
   reason?: "RENT_BASIS" | "TOTAL_COST" | "COST_SCOPE" | "CONFLICT" | null;
 };
+export const travelModes = {WALK: "Đi bộ", MOTORBIKE: "Xe máy", BICYCLE: "Xe đạp", CAR: "Ô tô"};
 export type MapPoint = {lat: number; lon: number};
 export type MapPlace = MapPoint & {label: string; kind: string};
 export type MapJourney = {km: number; seconds: number; path: [number, number][]; origin_offset_m: number; destination_offset_m: number};
@@ -50,6 +51,8 @@ export type RentalLead = {
   room_code?: string | null;
   offer_excerpt?: string | null;
   match_group?: "MATCHES_LISTING" | "NEEDS_VERIFICATION" | "SUGGESTION" | "EXCLUDED" | null;
+  cost?: {occupants: number|null; rent_vnd: number; room_fee_vnd: number; person_fee_vnd: number;
+    monthly_floor: number; high_month_floor: number; complete: boolean; headroom_vnd: number|null} | null;
   monthly_min_vnd?: number | null;
   room_fee_vnd?: number;
   person_fee_vnd?: number;
@@ -61,7 +64,7 @@ export type RentalLead = {
   scope_excerpt?: string | null;
   reader_review?: boolean;
   reader_notes?: {kind: string; quote: string; amount: number | null}[];
-  availability?: "PUBLISHED_VACANT" | "UNCONFIRMED";
+  availability?: "PUBLISHED_VACANT" | "UNCONFIRMED" | "WITHDRAWN" | "DISPUTED";
   published_point?: MapPoint | null;
   url: string; title: string; source: string; price_quote: string; rent_vnd: number;
   attribution?: string | null;
@@ -80,7 +83,19 @@ export type RentalLead = {
 };
 export type ResearchSource = {name: string; status: string; read: number | null; hits?: number; admitted?: number; new_listings?: number};
 export type ResearchActivity = { attempted: number; completed: number; discovery: number; detail: number };
+export type TrialChanges = Record<string, number | string | string[] | null>;
+export type SearchDecision = {
+  reason: "MATCHES" | "PARTIAL" | "VERIFY" | "LIMITS" | "COVERAGE";
+  observations: number; limited: boolean; withdrawn: number;
+  cost_scope?: string | null;
+  labels?: Record<string, string>;
+  missing: Record<string, number>; violations: Record<string, number>;
+  alternatives: {changes: TrialChanges; units: number; offers: number; example: string}[];
+  matrix_enabled?: boolean; journey?: string;
+  routes?: {key:string; seconds:number; km:number; mode:keyof typeof travelModes; destination:string}[];
+};
 export type ChatResearch = {
+  decision?: SearchDecision;
   schema_version?: number;
   stop_reason?: string;
   summary?: { assessed: number; matched: number; published_vacant: number; identified_units: number };
@@ -105,7 +120,7 @@ export type ResearchJob = {
   id: string; origin: string; search_id: string; status: ChatResearch["status"]; created_at: number;
   expires_at: number | null; versions: Versions; report?: SourceReport;
   progress?: ResearchSource[];
-  inputs: {area?: string | null; max_rent_vnd?: number | null};
+  inputs: {area?: string | null; max_rent_vnd?: number | null; trial_changes?: TrialChanges};
 };
 export type Message = { id: string; role: "user" | "assistant"; text: string; created_at: number; profile_written?: boolean; research?: ChatResearch; research_job_id?: string; research_versions?: Versions; research_expires_at?: number | null };
 export type Thread = Conversation & { messages: Message[]; active_run_id: string | null };

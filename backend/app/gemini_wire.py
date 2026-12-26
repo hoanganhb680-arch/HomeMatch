@@ -6,6 +6,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, ValidationError, model_validator
 
 from .domain import (
+    BUDGET_AMOUNTS,
+    COST_SCOPE,
     FIELD_POLICIES,
     ExactText,
     Operation,
@@ -36,7 +38,10 @@ chưa hỗ trợ (OUTSIDE_CATALOG).
 Một mệnh đề có thể tạo nhiều phần tử criteria dùng chung evidence_text. Số tiền
 (budget.target hoặc budget.max) và những gì số tiền bao gồm (budget.cost_scope)
 là hai dữ kiện độc lập. Khi nói rõ cả hai, ghi chúng trong cùng scope theo đúng
-bằng chứng. Nếu chỉ sửa số tiền thì giữ phạm vi đang áp dụng. Không chuyển phạm vi
+bằng chứng. Phạm vi có thể được chốt trước khi biết số tiền. Khi người thuê đã
+xác định rõ khoản nào sẽ bị giới hạn và yêu cầu hỏi lại số tiền, lưu phạm vi
+ngay từ lời họ trong lượt này. Không suy ra phạm vi từ câu hỏi do trợ lý tự đặt
+hoặc chỉ từ mục đích tìm nhà. Nếu chỉ sửa số tiền thì giữ phạm vi đang áp dụng. Không chuyển phạm vi
 của một mức giá sang mức giá khác trong cùng câu. Ví dụ các cặp field=value cần ghi cho cùng một câu:
 - "Chấp nhận giá thuê đến 6,5 triệu" → budget.max=6500000 và budget.cost_scope=RENT_ONLY.
 - "Mong chi cả phí khoảng 5 triệu" → budget.target=5000000 và budget.cost_scope=TOTAL_COST.
@@ -83,6 +88,8 @@ Người thuê nói sẽ tự tìm, trích lời người khác hoặc hỏi gi�
 
 {PREFERENCE_RULES}Không đổi giá trị gốc của relative update khi có xung đột version.
 Kiểm tra hồ sơ sau cập nhật có phản ánh đủ yêu cầu và thứ tự ưu tiên trước khi tìm hay hỏi.
+Tách các mệnh đề độc lập, kể cả khi câu cuối là một giả định. Trả lời phần
+hỏi thông tin trong information_answer, không kể lại thao tác lưu vào câu trả lời.
 Không trì hoãn phần đã chốt để đợi câu trả lời. Nội dung reply_text không sửa được hồ sơ.
 Để claims_profile_write=false và giao xác nhận lưu cho backend sau khi có receipt.
 information_answer chỉ chứa câu hỏi và đáp án độc lập với việc lấy tin, kể cả khi có sửa hồ sơ.
@@ -96,7 +103,7 @@ Chỉ DISCOVERY có thể thiếu field. Khi được yêu cầu hỏi lại, d�
 cùng chỉ thị RESUME_QUESTIONS có căn cứ. Không lặp câu hỏi đang chờ, hỏi lại field đã skip/defer
 hoặc mặc định lâu dài trừ khi người thuê muốn chốt lại. Nếu thiếu eligible_question_fields_if_resumed,
 dùng eligible_question_fields. Chỉ hiểu “có” khi tham chiếu đã rõ.
-Khi CONTINUE vẫn cần đợi câu trả lời, có questions. Khi tiếp tục tìm với thông tin hiện có, để rỗng.
+Nếu điều kiện chờ vẫn chưa thỏa, chọn WAIT_FOR_CLARIFICATION. Với CONTINUE, không đặt thêm câu hỏi.
 Chỉ đọc hồ sơ qua get_preferences khi cần. Dùng recall_context=true khi được phép và người thuê
 thực sự cần thông tin đã trao đổi mà bối cảnh hiện tại chưa có.
 """
@@ -104,7 +111,7 @@ thực sự cần thông tin đã trao đổi mà bối cảnh hiện tại chư
 QUESTION_MARKS = "?？"
 
 
-def gemini_generation_schema(schema: dict) -> dict:
+def gemini_generation_schema(schema: dict, *, trials: bool = False) -> dict:
     """Keep structural choices for generation; F01 validates bounds before every write."""
     constraints = {
         "minItems",
@@ -141,6 +148,13 @@ def gemini_generation_schema(schema: dict) -> dict:
         # The generation contract always asks for the proposed value explicitly.
         # Null remains valid for non-SET operations and relative changes.
         catalog_operation["required"] = [*catalog_operation["required"], "value"]
+        catalog_operation["properties"]["strength"]["description"] = (
+            "For each adopted constraint decide independently: HARD when a violation is "
+            "unacceptable, SOFT when negotiable, null when not stated. A hypothetical "
+            "comparison does not change the strength of a separate constraint."
+        )
+    if not trials:
+        result["properties"].pop("try_alternative", None)
     result["propertyOrdering"] = list(result["properties"])
     if "listing_request_quote" in result["properties"]:
         # Generate a typed reference only. A union with a free string made the
@@ -148,7 +162,10 @@ def gemini_generation_schema(schema: dict) -> dict:
         # legacy verbatim quotes, never reinterpret a string as authorization.
         evidence = result["properties"]["listing_request_quote"]
         evidence["anyOf"] = [v for v in evidence["anyOf"] if v.get("type") != "string"]
-        evidence["description"] = "Reference the current message. Null for KEEP_SEARCH_STATE."
+        evidence["description"] = (
+            'Use {"turn":"CURRENT"} for every search decision including waiting for an answer '
+            "or postponing. Null only for KEEP_SEARCH_STATE."
+        )
         # Put the no-answer branch first. Listing requests already have a dedicated reply.
         info = result["properties"]["information_answer"]
         info["anyOf"].sort(key=lambda variant: variant.get("type") != "null")
@@ -186,21 +203,6 @@ BASIS_DESCRIPTION = (
 
 class GeminiObject(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
-
-class SearchReview(GeminiObject):
-    """Reconcile the current message as a whole without changing the renter profile."""
-
-    decision: Literal[
-        "WAIT_FOR_CLARIFICATION",
-        "POSTPONE",
-        "CONTINUE",
-        "REQUEST_LISTINGS_NOW",
-        "KEEP_SEARCH_STATE",
-    ]
-    evidence: str = Field(
-        description="Verbatim current message phrase supporting this decision. Empty if none."
-    )
 
 
 class CurrentRequest(GeminiObject):
@@ -334,7 +336,7 @@ class BudgetEvidence(GeminiObject):
         patch: GeminiTurnPatch,
         message: str,
         excerpts: list[str],
-        parent: GeminiCatalogCriterion,
+        parent: GeminiCatalogCriterion | None,
     ):
         # A copied amount is not independent evidence for what it covers.
         if (
@@ -352,11 +354,39 @@ class BudgetEvidence(GeminiObject):
             field="budget.cost_scope",
             value=self.basis,
             evidence_text=self.component,
-            scope=parent.scope,
-            scope_evidence=parent.scope_evidence,
+            scope=parent.scope if parent else Scope.CURRENT_SEARCH,
+            scope_evidence=parent.scope_evidence if parent else None,
             basis="STATED",
         )
         return patch.model_copy(update={"criteria": [*patch.criteria, basis]})
+
+
+class SearchReview(GeminiObject):
+    """Review delegation and any explicit cost subject. The runtime validates all evidence."""
+
+    decision: Literal[
+        "WAIT_FOR_CLARIFICATION",
+        "POSTPONE",
+        "CONTINUE",
+        "REQUEST_LISTINGS_NOW",
+        "KEEP_SEARCH_STATE",
+    ]
+    evidence: str = Field(
+        description="Verbatim current message phrase supporting this decision. Empty if none."
+    )
+    budget: BudgetEvidence | None = Field(
+        default=None,
+        description="Only when waiting for a price, give the expense named by the renter. Never infer it from the rental context.",
+    )
+
+    def pending_basis(self, patch, message, items):
+        if not self.budget or self.decision != "WAIT_FOR_CLARIFICATION":
+            return patch
+        # A standalone expense must not rebind an existing price or override an edit.
+        fields = BUDGET_AMOUNTS | {COST_SCOPE}
+        if fields.intersection(items) or any(item.field in fields for item in patch.criteria):
+            return patch
+        return self.budget.supplement(patch, message, [message], None)
 
 
 class ScopeDecision(GeminiObject):
@@ -425,13 +455,18 @@ class GeminiReply(GeminiObject):
         description="Apply every new or changed preference in the current message before deciding to search. Include option_order for ranked alternatives. Null only when the saved profile needs no edits.",
     )
     search_decision: Literal[
+        "KEEP_SEARCH_STATE",
         "WAIT_FOR_CLARIFICATION",
         "REQUEST_LISTINGS_NOW",
         "CONTINUE",
         "POSTPONE",
-        "KEEP_SEARCH_STATE",
     ] = Field(
-        description="REQUEST_LISTINGS_NOW delegates an actual search to the connected listings service, including requests phrased as questions. WAIT_FOR_CLARIFICATION waits for a meaningful clarification or an unmet condition set by the renter. CONTINUE uses a relevant answer in this turn and launches if the renter's waiting condition is met. POSTPONE defers it. KEEP_SEARCH_STATE is for a turn unrelated to the pending request."
+        description=(
+            "Use KEEP_SEARCH_STATE for edits, informational questions and comparisons without "
+            "delegation, even when asking a follow-up. WAIT_FOR_CLARIFICATION requires a delegated "
+            "search pending an answer. REQUEST_LISTINGS_NOW delegates a search now, including "
+            "requests phrased as questions. CONTINUE answers a pending request. POSTPONE defers it."
+        )
     )
     listing_request_quote: CurrentRequest | str | None = Field(
         default=None,
@@ -469,6 +504,21 @@ class GeminiReply(GeminiObject):
     deferred_fields: list[str] = Field(default_factory=list)
     claims_profile_write: bool = False
 
+    try_alternative: int | None = Field(
+        default=None,
+        ge=1,
+        strict=True,
+        description=(
+            "One-based index in available_trials ONLY if the current user explicitly asks "
+            "to run one of these alternatives once. For this use REQUEST_LISTINGS_NOW, "
+            "quote the current request and set preference_patch to null. For hypothetical "
+            "comparisons answer from available_trials without requesting listings or editing. "
+            "Use null when changing saved preferences or otherwise."
+        ),
+    )
+    _source_job: str | None = PrivateAttr(default=None)
+
+    _review_failed: bool = PrivateAttr(default=False)
     _rejected_questions: int = PrivateAttr(default=0)
 
     @model_validator(mode="wrap")
@@ -522,6 +572,32 @@ class GeminiReply(GeminiObject):
             )
         return self
 
+    def needs_edit_review(self, message: str) -> bool:
+        """Check for an unstaged claim or a partially answered mixed request."""
+        if self.search_decision != "KEEP_SEARCH_STATE" or self.directive:
+            return False
+        if self.preference_patch and any(
+            c.basis == "STATED" for c in self.preference_patch.criteria
+        ):
+            return False
+        if self.claims_profile_write:
+            return True
+        if not self.information_answer:
+            return False
+        parts = message_segments(message)
+        if len(parts) < 2:
+            return False
+        quotes = (
+            [c.evidence_text for c in self.preference_patch.criteria]
+            if self.preference_patch
+            else []
+        )
+        quotes.append(self.information_answer.question_quote)
+        return any(
+            not any(contains_quote(part, quote) or contains_quote(quote, part) for quote in quotes)
+            for part in parts
+        )
+
     def proposed_changes(self) -> GeminiTurnPatch | None:
         """Check new model decisions at execution time, never on checkpoint load."""
         patch = self.preference_patch
@@ -571,10 +647,17 @@ class GeminiReply(GeminiObject):
         if evidence != "GROUNDED":
             # Never repair an out-of-turn quote into new authority.
             return evidence == "MISSING"
+        # A reference to a mixed message does not distinguish answering a
+        # comparison from authorization to start (or queue) a real search.
+        if self.search_decision != "POSTPONE" and (
+            self.information_answer
+            or (self.preference_patch and self.preference_patch.contains_exploration())
+        ):
+            return True
+        if self.questions and self.search_decision in {"REQUEST_LISTINGS_NOW", "CONTINUE"}:
+            return True
         if self.search_decision != "REQUEST_LISTINGS_NOW":
             return False
-        if self.questions:
-            return True
         quote = self.listing_request_quote
         if len(segments) < 2 or not isinstance(quote, str):
             return False
@@ -702,6 +785,42 @@ class GeminiReply(GeminiObject):
         if self.evidence_segment is not None:
             raise ValueError("directive evidence requires a directive")
         return None
+
+    def without_search(self, text: str, *, unresolved: bool = False):
+        """Keep independently grounded content. Never convert a rejected trial to a job."""
+        reply = self.filtered_reply(text).model_copy(
+            update={
+                "search_decision": "KEEP_SEARCH_STATE",
+                "listing_request_quote": None,
+                "search_evidence_segment": None,
+                "try_alternative": None,
+            }
+        )
+        reply._review_failed = unresolved
+        return reply
+
+    def unresolved_search(self, envelope: Envelope) -> bool:
+        if self._review_failed:
+            return True
+        expected = SEARCH_DIRECTIVES.get(self.search_decision)
+        directive = envelope.user_directive
+        return expected is not None and (directive is None or directive.kind != expected)
+
+    def authorize_trial(self, source, alternatives, text):
+        if (
+            not source
+            or self.try_alternative is None
+            or self.try_alternative > len(alternatives)
+            or self.preference_patch is not None
+            or self.claims_profile_write
+            or self.search_decision != "REQUEST_LISTINGS_NOW"
+            or self.questions
+            or self.rejected_questions
+            or not self.search_evidence(text, message_segments(text))
+        ):
+            raise ValueError("invalid one-off search selection")
+        self._source_job = source
+        return self
 
 
 def message_segments(text: str) -> list[str]:
