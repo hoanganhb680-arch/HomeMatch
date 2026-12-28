@@ -1,4 +1,5 @@
 import { signInFromHome } from "./sign-in";
+import type { Thread } from "../app/contracts";
 import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -145,13 +146,22 @@ test("Graphiti ingestion, recall from another conversation, and physical delete"
   await page.getByRole("button", {name: "Về trò chuyện"}).click();
   const first = resumeThread ? {id: resumeThread} : await newChat(page);
   if (!resumeThread) {
-    await ask(page, "Khi chọn chỗ thuê mình hay mang laptop ra làm việc ở quán cà phê Mây Hổ Phách. Nhớ tên quán giúp mình nhé.");
+    const {run} = await ask(page, "Khi chọn chỗ thuê mình hay mang laptop ra làm việc ở quán cà phê Mây Hổ Phách. Nhớ tên quán giúp mình nhé.");
+    expect(run.result.receipts).toEqual([]);
   }
+  // An earlier interrupted audit may already have written identical text.
+  // Graphiti uses the originating user message ID as the episode name.
+  const response = await page.request.get("/api/v1/conversations/" + first.id);
+  expect(response.ok()).toBeTruthy();
+  const thread: Thread = await response.json();
+  const message = thread.messages.find(m => m.role === "user" && /Mây Hổ Phách/iu.test(m.text));
+  if (!message || !/^[a-f0-9-]{36}$/i.test(message.id)) throw new Error("Missing memory episode key");
   const redis = (command: string, ...args: string[]) =>
     execFileSync("docker", ["exec", process.env.HOMEMATCH_AUDIT_FALKORDB!, "redis-cli", "--raw", command, ...args],
       {encoding: "utf8", timeout: 5000});
   const findGraph = () => graphNames().find(name =>
-    /Mây Hổ Phách/u.test(redis("GRAPH.RO_QUERY", name, "MATCH (e:Episodic) RETURN e.content ORDER BY e.created_at DESC LIMIT 10")));
+    /Mây Hổ Phách/u.test(redis("GRAPH.RO_QUERY", name,
+      `MATCH (e:Episodic {name:'${message.id}'}) RETURN e.content`)));
   await expect.poll(() => !!findGraph(), {timeout: 65000, intervals: [2000, 3000, 5000]}).toBe(true);
   const graph = findGraph()!;
   const second = await newChat(page);

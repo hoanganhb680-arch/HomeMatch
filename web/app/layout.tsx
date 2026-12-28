@@ -8,6 +8,7 @@ import "./research-preview.css";
 import "./motion.css";
 import "./rentals.css";
 import "./studio.css";
+import "./discovery.css";
 
 // Vendored from @fontsource/be-vietnam-pro 5.3.1 under OFL-1.1 (fonts/OFL.txt).
 const latin = localFont({

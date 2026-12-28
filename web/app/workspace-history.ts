@@ -8,29 +8,29 @@ type Route = {
   view: View;
   drawer: Panel | null;
   scope: ViewScope;
-  job?: {id: string; search: string};
+  job?: {id: string; search: string; region?: string};
   origin?: {view: View; scope: ViewScope};
 };
-type Layer = {close: () => void};
-type Entry = {route: Route; modal: boolean};
+type Layer = {close: () => void; depth: number};
+type Entry = {route: Route; modal: number};
 type Register = (layer: Layer) => () => void;
 
 export const BackLayer = createContext<Register | null>(null);
 
 // Editors and confirmation dialogs consume one Back step. Their payloads
 // and callbacks are never serialized or replayed by Forward.
-export function useBackLayer(open: boolean, close: () => void) {
+export function useBackLayer(open: boolean, close: () => void, depth=1) {
   const register = useContext(BackLayer);
   const latest = useRef(close);
   useLayoutEffect(() => { latest.current = close; });
   useLayoutEffect(() => {
-    if (open) return register?.({close: () => latest.current()});
-  }, [open, register]);
+    if (open) return register?.({depth, close: () => latest.current()});
+  }, [open, register, depth]);
 }
 
 function same(a: Entry, b: Entry) {
   return a.modal === b.modal && a.route.thread === b.route.thread && a.route.view === b.route.view &&
-    a.route.drawer === b.route.drawer && a.route.scope === b.route.scope && a.route.job?.id === b.route.job?.id;
+    a.route.drawer === b.route.drawer && a.route.scope === b.route.scope && a.route.job?.id === b.route.job?.id && a.route.job?.region === b.route.job?.region;
 }
 
 export function useWorkspaceHistory(route: Route, ready: boolean, restore: (route: Route) => void) {
@@ -58,6 +58,10 @@ export function useWorkspaceHistory(route: Route, ready: boolean, restore: (rout
         setRefresh(value => value + 1);
         return;
       }
+      if (latest.current.layer && entry.modal && entry.modal < latest.current.layer.depth) {
+        latest.current.layer.close();
+        return;
+      }
       latest.current.layer?.close();
       latest.current.restore(entry.route);
     }
@@ -68,7 +72,7 @@ export function useWorkspaceHistory(route: Route, ready: boolean, restore: (rout
   const [, setRefresh] = useState(0);
   useLayoutEffect(() => {
     if (!ready || stack.returning) return;
-    const entry = {route, modal: !!layer};
+    const entry = {route, modal: layer?.depth ?? 0};
     const current = stack.entries[stack.index];
     if (current && same(current, entry)) return;
     const previous = stack.entries[stack.index - 1];

@@ -1,3 +1,4 @@
+import { ExploreOffers } from "./explore-offers";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api, type ChatResearch, type Message, type ResearchJob, type Thread, type Versions } from "./contracts";
@@ -8,7 +9,7 @@ import { RentalShortlist } from "./rental-shortlist";
 import { isResearchActive, researchJobQuery } from "./research-job";
 
 export function ChatResearchResult({ account, threadId, message, versions, onOpen }: {
-  account: string; threadId: string; message: Message; versions?: Versions; onOpen: (id: string) => void;
+  account: string; threadId: string; message: Message; versions?: Versions; onOpen: (id: string, region?: string) => void;
 }) {
   const client = useQueryClient();
   const id = message.research_job_id;
@@ -53,7 +54,7 @@ export function ChatResearchResult({ account, threadId, message, versions, onOpe
   if (!snapshot) return null;
   const recorded = currentJob?.versions ?? message.research_versions;
   const expiresAt = currentJob?.expires_at ?? message.research_expires_at;
-  const report = expiresAt && expiresAt * 1000 <= Date.now()
+  const report: ChatResearch = expiresAt && expiresAt * 1000 <= Date.now()
     ? {status: "EXPIRED" as const}
     : recorded && versions && (versions.current_search !== recorded.current_search || versions.persistent !== recorded.persistent)
     ? {status: "STALE" as const}
@@ -62,7 +63,14 @@ export function ChatResearchResult({ account, threadId, message, versions, onOpe
     : snapshot;
 
   return <div className="chat-research-result">
-    <ChatListings report={report} account={account} />
+    {id && report.status === "COMPLETED" && report.area && !!report.region_options?.length &&
+      <div role="group" aria-label="Xác định khu vực tìm trọ">
+        <p>“{report.area}” có ở nhiều tỉnh, thành. Chọn nơi bạn muốn thuê để mở mẫu tìm lại. Hồ sơ đã lưu vẫn giữ nguyên.</p>
+        {report.region_options.map(region => <button type="button" key={region} className="text-button"
+          disabled={report.area!.length + region.length + 2 > 160}
+          onClick={() => onOpen(id, region)}>{region}</button>)}
+      </div>}
+    <ChatListings jobId={id} report={report} account={account} />
     {id && <div className="chat-research-actions">
       {isResearchActive(report.status) && <button type="button" className="text-button" disabled={busy}
         onClick={() => void cancel()}>Dừng tìm tin</button>}
@@ -73,7 +81,7 @@ export function ChatResearchResult({ account, threadId, message, versions, onOpe
   </div>;
 }
 
-function ChatListings({ report, account }: { report: ChatResearch; account: string }) {
+function ChatListings({ report, account, jobId }: { jobId?:string; report: ChatResearch; account: string }) {
   if (isResearchActive(report.status)) return <section className="chat-research-progress" aria-label="Tiến độ tìm phòng">
     <h3><Icon name="search" /> Đang tìm phòng</h3>
     <div role="status">
@@ -95,6 +103,7 @@ function ChatListings({ report, account }: { report: ChatResearch; account: stri
 
   const leads = report.leads ?? [];
   return <section className="chat-listings result-reveal" aria-label="Kết quả tìm phòng">
+    {jobId && <ExploreOffers key={jobId} jobId={jobId} account={account} leads={leads}/>}
     <RentalShortlist key={account} account={account} report={report} leads={leads} />
     <UncertainListings leads={report.uncertain} minimum={report.min_floor_area_m2}
       conditions={report.condition_details ?? report.unverified_conditions} expand={!leads.length} />

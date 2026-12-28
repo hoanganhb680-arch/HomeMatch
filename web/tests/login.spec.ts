@@ -1,4 +1,24 @@
 import { expect, test } from "@playwright/test";
+import { signInFromHome } from "./sign-in";
+
+test("session changes reach open tabs without a reload or interaction", async ({ page, context }) => {
+  const login = page.getByRole("button", {name:"Đăng nhập", exact:true});
+  const primary = process.env.HOMEMATCH_LOGIN_USERNAME ?? "an";
+  await signInFromHome(page, primary);
+  await expect(page.locator(".account")).toBeVisible();
+  const peer = await context.newPage();
+  await peer.goto("/");
+  await expect(peer.locator(".account")).toBeVisible();
+  await page.getByRole("button", {name:"Thoát", exact:true}).click();
+  await expect(login).toBeVisible();
+  await expect(peer.getByRole("button", {name:"Đăng nhập", exact:true})).toBeVisible();
+  await expect(peer.locator(".main-panel")).toHaveCount(0);
+  await signInFromHome(page, "binh");
+  await expect(page.locator(".account")).toBeVisible();
+  await expect(peer.locator(".account")).toHaveText(await page.locator(".account").textContent() ?? "");
+  await peer.getByRole("button", {name:"Thoát",exact:true}).click();
+  await expect(login).toBeVisible();
+});
 
 test("sign-in supports keyboard, password visibility, errors, and a narrow viewport", async ({ page }) => {
   const username = process.env.HOMEMATCH_LOGIN_USERNAME ?? "an";

@@ -42,8 +42,8 @@ type Assessment = {
     reason: string; quote: string | null }[];
 };
 
-export function ManualAssessmentPanel({ account, searchId, profile, fields, onProfileChanged, initialJob }: {
-  account: string; searchId: string; initialJob?: string; profile?: Profile; fields: Field[]; onProfileChanged: () => Promise<unknown>;
+export function ManualAssessmentPanel({ account, searchId, profile, fields, onProfileChanged, initialJob, initialRegion }: {
+  account: string; searchId: string; initialJob?: string; initialRegion?: string; profile?: Profile; fields: Field[]; onProfileChanged: () => Promise<unknown>;
 }) {
   const versions = profile?.versions;
   const draftKey = "homematch-assessment:" + account + "/" + searchId;
@@ -111,7 +111,7 @@ export function ManualAssessmentPanel({ account, searchId, profile, fields, onPr
   }
 
   return <section className="preferences profile-panel manual-assessment">
-    <HanoiSearch key={JSON.stringify([account, searchId, initialJob])} initialJob={initialJob} account={account} searchId={searchId} profile={profile} onProfileChanged={onProfileChanged} />
+    <HanoiSearch key={JSON.stringify([account, searchId, initialJob, initialRegion])} initialRegion={initialRegion} initialJob={initialJob} account={account} searchId={searchId} profile={profile} onProfileChanged={onProfileChanged} />
     <h2>Đối chiếu tin thuê</h2>
     <p className="subdued">Dán tin và chọn thông tin ghi rõ trong đó để so với hồ sơ hiện tại.</p>
     <form onSubmit={submit} onChange={updateDraft} aria-busy={busy}>

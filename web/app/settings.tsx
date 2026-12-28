@@ -14,16 +14,25 @@ const deletionLabels: Record<string, string> = {
   NEEDS_RECONCILIATION: "Đang chờ đối soát kết quả xóa với dịch vụ bộ nhớ.",
 };
 
-export function MemorySettings({ account }: { account: string }) {
+export function MemorySettings({ account, guest }: { account: string; guest?: boolean }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const changing = useRef(false);
+  const [submitted, setSubmitted] = useState<Privacy["deletion"] | null>(null);
+  const isOlder = (deletion?: Privacy["deletion"]) =>
+    !!submitted && deletion?.id !== submitted.id &&
+    !(deletion?.requested_at && submitted.requested_at && deletion.requested_at > submitted.requested_at);
   const privacy = useQuery({
     queryKey: ["privacy", account], queryFn: () => api<Privacy>("/privacy", { expectedAccount: account }),
-    refetchInterval: query => deletingStates.includes(query.state.data?.deletion.status ?? "") ? 1500 : false,
+    refetchInterval: query => isOlder(query.state.data?.deletion) ||
+      deletingStates.includes(query.state.data?.deletion.status ?? "") ? 1500 : false,
   });
-  const settings = privacy.data;
+  // Do not let a cached completion from the prior consent cycle confirm
+  // the current request while the privacy endpoint catches up.
+  const settings = privacy.data && submitted && isOlder(privacy.data.deletion)
+    ? {...privacy.data, memory_enabled: false, deletion: submitted}
+    : privacy.data;
   const boundElsewhere = settings?.bound_provider && settings.bound_provider !== settings.provider;
 
   async function change(enabled?: boolean) {
@@ -32,8 +41,13 @@ export function MemorySettings({ account }: { account: string }) {
     setBusy(true);
     setProblem("");
     try {
-      if (enabled === undefined) await api("/memory/long-term", { method: "DELETE", expectedAccount: account });
-      else await api("/privacy", { method: "PATCH", expectedAccount: account, body: JSON.stringify({ memory_enabled: enabled }) });
+      if (enabled === undefined) {
+        const deletion = await api<Privacy["deletion"]>("/memory/long-term", { method: "DELETE", expectedAccount: account });
+        setSubmitted(deletion);
+      } else {
+        await api("/privacy", { method: "PATCH", expectedAccount: account, body: JSON.stringify({ memory_enabled: enabled }) });
+        setSubmitted(null);
+      }
       setConfirmDelete(false);
     } catch {
       setProblem("Chưa xác nhận được thay đổi. HomeMatch đang kiểm tra lại cài đặt.");
@@ -53,6 +67,7 @@ export function MemorySettings({ account }: { account: string }) {
         onClick={() => void privacy.refetch()}>Thử lại</button></p>}
       {problem && <p className="alert" role="alert">{problem}</p>}
       {settings && <>
+        {guest && <p className="notice">Tạo tài khoản trước khi bật bộ nhớ để có thể quản lý và xóa dữ liệu sau khi hết phiên khách.</p>}
         <p className="subdued">{{
           graphiti: "Bộ nhớ lưu trên máy này qua Graphiti. Nội dung cần xử lý được gửi tới Gemini khi bạn bật bộ nhớ.",
           zep: "Bộ nhớ lưu tại dịch vụ Zep khi bạn bật bộ nhớ.",
@@ -61,7 +76,7 @@ export function MemorySettings({ account }: { account: string }) {
         {boundElsewhere && <p className="notice">{settings.bound_provider === "unresolved" ? "Một yêu cầu bộ nhớ cũ cần đối soát trước khi bật lại dịch vụ." : `Bộ nhớ hiện gắn với ${settings.bound_provider}. Để xử lý dữ liệu đã lưu, cần chạy lại dịch vụ đã liên kết.`}</p>}
         <label className="check">
           <input type="checkbox" role="switch" className="memory-switch" checked={settings.memory_enabled}
-            disabled={busy || Boolean(boundElsewhere && !settings.memory_enabled) || !["NOT_REQUESTED", "COMPLETED"].includes(settings.deletion.status)}
+            disabled={busy || Boolean(guest && !settings.memory_enabled) || Boolean(boundElsewhere && !settings.memory_enabled) || !["NOT_REQUESTED", "COMPLETED"].includes(settings.deletion.status)}
             onChange={event => void change(event.target.checked)} />
           Bật bộ nhớ dài hạn
         </label>
@@ -71,7 +86,8 @@ export function MemorySettings({ account }: { account: string }) {
     {settings && <section className="settings-card">
       <h2>{(settings.bound_provider ?? settings.provider) === "graphiti" ? "Xóa bộ nhớ trên máy này" : "Xóa dữ liệu bộ nhớ"}</h2>
       <p>Xóa bộ nhớ cũng tắt tính năng này. Hồ sơ nhu cầu và lịch sử trò chuyện vẫn được giữ trong HomeMatch.</p>
-      <p role="status" className={deletingStates.includes(settings.deletion.status) ? "work-status" : undefined}>{deletionLabels[settings.deletion.status] ?? "Chưa xác định được trạng thái xóa."}</p>
+      {!(settings.deletion.status === "COMPLETED" && (settings.memory_enabled || confirmDelete || busy || problem)) &&
+        <p role="status" className={deletingStates.includes(settings.deletion.status) ? "work-status" : undefined}>{deletionLabels[settings.deletion.status] ?? "Chưa xác định được trạng thái xóa."}</p>}
       <button className="button danger"
         disabled={busy || !["NOT_REQUESTED", "COMPLETED", "FAILED"].includes(settings.deletion.status)}
         onClick={() => { setProblem(""); setConfirmDelete(true); }}>Xóa bộ nhớ dài hạn</button>

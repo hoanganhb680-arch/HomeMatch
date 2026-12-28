@@ -2,7 +2,9 @@ import {test,expect, type Page} from "@playwright/test";
 
 const action = (page:Page, name:string) => page.getByRole("button",{name,exact:true});
 async function login(page:Page, user:string) {
-  await page.getByLabel("Tài khoản").fill(user);
+  const username = page.getByRole("textbox",{name:"Tài khoản",exact:true});
+  await expect(username).toBeVisible();
+  await username.fill(user);
   await page.getByLabel("Mật khẩu",{exact:true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
   await action(page,"Đăng nhập").click();
   await expect(action(page,"Chat mới")).toBeEnabled();

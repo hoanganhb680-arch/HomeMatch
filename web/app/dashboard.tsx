@@ -4,29 +4,22 @@ import { useEffect, useRef, useState } from "react";
 import { BackLayer, useWorkspaceHistory, type Panel, type View } from "./workspace-history";
 import { useAppearance } from "./appearance";
 import { useConversations, useProfiles } from "./use-workspace-data";
-import { Icon, Mark } from "./interface-icon";
+import { Mark } from "./interface-icon";
 import { AquaDialog } from "./aqua-dialog";
 import { ApiError, api, type Session, type Conversation, type ViewScope } from "./contracts";
 import { ConversationPane } from "./conversation-pane";
+import { ConversationSidebar } from "./conversation-sidebar";
 import ProfilePanel from "./profile";
 import { ManualAssessmentPanel } from "./manual-assessment";
 import { MapIcon, ResearchMapPanel, ResearchReport } from "./research-preview";
 import { advancePreview, beginPreview, type PreviewRun } from "./research-preview-data";
 import { HistoryPanel, MemorySettings } from "./settings";
+import { AccountPanel } from "./personal-access";
 import { useChat } from "./use-chat";
 
-const chatDate = new Intl.DateTimeFormat("vi-VN", {day: "numeric", month: "short", year: "numeric"});
-const chatTime = new Intl.DateTimeFormat("vi-VN", {hour: "2-digit", minute: "2-digit"});
-
-function ChatTimestamp({seconds}: {seconds: number}) {
-  if (!seconds) return null;
-  const date = new Date(seconds * 1000);
-  if (!Number.isFinite(date.getTime())) return null;
-  return <small><time dateTime={date.toISOString()}>{chatTime.format(date)} · {chatDate.format(date)}</time></small>;
-}
-
-export function Dashboard({ session, onLogout }: { session: Session; onLogout: () => void }) {
+export function Dashboard({ session, onLogout, updateSession }: { session: Session; updateSession:(s:Session)=>void; onLogout: () => void }) {
   const client = useQueryClient();
+  const [manageAccount,setManageAccount]=useState(false);
   const [selected, setSelected] = useState("");
   const [scope, setScope] = useState<ViewScope>("EFFECTIVE");
   const [creation, setCreation] = useState(false);
@@ -36,7 +29,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
   const [drawer, setDrawer] = useState<Panel | null>(null);
   const [closedPanels, setClosedPanels] = useState<Panel[]>([]);
   const [threadFilter, setThreadFilter] = useState("");
-  const [selectedJob, setSelectedJob] = useState<{ search: string; id: string }>();
+  const [selectedJob, setSelectedJob] = useState<{ search: string; id: string; region?: string }>();
   const [researchPreviews, setResearchPreviews] = useState<Record<string, PreviewRun>>({});
   const [selectedPin, setSelectedPin] = useState<string | null>(null);
   const [pinFocus, setPinFocus] = useState<{ id: string } | null>(null);
@@ -166,7 +159,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
     });
   }
 
-  async function newConversation() {
+  async function newConversation(explore=false) {
     if (createBusy.current) return;
     createBusy.current = true;
     const navigationAtStart = navigation.current;
@@ -183,7 +176,10 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
       client.setQueryData<{ conversations: Conversation[] }>(["conversations", account], previous => ({
         conversations: [created, ...(previous?.conversations ?? []).filter(candidate => candidate.id !== created.id)],
       }));
-      if (navigation.current === navigationAtStart) selectThread(created.id, true);
+      if (navigation.current === navigationAtStart) {
+        selectThread(created.id, !explore);
+        if(explore) openView("assessment");
+      }
       void client.invalidateQueries({ queryKey: ["conversations", account] });
       return created;
     } catch {
@@ -299,67 +295,26 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
         </button>}
       </div>
     </header>
-    <AquaDialog inline={desktop} open={leftOpen} onClose={() => setDrawer(null)}
-      panelId="search-panel" className="rail-shell" title="Cuộc trò chuyện">
-      <div className="rail">
-        <button className="button primary new-thread" data-create-thread onClick={() => void newConversation()} disabled={creation || !hasList}>
-          <Icon name="create" /> Chat mới
-        </button>
-        <div className="thread-search">
-          <button type="button" aria-label="Tìm trong lịch sử chat" title="Tìm trong lịch sử chat"
-            onClick={() => searchInput.current?.focus()}><Icon name="search" /></button>
-          <input ref={searchInput} type="search" maxLength={120} aria-label="Tìm cuộc trò chuyện" placeholder="Tìm chat" aria-keyshortcuts="Control+K Meta+K"
-            value={threadFilter} onChange={event => setThreadFilter(event.target.value)} />
-          {!threadFilter && desktop && <kbd aria-hidden="true">Ctrl K</kbd>}
-        </div>
-        <nav aria-label="Cuộc trò chuyện" className="thread-list" aria-busy={searching || (Boolean(filter) && matching.isPending)}>
-          {(filter ? matching.isError : conversations.isError) && <p role="alert">
-            Chưa tải được danh sách. <button className="text-button" onClick={() => {
-              void (filter ? matching : conversations).refetch();
-            }}>Thử lại</button>
-          </p>}
-          {creationProblem && <p role="status">{creationProblem}</p>}
-          {(searching || filter && matching.isPending) && <p className="thread-empty" role="status">Đang tìm…</p>}
-          {filter && !searching && matching.isSuccess && visibleConversations.length === 0 &&
-            <p className="thread-empty" role="status">Không tìm thấy cuộc trò chuyện.</p>}
-          {!queryText && visibleConversations.length > 0 && <h2>Lịch sử trò chuyện</h2>}
-          {visibleConversations.map(item => <button type="button" key={item.id} data-thread-id={item.id}
-            aria-current={item.id === threadId && !management ? "true" : undefined}
-            className={"thread-link" + (item.id === threadId && !management ? " selected" : "")}
-            onClick={() => selectThread(item.id)}>
-            <Icon name="chat" />
-            <span className="thread-copy">
-              <strong title={item.preview || item.title}>{item.preview || item.title}</strong>
-              <ChatTimestamp seconds={item.created_at} />
-            </span>
-          </button>)}
-        </nav>
-        <div className="rail-bottom">
-          <div className="sidebar-tools" role="group" aria-label="Lối tắt">
-            <button type="button" className="icon-button" aria-label="Mở cuộc trò chuyện hiện tại"
-              aria-pressed={view === "chat"} title="Cuộc trò chuyện hiện tại" onClick={() => openView("chat")}>
-              <Icon name="chat" /><span>Trò chuyện</span>
-            </button>
-            <button type="button" className="icon-button sidebar-memory" aria-label="Cài đặt bộ nhớ"
-              aria-pressed={view === "privacy"} title="Cài đặt bộ nhớ" onClick={() => openView("privacy")}>
-              <Icon name="memory" /><span>Bộ nhớ</span>
-            </button>
-          </div>
-          {search && <button className={"rail-link " + (view === "defaults" ? "selected" : "")}
-            onClick={() => openView("defaults")}><Icon name="settings" /> Mặc định lâu dài</button>}
-          <button className={"rail-link mobile-memory " + (view === "privacy" ? "selected" : "")}
-            onClick={() => openView("privacy")}><Icon name="memory" /> Cài đặt bộ nhớ</button>
-          <div className="account"><span className="avatar" aria-hidden="true">{accountName[0].toUpperCase()}</span>
-            <span>{accountName}<small>{session.model_mode === "live" ? "Chat với AI" : "Chat mô phỏng"}</small></span>
-            <button className="text-button sign-out" onClick={onLogout} title="Thoát" aria-label="Thoát"><Icon name="exit" /></button>
-          </div>
-        </div>
-      </div>
-    </AquaDialog>
+    <ConversationSidebar
+      desktop={desktop} open={leftOpen} onClose={() => setDrawer(null)}
+      creation={creation} hasList={hasList} onNewConversation={() => void newConversation()}
+      searchInput={searchInput} threadFilter={threadFilter} onThreadFilter={setThreadFilter}
+      searching={searching} filter={filter} queryText={queryText}
+      listError={filter ? matching.isError : conversations.isError}
+      listPending={matching.isPending} listSuccess={matching.isSuccess}
+      onRetryList={() => { void (filter ? matching : conversations).refetch(); }}
+      creationProblem={creationProblem} visibleConversations={visibleConversations}
+      threadId={threadId} management={management} onSelectThread={selectThread}
+      view={view} search={search} onOpenView={openView} accountName={accountName}
+      session={session} onManageAccount={() => setManageAccount(true)} onLogout={onLogout} />
+    {manageAccount && <AccountPanel session={session} close={()=>setManageAccount(false)} update={updateSession}/>}
     <main className="main-panel" data-view={view}>
       {!desktop && heading}
-      <ConversationPane account={account} threadId={threadId} thread={thread.data} versions={effective.data?.versions} chat={chat} onOpenResearch={id => {
-        if (search) { setSelectedJob({search, id}); openView("assessment"); }
+      <ConversationPane onExplore={()=>{
+        if(search) openView("assessment");
+        else void newConversation(true);
+      }} account={account} threadId={threadId} thread={thread.data} versions={effective.data?.versions} chat={chat} onOpenResearch={(id,region) => {
+        if (search) { setSelectedJob({search, id, region}); openView("assessment"); }
       }} onReview={() => openView("review")}
         problem={creationProblem} threadError={thread.isError && !thread.data} onRetryThread={() => void thread.refetch()}
         loading={!hasList && !conversations.isError || !!threadId && thread.isPending}
@@ -373,7 +328,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
         }} />
       {view === "history" && search && <HistoryPanel key={search} account={account} search={search} fields={fields.data?.fields ?? []}
         onSave={(receipt, target) => reconcile(receipt, target)} />}
-      {view === "privacy" && <MemorySettings account={account} />}
+      {view === "privacy" && <MemorySettings account={account} guest={session.guest} />}
     </main>
     {showProfile && <AquaDialog inline={desktop} open={rightOpen}
       panelId="profile-panel" className={showMap ? "profile-shell research-shell" : "profile-shell"}
@@ -402,7 +357,7 @@ export function Dashboard({ session, onLogout }: { session: Session; onLogout: (
         }}>Thử lại</button></p>
         : view === "assessment" && search
         ? (effective.data && fields.data
-          ? <ManualAssessmentPanel key={account + "/" + search + "/" + (selectedJob?.search === search ? selectedJob.id : "")} initialJob={selectedJob?.search === search ? selectedJob.id : undefined} searchId={search} account={account}
+          ? <ManualAssessmentPanel key={account + "/" + search + "/" + (selectedJob?.search === search ? selectedJob.id : "")} initialRegion={selectedJob?.search === search ? selectedJob.region : undefined} initialJob={selectedJob?.search === search ? selectedJob.id : undefined} searchId={search} account={account}
             fields={fields.data.fields} profile={effective.data} onProfileChanged={() => effective.refetch()} />
           : <p className="work-status" role="status">Đang tải hồ sơ để đối chiếu tin…</p>)
         : <ProfilePanel key={JSON.stringify([account, search, view, rightOpen])} profile={selectedProfile.data} fields={fields.data?.fields ?? []}

@@ -11,7 +11,7 @@ const cases = [
 for (const scenario of cases) test(scenario.title, async ({ page }) => {
   const replay = process.env.CHAT_RESEARCH_REPLAY === "1";
   test.skip(replay ? !scenario.search : process.env.LIVE_CHAT_RESEARCH !== "1", "Requires a live model or a replay server, and rental sources.");
-  test.setTimeout(80_000);
+  test.setTimeout(135_000);
   if (replay) {
     await page.route("**/api/v1/**", async route => {
       const url = new URL(route.request().url());
@@ -72,6 +72,31 @@ for (const scenario of cases) test(scenario.title, async ({ page }) => {
       expect(current.profile.items["budget.cost_scope"]?.value).toBe("RENT_ONLY");
       expect(status.result.receipts).toHaveLength(1);
       expect(status.result.receipts[0].versions).toEqual(job.versions);
+      const choices = page.getByRole("group", { name: "Xác định khu vực tìm trọ" });
+      await expect(choices.getByRole("button", {name: "Đà Nẵng"})).toBeVisible();
+      await choices.getByRole("button", {name: "Hà Nội"}).click();
+      await expect(page.getByLabel("Khu vực muốn thuê")).toHaveValue("Tây Hồ, Hà Nội");
+      const history = async () => (await (await page.request.get("/api/v1/research/jobs?search_id=" + search_id)).json()).jobs;
+      expect(await history()).toHaveLength(1);
+      const submitted = page.waitForResponse(r => r.url().includes("/research/jobs?") && r.request().method()==="POST");
+      await page.getByRole("button",{name:"Tìm tin thật",exact:true}).click();
+      const launched = await submitted;
+      expect(launched.status()).toBe(202);
+      const next = await launched.json();
+      expect(next.inputs).toEqual({area: "Tây Hồ, Hà Nội"});
+      expect(next.versions).toEqual(job.versions);
+      const read = async () => (await page.request.get("/api/v1/research/jobs/" + next.id)).json();
+      await expect.poll(async () => (await read()).status,{timeout:55000,intervals:[800,1500]}).toBe("COMPLETED");
+      const resolved = (await read()).report;
+      expect(resolved.area).toBe("Tây Hồ, Hà Nội");
+      expect(resolved.max_rent_vnd).toBe(4000000);
+      expect(resolved.stop_reason).not.toBe("UNRESOLVED_REGION");
+      expect(resolved.region_options ?? []).toEqual([]);
+      expect(resolved.sources.some((s: {read?:number}) => (s.read ?? 0) > 0)).toBeTruthy();
+      console.log("region follow-up", resolved.stop_reason, resolved.summary);
+      expect(await history()).toHaveLength(2);
+      expect((await getProfile("CURRENT_SEARCH")).profile).toEqual(current.profile);
+      expect((await getProfile("PERSISTENT")).profile).toEqual(defaults.profile);
     } else {
       expect(status.result.receipts).toHaveLength(0);
     }
@@ -174,4 +199,40 @@ for (const following of [true, false]) test(`search result respects chat scroll 
   }
   await expect.poll(distanceFromEnd).toBeLessThan(64);
   await expect(update).toHaveCount(0);
+});
+
+for (const stale of [false, true]) test(`region choice checks the original job before reusing it (stale=${stale})`, async ({page}) => {
+  await signInFromHome(page);
+  const created = page.waitForResponse(r => r.url().endsWith("/api/v1/conversations") && r.request().method() === "POST");
+  await page.getByRole("button", {name: "Chat mới", exact: true}).click();
+  const {id, search_id} = await (await created).json();
+  const {versions} = await (await page.request.get("/api/v1/preferences?search_id=" + search_id + "&scope=CURRENT_SEARCH")).json();
+  const jobId = crypto.randomUUID();
+  const report = {area: "Tây Hồ", region_options: ["Hà Nội", "Đà Nẵng"], leads: [], uncertain: [], sources: []};
+  await page.route("**/api/v1/conversations/" + id, async route => {
+    const thread = await (await route.fetch()).json();
+    thread.messages = [{id: "location", role: "assistant", text: "Cần xác định khu vực.", created_at: 1,
+      research_job_id: jobId, research_versions: versions, research: {status: "COMPLETED", ...report}}];
+    await route.fulfill({json: thread});
+  });
+  const job = {id: jobId, search_id, status: stale ? "STALE" : "COMPLETED", versions,
+    inputs: {}, created_at: 1, expires_at: null, report: stale ? undefined : report};
+  let submitted = 0;
+  await page.route("**/api/v1/research/jobs?**", async route => {
+    if (route.request().method() === "POST") submitted++;
+    await route.fulfill({json: {jobs: [job]}});
+  });
+  await page.route("**/api/v1/research/jobs/" + jobId, route => route.fulfill({json: job}));
+  await page.reload();
+  const choices = page.getByRole("group", {name: "Xác định khu vực tìm trọ"});
+  await choices.getByRole("button", {name: "Đà Nẵng"}).click();
+  const submit = page.getByRole("button", {name: "Tìm tin thật", exact: true});
+  if (stale) {
+    await expect(page.getByText("Lượt tìm đã thay đổi. Hãy chọn lại khu vực.")).toBeVisible();
+    await expect(submit).toBeDisabled();
+  } else {
+    await expect(page.getByLabel("Khu vực muốn thuê")).toHaveValue("Tây Hồ, Đà Nẵng");
+    await expect(submit).toBeEnabled();
+  }
+  expect(submitted).toBe(0);
 });

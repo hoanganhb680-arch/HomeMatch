@@ -1,4 +1,4 @@
-import {test,expect, type Page} from "@playwright/test";
+import {test,expect, type Page, type Request} from "@playwright/test";
 
 const action = (page:Page, name:string) => page.getByRole("button",{name,exact:true});
 test.beforeEach(async ({page}) => {
@@ -6,7 +6,16 @@ test.beforeEach(async ({page}) => {
   await page.getByLabel("Tài khoản").fill("binh");
   await page.getByLabel("Mật khẩu",{exact:true}).fill(process.env.DEMO_PASSWORD ?? "homematch-demo");
   await action(page,"Đăng nhập").click();
+  // The previous conversation can already have an enabled composer.
+  // Complete setup before observing writes made during navigation.
+  const created = page.waitForResponse(r =>
+    r.url().endsWith("/api/v1/conversations") && r.request().method() === "POST"
+  );
   await action(page,"Chat mới").click();
+  const response = await created;
+  expect(response.ok()).toBe(true);
+  const {id} = await response.json();
+  await expect(page.locator(".thread-link[aria-current=true]")).toHaveAttribute("data-thread-id", id);
   await expect(page.getByRole("textbox",{name:"Nhu cầu thuê nhà"})).toBeEnabled();
 });
 
@@ -46,22 +55,35 @@ test("every catalog control opens its own editor and exits without a write", asy
 });
 
 test("mixed mobile, desktop, keyboard and browser navigation keeps drafts and actions isolated", async ({page}) => {
-  const errors:string[] = [], writes:string[] = [];
-  page.on("request",r => {if (r.method() !== "GET") writes.push(r.method())});
+  const errors:string[] = [], requests: Request[] = [];
+  page.on("request", request => {
+    if (request.method() !== "GET") requests.push(request);
+  });
   page.on("pageerror",e => errors.push(e.name));
   const click = (name:string) => action(page,name).click();
   const box = page.getByRole("textbox",{name:"Nhu cầu thuê nhà"});
   const draft = "Bản nháp ạ 🙂 " + "x".repeat(3900);
   await box.fill(draft);
   await click("Đối chiếu tin thuê");
-  await page.getByLabel("Khu vực muốn thuê").fill("Chưa gửi yêu cầu");
+  // The debounced locality lookup is read-only but uses a POST body.
+  // Wait for it before navigating so the test also covers a completed lookup.
+  const area = "Chưa gửi yêu cầu";
+  const lookup = page.waitForResponse(response =>
+    new URL(response.url()).pathname === "/api/v1/localities/regions" &&
+    response.request().method() === "POST"
+  );
+  await page.getByLabel("Khu vực muốn thuê").fill(area);
+  const regions = await lookup;
+  expect(regions.ok()).toBe(true);
+  expect(regions.request().postDataJSON()).toEqual({area});
+  expect(await regions.json()).toEqual({regions: expect.any(Array)});
   await page.getByLabel("Nội dung tin đăng").fill("Bản đối chiếu chưa gửi");
   await click("Cài đặt bộ nhớ");
   await click("Xóa bộ nhớ dài hạn");
   await click("Hủy");
   await page.goBack();
   await expect(page.getByLabel("Nội dung tin đăng")).toHaveValue("Bản đối chiếu chưa gửi");
-  await expect(page.getByLabel("Khu vực muốn thuê")).toHaveValue("Chưa gửi yêu cầu");
+  await expect(page.getByLabel("Khu vực muốn thuê")).toHaveValue(area);
   await click("Về hồ sơ");
   for (const [width,height] of [[320,568],[1440,840],[667,360],[1200,680],[390,844]]) {
     await page.setViewportSize({width,height});
@@ -85,5 +107,6 @@ test("mixed mobile, desktop, keyboard and browser navigation keeps drafts and ac
   await page.reload();
   await expect(box).toHaveValue(draft);
   expect(errors).toEqual([]);
-  expect(writes).toEqual([]);
+  const writes = requests.filter(request => request !== regions.request());
+  expect(writes.map(request => request.method())).toEqual([]);
 });

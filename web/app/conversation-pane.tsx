@@ -12,7 +12,7 @@ type ChatUpdate = "message" | "research";
 const EMPTY_MESSAGES: Message[] = [];
 
 const sceneKey = "homematch-welcome-scene";
-const WelcomeScene = memo(function WelcomeScene() {
+const WelcomeScene = memo(function WelcomeScene({onExplore,disabled}:{onExplore:()=>void;disabled:boolean}) {
   const [lake, setLake] = useState(() => {
     try { return localStorage.getItem(sceneKey) !== "street"; }
     catch { return true; }
@@ -25,6 +25,9 @@ const WelcomeScene = memo(function WelcomeScene() {
   return <div className="chat-empty" data-scene={lake ? "lake" : "street"}>
     {lake ? <div className="neighborhood lakeside" aria-hidden="true"/> : <Neighborhood />}
     <h2>Bạn đang tìm nơi ở thế nào?</h2>
+    <button type="button" className="home-explore" disabled={disabled} onClick={onExplore}>
+      <Icon name="search" size={17}/>Khám phá phòng trọ
+    </button>
     <button type="button" className="scene-change" aria-label="Đổi cảnh"
       title={lake ? "Chuyển sang phố nhỏ" : "Chuyển sang ven hồ"} onClick={switchScene}>
       <Icon name="landscape" size={17}/><span>Đổi cảnh</span>
@@ -33,10 +36,10 @@ const WelcomeScene = memo(function WelcomeScene() {
 });
 
 export function ConversationPane({ account, threadId, thread, versions, chat, hidden, loading, focusThread, creation, canCreate, problem,
-  threadError, onRetryThread, onFirstMessage, onReview, onOpenResearch, research, researchUpdate }: {
+  threadError, onRetryThread, onFirstMessage, onReview, onOpenResearch, onExplore, research, researchUpdate }: {
   account: string; threadId: string; thread?: Thread; versions?: Versions; chat: ReturnType<typeof useChat>; hidden: boolean;
   loading: boolean; focusThread: string; creation: boolean; canCreate: boolean; problem: string; threadError: boolean;
-  onOpenResearch: (id: string) => void; onReview: () => void; onRetryThread: () => void; onFirstMessage: (content: string) => Promise<boolean>;
+  onExplore: () => void; onOpenResearch: (id: string, region?: string) => void; onReview: () => void; onRetryThread: () => void; onFirstMessage: (content: string) => Promise<boolean>;
   research?: ReactNode; researchUpdate?: number;
 }) {
   const {draft, write, flush} = useChatDraft(account, threadId);
@@ -191,7 +194,7 @@ export function ConversationPane({ account, threadId, thread, versions, chat, hi
       {!hidden && <div className="chat-reading" ref={reading}>
         {loading && <p className="subdued" role="status">Đang tải cuộc trò chuyện…</p>}
         {threadError && <p role="alert">Chưa tải được cuộc trò chuyện. <button className="text-button" onClick={onRetryThread}>Thử lại</button></p>}
-        {!loading && !threadError && !messages.length && !chat.waiting && !research && <WelcomeScene />}
+        {!loading && !threadError && !messages.length && !chat.waiting && !research && <WelcomeScene onExplore={onExplore} disabled={creation || !canCreate}/>}
         <ChatTranscript account={account} threadId={threadId} messages={messages} versions={versions}
           onReview={onReview} onOpenResearch={onOpenResearch} />
         {chat.currentDraft && messages.at(-1)?.text !== chat.currentDraft.content && <article className="message user">
@@ -200,6 +203,12 @@ export function ConversationPane({ account, threadId, thread, versions, chat, hi
         {chat.waiting && <article className="message assistant">
           <span className="message-by">HomeMatch</span><p className={chat.text ? undefined : "work-status"}>{chat.text || "Đang xử lý…"}</p>
         </article>}
+        {thread?.id === threadId && thread.state?.pending_search?.interrupted &&
+          messages.at(-1)?.role === "assistant" && !chat.waiting && !chat.canReconnect &&
+          <button type="button" className="button secondary" disabled={!ready || !chat.canSend || !!draft || !!rejected}
+            onClick={() => { if (chat.submit("Tìm tin thuê ngay với hồ sơ hiện tại.")) autofollow(); }}>
+            Tìm với hồ sơ hiện tại
+          </button>}
         {research}
       </div>}
     </section>
@@ -242,7 +251,7 @@ export function ConversationPane({ account, threadId, thread, versions, chat, hi
 
 const ChatTranscript = memo(function ChatTranscript({account, threadId, messages, versions, onReview, onOpenResearch}: {
   account: string; threadId: string; messages: Message[]; versions?: Versions;
-  onReview: () => void; onOpenResearch: (id: string) => void;
+  onReview: () => void; onOpenResearch: (id: string, region?: string) => void;
 }) {
   return <div role="log" aria-label="Cuộc trò chuyện" aria-live="polite" aria-relevant="additions">
     {messages.map(message => <article key={message.id} className={"message " + message.role}>

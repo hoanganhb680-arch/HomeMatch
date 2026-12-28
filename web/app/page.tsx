@@ -3,5 +3,5 @@ import Workspace from "./workspace";
 
 export default async function Home() {
   await connection();
-  return <Workspace initialUsername={process.env.DEMO_USERNAME || "an"} />;
+  return <Workspace allowGuest={!process.env.DEMO_USERNAME} initialUsername={process.env.DEMO_USERNAME || "an"} />;
 }

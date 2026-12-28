@@ -71,6 +71,33 @@ test("memory settings show the deletion result on a narrow screen", async ({ pag
   await expect(page.getByLabel("Bật bộ nhớ dài hạn")).not.toBeChecked();
 });
 
+test("a previous memory deletion cannot confirm a new pending request", async ({page}) => {
+  await login(page, "binh");
+  let active = false;
+  let current = false;
+  await page.route("**/api/v1/privacy", route => route.fulfill({json: {
+    memory_enabled: !active, provider: "graphiti",
+    deletion: {id: current ? "new" : "old", status: "COMPLETED"},
+  }}));
+  await page.route("**/api/v1/memory/long-term", route => {
+    active = true;
+    return route.fulfill({status: 202, json: {id: "new", status: "WAITING"}});
+  });
+  await page.getByRole("button", {name: "Cài đặt bộ nhớ", exact: true}).first().click();
+  await expect(page.getByLabel("Bật bộ nhớ dài hạn")).toBeChecked();
+  const completed = page.getByText("Đã xóa bộ nhớ dài hạn", {exact: true});
+  await expect(completed).toHaveCount(0);
+  await page.getByRole("button", {name: "Xóa bộ nhớ dài hạn", exact: true}).click();
+  await page.getByRole("button", {name: "Xác nhận xóa"}).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(completed).toHaveCount(0);
+  await expect(page.getByLabel("Bật bộ nhớ dài hạn")).toBeDisabled();
+  await expect(page.getByText("Đang chờ các lượt gửi hoàn tất")).toBeVisible();
+  current = true;
+  await expect(completed).toBeVisible();
+  await expect(page.getByLabel("Bật bộ nhớ dài hạn")).toBeEnabled();
+});
+
 test("Stop before the first SSE event addresses the new request", async ({ page }) => {
   await login(page);
   await page.getByRole("button", { name: "Chat mới" }).click();

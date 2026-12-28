@@ -1,4 +1,4 @@
-export type Session = { account: string; model_mode?: string; display_name?: string };
+export type Session = { guest?: boolean; personal?: boolean; account: string; model_mode?: string; display_name?: string };
 export type Scope = "CURRENT_SEARCH" | "PERSISTENT";
 export type ViewScope = Scope | "EFFECTIVE";
 export type Versions = { persistent: number; current_search: number };
@@ -95,6 +95,7 @@ export type SearchDecision = {
   routes?: {key:string; seconds:number; km:number; mode:keyof typeof travelModes; destination:string}[];
 };
 export type ChatResearch = {
+  region_options?: string[];
   decision?: SearchDecision;
   schema_version?: number;
   stop_reason?: string;
@@ -123,13 +124,18 @@ export type ResearchJob = {
   inputs: {area?: string | null; max_rent_vnd?: number | null; trial_changes?: TrialChanges};
 };
 export type Message = { id: string; role: "user" | "assistant"; text: string; created_at: number; profile_written?: boolean; research?: ChatResearch; research_job_id?: string; research_versions?: Versions; research_expires_at?: number | null };
-export type Thread = Conversation & { messages: Message[]; active_run_id: string | null };
+export type Thread = Conversation & {
+  messages: Message[];
+  active_run_id: string | null;
+  state?: { pending_search?: { interrupted?: boolean } };
+};
 export type Run = {
   id: string; run_id: string; request_id: string; status: string;
   result?: { receipts?: Receipt[]; text?: string; handoff_requested?: boolean };
 };
 export type Privacy = {
-  memory_enabled: boolean; provider: "zep" | "graphiti" | "offline"; bound_provider?: "zep" | "graphiti" | "offline" | "unresolved" | null; deletion: { status: string };
+  memory_enabled: boolean; provider: "zep" | "graphiti" | "offline"; bound_provider?: "zep" | "graphiti" | "offline" | "unresolved" | null;
+  deletion: { id?: string; status: string; requested_at?: number };
 };
 type ChatEvent = {
   type: string; run_id: string; event_id: string; sequence: number; timestamp: number;

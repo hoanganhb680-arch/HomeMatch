@@ -13,6 +13,7 @@ type AquaDialogProps = {
   safeFocus?: boolean;
   inline?: boolean;
   panelId?: string;
+  depth?: number;
 };
 
 export function AquaDialog({
@@ -23,9 +24,9 @@ export function AquaDialog({
   className,
   safeFocus = false,
   inline = false,
-  panelId,
+  panelId, depth,
 }: AquaDialogProps) {
-  useBackLayer(open && !panelId, onClose);
+  useBackLayer(open && !panelId, onClose, depth);
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
 
