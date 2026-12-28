@@ -309,9 +309,17 @@ export function SavedOffersPanel({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const str = (name: string) => String(form.get(name) ?? "").trim();
-    const num = (name: string) => {
+    const intNum = (name: string) => {
       const raw = str(name);
-      return raw ? Number(raw) : null;
+      if (!raw) return null;
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) ? Math.round(parsed) : null;
+    };
+    const floatNum = (name: string) => {
+      const raw = str(name);
+      if (!raw) return null;
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) ? parsed : null;
     };
     createManual.mutate({
       origin: "MANUAL",
@@ -319,10 +327,10 @@ export function SavedOffersPanel({
       title: str("title"),
       address: str("address") || null,
       url: str("url") || null,
-      rent_vnd: num("rent_vnd"),
-      room_fee_vnd: num("room_fee_vnd") ?? 0,
-      person_fee_vnd: num("person_fee_vnd") ?? 0,
-      floor_area_m2: num("floor_area_m2"),
+      rent_vnd: intNum("rent_vnd"),
+      room_fee_vnd: intNum("room_fee_vnd") ?? 0,
+      person_fee_vnd: intNum("person_fee_vnd") ?? 0,
+      floor_area_m2: floatNum("floor_area_m2"),
       property_type: str("property_type") || null,
       source_text: str("source_text"),
       note: str("note"),
@@ -339,7 +347,11 @@ export function SavedOffersPanel({
         <button
           type="button"
           className="button secondary"
-          onClick={() => { setAdding(v => !v); setProblem(""); }}
+          onClick={() => {
+            setAdding(v => !v);
+            setProblem("");
+            setManualRequestId(crypto.randomUUID());
+          }}
         >
           {adding ? "Đóng form" : "＋ Thêm tin ngoài"}
         </button>

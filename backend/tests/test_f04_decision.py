@@ -258,3 +258,22 @@ def test_f04_api_simulation_record_answer_rank_flip_undo_and_auth(clients):
 
     # Second undo returns 409 NOTHING_TO_UNDO.
     assert alice.post(f"/v1/saved-offers/{room_b['id']}/answers:undo").status_code == 409
+
+    # Raising simulated budget cap revives a budget-excluded room without editing the F01 profile.
+    over_cap_room = alice.post(
+        f"/v1/saved-offers?search_id={search_id}",
+        json={
+            "origin": "MANUAL",
+            "title": "Phòng C trên trần cũ",
+            "rent_vnd": 4_700_000,
+            "room_fee_vnd": 100_000,
+        },
+    ).json()
+    assert over_cap_room["match_group"] == "EXCLUDED"
+    raised = alice.post(
+        f"/v1/saved-offers/decision?search_id={search_id}",
+        json={"budget_cap_vnd": 5_200_000},
+    ).json()
+    raised_c = next(r for r in raised["ranked_offers"] if r["saved_id"] == over_cap_room["id"])
+    assert raised_c["effective_group"] == "NEEDS_VERIFICATION"
+    assert raised_c["cashflow"]["headroom_vnd"] == 400_000

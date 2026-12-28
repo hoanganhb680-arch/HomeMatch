@@ -48,8 +48,9 @@ function QuestionAnswerRow({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const value = item.answer_kind === "VND" ? Number(amount) : boolVal === "true";
-    if (item.answer_kind === "VND" && (!Number.isFinite(value) || Number(value) < 0)) return;
+    const rawNum = Number(amount);
+    const value = item.answer_kind === "VND" ? Math.round(rawNum) : boolVal === "true";
+    if (item.answer_kind === "VND" && (!Number.isFinite(rawNum) || rawNum < 0)) return;
     onRecord(item.saved_id, { field: item.field, value, source, quote: quote.trim() });
     setOpen(false);
     setAmount("");
@@ -138,10 +139,21 @@ export function DecisionWorkbench({
   const [feedback, setFeedback] = useState("");
   const [problem, setProblem] = useState("");
 
+  const parsedOccupants = occupantsInput.trim() ? Number(occupantsInput) : NaN;
+  const validOccupants = Number.isFinite(parsedOccupants) && parsedOccupants >= 1
+    ? Math.min(20, Math.floor(parsedOccupants))
+    : undefined;
+  const parsedCap = capInput.trim() ? Number(capInput) : NaN;
+  const validCap = Number.isFinite(parsedCap) && parsedCap >= 1 && parsedCap <= 1_000_000_000
+    ? Math.round(parsedCap)
+    : undefined;
+  const invalidSimInput =
+    (occupantsInput.trim() !== "" && validOccupants === undefined)
+    || (capInput.trim() !== "" && validCap === undefined);
   const hasSimulation = occupantsInput !== "" || capInput !== "" || scopeInput !== "";
   const scenarioBody = {
-    ...(occupantsInput ? { occupants: Math.max(1, Math.min(20, Number(occupantsInput) || 1)) } : {}),
-    ...(capInput ? { budget_cap_vnd: Math.max(1, Number(capInput) || 1) } : {}),
+    ...(validOccupants !== undefined ? { occupants: validOccupants } : {}),
+    ...(validCap !== undefined ? { budget_cap_vnd: validCap } : {}),
     ...(scopeInput ? { cost_scope: scopeInput } : {}),
   };
 
@@ -246,6 +258,9 @@ export function DecisionWorkbench({
         </label>
       </div>
 
+      {invalidSimInput && (
+        <p className="notice" role="status">Hãy nhập số nguyên dương hợp lệ để mô phỏng số người hoặc trần ngân sách.</p>
+      )}
       {feedback && <p className="preference-confirmation" role="status">{feedback}</p>}
       {problem && <p className="alert" role="alert">{problem}</p>}
 

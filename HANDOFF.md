@@ -2,7 +2,29 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**28/12/2026 · Triển khai F04 (Phân tích dòng tiền đa kịch bản, Chọn câu hỏi đổi quyết định H3 & Ghi phản hồi có hoàn tác).** Nhánh `codex/m1a-coordination` (đã tách commit cục bộ sạch từ `793f24a` đến F03 `8e630cf` và chốt thêm commit F04, chưa push; không sửa `.env`, không triển khai lên 3030).
+**28/12/2026 · Chạy kiểm thử toàn bộ cục bộ (PostgreSQL 17 + Playwright E2E) & sửa 6 lỗi phát hiện trên F03/F04.** Nhánh `codex/m1a-coordination` (đã chốt từ F03 `8e630cf`, F04 `2cf2276` đến commit sửa lỗi QA cục bộ, chưa push; không sửa `.env`, không chạm stack `3030`, đã dọn sạch stack QA tạm `homematch-qa`).
+
+- **6 lỗi E2E & biên đã phát hiện và sửa (kèm hồi quy backend + Playwright):**
+  1. **Mất phục hồi phòng khi nâng trần ngân sách giả lập** (`backend/app/decision_support.py`, `backend/app/saved_offers.py`): `hard_failed` trước đây kiểm tra cứng `offer.match_group == "EXCLUDED"`, khiến phòng bị loại bởi trần hồ sơ cũ không thể hồi sinh khi tăng `budget_cap_vnd` giả lập. Đã truyền `availability` vào `OfferFacts` và xét `offer.availability in {"WITHDRAWN", "DISPUTED"} or cashflow["exceeds_cap"]`.
+  2. **Nhập `0`, số âm hoặc thập phân ở ô mô phỏng F04** (`web/app/decision-workbench.tsx`): nhập `0` cho trần ngân sách từng bị ép thành `1 ₫` (loại toàn bộ phòng), nhập số thập phân gửi `float` gây `422`. Đã kiểm tra chặt số nguyên dương hữu hạn và hiện thông báo tiếng Việt ngay tại giao diện.
+  3. **Kẹt khóa `409 REQUEST_CONFLICT` khi đóng/mở biểu mẫu thêm tin ngoài** (`web/app/saved-offers.tsx`): giữ nguyên `manualRequestId` cũ khi đóng rồi mở lại `＋ Thêm tin ngoài`. Đã xoay `manualRequestId` mỗi lần mở biểu mẫu và làm tròn an toàn các trường VND nguyên.
+  4. **Thiếu nút Lưu phòng trong hộp thoại chi tiết bản đồ** (`web/app/explore-offers.tsx`, `web/app/hanoi-search-results.tsx`): người dùng chỉ lưu được ở danh sách, không lưu được từ `OfferDetailCard` trong `Khám phá trên bản đồ`. Đã truyền `searchId` tùy chọn và bổ sung nút Lưu phòng.
+  5. **HTTP 500 khi thêm tin ngoài không điền diện tích** (`backend/app/saved_offers.py:_build_assessment_lead`): truyền `area_locator=None` vào `Lead` (`area_locator: str`). Đã sửa thành `""`.
+  6. **HTTP 500 khi thêm tin ngoài không điền giá thuê** (`backend/app/saved_offers.py:_build_assessment_lead`): truyền `evidence="UNVERIFIED"` vào `Lead` (`Literal["CARD_ONLY", "MONTHLY_MENTION", "UNCERTAIN_DETAIL"]`). Đã sửa thành `"UNCERTAIN_DETAIL"`.
+- **Kiểm thử E2E & hồi quy mới:**
+  - `web/tests/saved-decision.spec.ts`: phủ trọn luồng F03/F04 qua Docker Compose thật (lưu phòng từ F02, thêm tin ngoài đủ thông tin lẫn tin chỉ có tiêu đề, cảnh báo nghi trùng, bảng so sánh khác biệt, kiểm tra nhập `0` trên mô phỏng, tăng trần ngân sách giả lập hồi sinh phòng bị loại, ghi phản hồi H3 đổi hạng, hoàn tác, tải lại trang giữ trạng thái và kiểm tra khung nhìn di động `390px`).
+  - `backend/tests/test_f04_decision.py` & `backend/tests/test_saved_offers.py`: thêm ca hồi quy cho nâng trần giả lập, nhập tin tối giản không giá/không diện tích và xác nhận lỗi biên.
+- **Kiểm chứng đã chạy (môi trường cục bộ Docker Compose cô lập `homematch-qa` cổng `13095`, `MODEL_MODE=fixture`, `AUTH_ORIGIN=http://localhost:13095`):**
+  - **PostgreSQL 17 thật:** `alembic upgrade head` đến `0007_saved_offers` (exit 0), `alembic check` (`No new upgrade operations detected.`, exit 0), `uv run --no-sync pytest -p no:cacheprovider -q -m postgres` (**22 passed**, 0 failed, 0 warnings).
+  - **Playwright E2E đầy đủ (29 tệp spec, 101 ca):** `npm run test:e2e` đạt **79 passed, 22 skipped (ca live/điều kiện), 0 failed** (3.0 phút); soi log container `api`/`worker`/`web` không có traceback hay HTTP 500. Sau khi vá 6 lỗi đã build lại stack `homematch-qa` và chạy lại `tests/saved-decision.spec.ts tests/discovery.spec.ts tests/research.spec.ts tests/ui-stress.spec.ts` (**11 passed, 3 skipped**) và lượt cuối `tests/saved-decision.spec.ts` (**1 passed**, 6.1s) rồi `docker compose -p homematch-qa down --volumes --remove-orphans`.
+  - **Tĩnh, build & backend hồi quy:** `uv run --no-sync ruff check app tests migrations` (exit 0), `uv run --no-sync ruff format --check app tests migrations` (143 tệp, exit 0), `pytest -p no:cacheprovider -q tests/test_saved_offers.py tests/test_f04_decision.py` (**6 passed**), `npm run typecheck` (exit 0), `npm run build` (exit 0), `git diff --check` (exit 0).
+  - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), 22 ca Playwright có điều kiện nguồn thật/Gemini live và FalkorDB thật.
+
+**Việc ưu tiên tiếp theo** — (1) Dựng **Baseline B (đơn tác tử)** + tập chấm mù để chạy đối chứng A/B/C kiểm định H1–H3; (2) Bổ sung chính sách dọn phiên khách hết hạn & rate-limit phiên khách công cộng.
+
+### Các vòng trước
+
+**28/12/2026 · Triển khai F04 (Phân tích dòng tiền đa kịch bản, Chọn câu hỏi đổi quyết định H3 & Ghi phản hồi có hoàn tác).** Nhánh `codex/m1a-coordination` (commit `2cf2276`, chưa push; không sửa `.env`, không triển khai lên 3030).
 
 - **F04 — Backend (`backend/app/decision_support.py`, `backend/app/saved_offers.py`, `backend/tests/test_f04_decision.py`):**
   - Module xác định thuần `decision_support.py` (0 model call, không phụ thuộc DB/LLM): tính dòng tiền đa kịch bản (`monthly_floor_vnd`, `first_month_floor_vnd`, `high_month_floor_vnd`, `per_person_monthly_floor_vnd`, `move_in_cash_vnd` = tháng đầu + cọc, `headroom_vnd`, `complete`), giữ khoản chưa rõ là `None` thay vì `0`.
@@ -16,9 +38,7 @@
   - Kiểm thử: `pytest -p no:cacheprovider -q -m "not live and not postgres" tests/test_f04_decision.py tests/test_saved_offers.py tests/test_search_tradeoffs.py tests/test_decision_support.py tests/test_api.py` (**109 passed**, gồm kịch bản Bảng 2.4, kiểm định H3, bất biến hoán vị, đơn điệu phí, cô lập phòng và hoàn tác); `tests/agent_evals` (**38 passed**); `tools/f01_evaluate.py --validate-only --split all` (exit 0).
   - **Chưa chạy tại máy:** `pytest -m postgres`, Playwright E2E trên Compose (Docker Desktop chưa bật), `pytest -m live` và FalkorDB thật.
 
-**Việc ưu tiên tiếp theo** — (1) Bật Docker Desktop để chạy `pytest -m postgres` + Playwright E2E khóa trọn luồng F01→F02→F03→F04; (2) Dựng **Baseline B (đơn tác tử)** + tập chấm mù để chạy đối chứng A/B/C kiểm định H1–H3; (3) Bổ sung dọn phiên khách hết hạn & rate-limit phiên khách công cộng.
-
-### Các vòng trước
+**Ưu tiên ở vòng đó** — Bật Docker Desktop chạy `pytest -m postgres` + Playwright E2E (đã hoàn tất ở vòng trên).
 
 **28/12/2026 · Chốt 4 commit cục bộ + Triển khai F03 (Kho phòng cá nhân lưu PostgreSQL & Bảng so sánh).** Nhánh `codex/m1a-coordination` (commit `8e630cf`).
 

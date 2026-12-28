@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AquaDialog } from "./aqua-dialog";
-import { api, ApiError, type RentalLead } from "./contracts";
+import { api, ApiError, offerKey, type RentalLead, type SavedOffer, type SavedOffersResponse } from "./contracts";
 import { JourneyMap } from "./listing-journey";
 import { hasFixedTotal, ListingPrice, ListingGaps, MatchLabel, monthlyPrice } from "./listing-gaps";
 import { Icon } from "./interface-icon";
@@ -197,9 +198,10 @@ function AskOffer({
 }
 
 function OfferDetailCard({
-  picked, jobId, account, asking, stale, onAsk, onInvalidate,
+  picked, jobId, account, asking, stale, onAsk, onInvalidate, canSave, alreadySaved, savingOffer, onSaveOffer,
 }: Origin & {
   picked: RentalLead; asking: boolean; stale: boolean; onAsk: () => void; onInvalidate: () => void;
+  canSave?: boolean; alreadySaved?: boolean; savingOffer?: boolean; onSaveOffer?: () => void;
 }) {
   return (
     <article className="discover-detail">
@@ -220,10 +222,22 @@ function OfferDetailCard({
       ) : (
         <>
           <Evidence topic="cost" lead={picked} />
-          <button className="button primary" onClick={onAsk}>
-            <Icon name="chat" />
-            Hỏi về phòng này
-          </button>
+          <div className="saved-card-actions">
+            <button className="button primary" onClick={onAsk}>
+              <Icon name="chat" />
+              Hỏi về phòng này
+            </button>
+            {canSave && onSaveOffer && (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={alreadySaved || savingOffer}
+                onClick={onSaveOffer}
+              >
+                {alreadySaved ? "Đã lưu ✓" : "Lưu phòng"}
+              </button>
+            )}
+          </div>
           <Evidence topic="details" lead={picked} />
           <Evidence topic="availability" lead={picked} />
           <ListingGaps lead={picked} />
@@ -239,8 +253,34 @@ function OfferDetailCard({
   );
 }
 
-export function ExploreOffers({ leads, account, jobId }: Origin & { leads: RentalLead[] }) {
+export function ExploreOffers({ leads, account, jobId, searchId }: Origin & { leads: RentalLead[]; searchId?: string }) {
+  const client = useQueryClient();
   const [open, show] = useState(false);
+  const savedQuery = useQuery({
+    queryKey: ["saved-offers", account, searchId ?? ""],
+    enabled: Boolean(searchId) && open,
+    queryFn: ({ signal }) => api<SavedOffersResponse>(
+      "/saved-offers?search_id=" + encodeURIComponent(searchId!),
+      { expectedAccount: account, signal },
+    ),
+    staleTime: 10_000,
+  });
+  const savedKeys = new Set(
+    (savedQuery.data?.offers ?? []).filter(o => o.status === "SAVED").map(o => o.offer_key),
+  );
+  const saveOffer = useMutation({
+    mutationFn: (key: string) => api<SavedOffer>(
+      "/saved-offers?search_id=" + encodeURIComponent(searchId!),
+      {
+        expectedAccount: account,
+        method: "POST",
+        body: JSON.stringify({ origin: "RESEARCH", job_id: jobId, offer_key: key }),
+      },
+    ),
+    onSuccess: async () => {
+      if (searchId) await client.invalidateQueries({ queryKey: ["saved-offers", account, searchId] });
+    },
+  });
   const [sort, order] = useState("rank");
   const [filter, narrow] = useState("all");
   const [selection, select] = useState("");
@@ -405,6 +445,10 @@ export function ExploreOffers({ leads, account, jobId }: Origin & { leads: Renta
                 stale={invalidated === origin}
                 onAsk={() => ask(true)}
                 onInvalidate={() => invalidate(origin)}
+                canSave={Boolean(searchId)}
+                alreadySaved={savedKeys.has(offerKey(picked))}
+                savingOffer={saveOffer.isPending}
+                onSaveOffer={() => saveOffer.mutate(offerKey(picked))}
               />
             ) : (
               <p role="alert">Không xác định được tin đã chọn. Hãy quay lại danh sách.</p>

@@ -192,6 +192,20 @@ def test_manual_offer_idempotency_conflict_and_editing(clients):
     assert deleted.status_code == 200
     assert alice.get(f"/v1/saved-offers?search_id={search_id}").json()["offers"] == []
 
+    # Minimal manual offer with only a title (no rent, area, address, property_type, or URL) succeeds cleanly.
+    minimal = alice.post(
+        f"/v1/saved-offers?search_id={search_id}",
+        json={"origin": "MANUAL", "title": "Phòng mới hỏi sơ qua"},
+    )
+    assert minimal.status_code == 201
+    minimal_data = minimal.json()
+    assert minimal_data["rent_vnd"] is None
+    assert minimal_data["floor_area_m2"] is None
+    assert minimal_data["cost"] is None
+    assert (
+        alice.post(f"/v1/saved-offers/decision?search_id={search_id}", json={}).status_code == 200
+    )
+
 
 def test_duplicate_detection_live_cost_reassessment_and_expiration(clients):
     alice, _, _ = clients

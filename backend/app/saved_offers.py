@@ -220,10 +220,10 @@ def _build_assessment_lead(row: SavedOffer, expired: bool) -> Lead | None:
         price_quote=f"{row.rent_vnd:,} ₫/tháng" if row.rent_vnd else "",
         rent_vnd=rent,
         detail_price_quote=f"{row.rent_vnd:,} ₫/tháng" if row.rent_vnd else None,
-        evidence="MONTHLY_MENTION" if row.rent_vnd else "UNVERIFIED",
+        evidence="MONTHLY_MENTION" if row.rent_vnd else "UNCERTAIN_DETAIL",
         street_address=row.address,
         floor_area_m2=row.floor_area_m2,
-        area_locator="manual.input" if row.floor_area_m2 is not None else None,
+        area_locator="manual.input" if row.floor_area_m2 is not None else "",
         area_excerpt=f"{row.floor_area_m2:g} m²" if row.floor_area_m2 is not None else None,
         published_property_type=row.property_type,
         property_type_locator="manual.input" if row.property_type else None,
@@ -660,6 +660,7 @@ class SavedOfferService:
                     ),
                     recorded_answers=dict(snap.get("decision_answers") or {}),
                     answer_history_depth=len(snap.get("decision_history") or []),
+                    availability=None if item["source_expired"] else snap.get("availability"),
                 )
             )
         return facts

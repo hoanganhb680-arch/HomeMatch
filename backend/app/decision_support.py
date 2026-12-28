@@ -98,6 +98,7 @@ class OfferFacts:
     fee_coverage_quote: str | None
     recorded_answers: dict[str, dict]
     answer_history_depth: int
+    availability: str | None = None
 
 
 def _answer_int(answers: dict[str, dict], key: str) -> int | None:
@@ -224,7 +225,9 @@ def _effective_status(
         return "EXPIRED", []
     probe = probe_overrides or {}
     remaining_gaps: list[dict] = []
-    hard_failed = offer.match_group == "EXCLUDED" or cashflow["exceeds_cap"]
+    # Re-evaluate budget exclusion against the active scenario cap rather than locking onto
+    # the prior profile's EXCLUDED label, so raising a simulated cap revives budget-excluded rooms.
+    hard_failed = offer.availability in {"WITHDRAWN", "DISPUTED"} or cashflow["exceeds_cap"]
     hard_unknown = False
 
     for gap in offer.criteria_gaps:

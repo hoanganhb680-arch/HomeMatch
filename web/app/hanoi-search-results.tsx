@@ -89,7 +89,7 @@ export function HanoiSearchResults({
     <p>{run.area || "Theo phạm vi các nguồn đã đọc"} · {run.max_rent_vnd == null ? "Chưa đặt trần tiền thuê." : "Trần áp dụng " + run.max_rent_vnd.toLocaleString("vi-VN") + " ₫/tháng."}</p>
     {saveError && <p className="alert" role="alert">{saveError}</p>}
     {run.leads.length ? <>
-      {jobId && <ExploreOffers key={jobId} account={account} jobId={jobId} leads={run.leads} />}
+      {jobId && <ExploreOffers key={jobId} account={account} jobId={jobId} searchId={searchId} leads={run.leads} />}
       <h3>Tin cần xác minh</h3>
       <p>{run.min_floor_area_m2 != null && `Ưu tiên tin có bằng chứng diện tích từ ${run.min_floor_area_m2} m². `}
         {run.area ? "Trong cùng mức bằng chứng, ưu tiên tin mới rồi giá thấp." : "Danh sách trải trên các địa bàn có tin."} Phí, vị trí chính xác và tình trạng còn phòng vẫn cần xác minh.</p>
