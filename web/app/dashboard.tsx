@@ -11,6 +11,7 @@ import { ConversationPane } from "./conversation-pane";
 import { ConversationSidebar } from "./conversation-sidebar";
 import ProfilePanel from "./profile";
 import { ManualAssessmentPanel } from "./manual-assessment";
+import { SavedOffersPanel } from "./saved-offers";
 import { MapIcon, ResearchMapPanel, ResearchReport } from "./research-preview";
 import { advancePreview, beginPreview, type PreviewRun } from "./research-preview-data";
 import { HistoryPanel, MemorySettings } from "./settings";
@@ -48,7 +49,7 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
     conversations, visibleConversations, queryText, filter, searching, matching, threadId, thread, entry, search,
   } = useConversations(account, selected, threadFilter);
   const editing = view === "review" || view === "defaults";
-  const inspecting = editing || view === "assessment" || view === "research";
+  const inspecting = editing || view === "assessment" || view === "research" || view === "saved";
   const management = view === "privacy" || view === "history";
   const chosenScope = view === "defaults" ? "PERSISTENT" : scope;
   const { effective, selectedProfile, fields, reconcile } = useProfiles(account, search, chosenScope, editing);
@@ -116,11 +117,11 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
     navigation.current++;
     if (next === "history") historyOrigin.current = {view, scope};
     setScope(next === "defaults" ? "PERSISTENT" : "EFFECTIVE");
-    if (desktop && (next === "review" || next === "defaults" || next === "assessment" || next === "research")) {
+    if (desktop && (next === "review" || next === "defaults" || next === "assessment" || next === "research" || next === "saved")) {
       setPanel("profile", true);
     }
     setView(next);
-    setDrawer(!desktop && ["review", "defaults", "assessment", "research"].includes(next) ? "profile" : null);
+    setDrawer(!desktop && ["review", "defaults", "assessment", "research", "saved"].includes(next) ? "profile" : null);
     setCreationProblem("");
   }
 
@@ -245,7 +246,7 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
     if (route.origin) historyOrigin.current = route.origin;
     setScope(route.scope);
     setView(route.view);
-    const panelView = ["review", "defaults", "assessment", "research"].includes(route.view);
+    const panelView = ["review", "defaults", "assessment", "research", "saved"].includes(route.view);
     if (desktop && panelView && closedPanels.includes("profile")) setPanel("profile", true);
     setDrawer(desktop ? null : panelView ? "profile" : route.drawer);
   });
@@ -333,13 +334,14 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
     {showProfile && <AquaDialog inline={desktop} open={rightOpen}
       panelId="profile-panel" className={showMap ? "profile-shell research-shell" : "profile-shell"}
       title={view === "review" ? "Xem lại nhu cầu" : view === "defaults" ? "Mặc định lâu dài"
-        : view === "assessment" ? "Đối chiếu tin thuê" : showMap ? "Bản đồ tìm nhà" : "Nhu cầu"}
+        : view === "assessment" ? "Đối chiếu tin thuê" : view === "saved" ? "Phòng đã lưu"
+        : showMap ? "Bản đồ tìm nhà" : "Nhu cầu"}
       onClose={() => {
         if (inspecting) { setScope("EFFECTIVE"); setView("chat"); }
         setDrawer(null);
       }}>
       {inspecting && !showMap && desktop && <button className="button secondary profile-back" onClick={() => openView("chat")}>
-        {view === "assessment" ? "Về hồ sơ" : "Về trò chuyện"}
+        {view === "assessment" || view === "saved" ? "Về hồ sơ" : "Về trò chuyện"}
       </button>}
       {showMap && activeResearch
         ? rightOpen && <>
@@ -355,6 +357,9 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
         ? <p className="alert" role="alert">Chưa tải được nhu cầu. <button className="text-button" onClick={() => {
           void selectedProfile.refetch(); void fields.refetch();
         }}>Thử lại</button></p>
+        : view === "saved" && search
+        ? <SavedOffersPanel key={account + "/" + search} account={account} searchId={search}
+            fields={fields.data?.fields ?? []} versions={effective.data?.versions} />
         : view === "assessment" && search
         ? (effective.data && fields.data
           ? <ManualAssessmentPanel key={account + "/" + search + "/" + (selectedJob?.search === search ? selectedJob.id : "")} initialRegion={selectedJob?.search === search ? selectedJob.region : undefined} initialJob={selectedJob?.search === search ? selectedJob.id : undefined} searchId={search} account={account}
@@ -364,7 +369,8 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
           scope={chosenScope} onScope={setScope} search={search} account={account}
           mode={view === "defaults" ? "defaults" : editing ? "review" : "summary"} inSheet={!desktop}
           onSave={(receipt, targetScope, targetSearch) => reconcile(receipt, targetSearch, targetScope)}
-          onHistory={() => openView("history")} onReview={() => openView("review")} onAssess={() => { setSelectedJob(undefined); openView("assessment"); }} />}
+          onHistory={() => openView("history")} onReview={() => openView("review")} onAssess={() => { setSelectedJob(undefined); openView("assessment"); }}
+          onSaved={() => openView("saved")} />}
     </AquaDialog>}
   </div></BackLayer.Provider>;
 }

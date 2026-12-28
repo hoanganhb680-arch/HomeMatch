@@ -2,7 +2,26 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**28/12/2026 · Dọn rác cache & refactor kiến trúc dễ debug (backend + web).** Nhánh `codex/m1a-coordination`, HEAD `793f24a` (toàn bộ thay đổi nhóm 1–3, prototype, hồ sơ đề xuất, nhóm 0 và lượt refactor này vẫn chưa commit; không sửa `.env`, không triển khai lên 3030, giữ nguyên `prototype/`, `docs/superpowers/`, `tools/` và `reports/` theo yêu cầu người dùng).
+**28/12/2026 · Chốt 4 commit cục bộ + Triển khai F03 (Kho phòng cá nhân lưu PostgreSQL & Bảng so sánh).** Nhánh `codex/m1a-coordination` (đã tách commit cục bộ sạch từ `793f24a` qua `539d14b`, `873d082`, `6045ed1`, `88ca3af`, chưa push; không sửa `.env`, không triển khai lên 3030).
+
+- **F03 — Backend (`backend/app/db.py`, `backend/migrations/versions/0007_saved_offers.py`, `backend/app/saved_offers.py`, `backend/app/main.py`):**
+  - Bảng `saved_offers` (migration `0007_saved_offers` nối sau `0006_personal_access`): lưu bền theo `(owner_id, search_id)` cho cả tin lưu từ kết quả F02 (`origin=RESEARCH`) lẫn tin nhập tay ngoài (`origin=MANUAL`), kèm khóa duy nhất `(owner_id, search_id, offer_key)` và `(owner_id, request_id)` + `fingerprint` chống ghi trùng / trả `409 REQUEST_CONFLICT` khi đổi payload cùng khóa.
+  - Endpoint REST thuần xác định (0 model call): `GET /v1/saved-offers`, `POST /v1/saved-offers`, `PATCH /v1/saved-offers/{saved_id}`, `DELETE /v1/saved-offers/{saved_id}`.
+  - Bảo toàn bất biến: cách ly tuyệt đối theo `owner_id`; dữ liệu nguồn `RESEARCH` chỉ đọc (chỉ cho sửa `note` / `status` `SAVED`↔`DISMISSED`), tin `MANUAL` cho sửa trực tiếp; phát hiện nghi trùng (`SAME_URL`, `SAME_ADDRESS_AND_AREA`, `SOURCE_FLAGGED`) nhưng **không tự gộp hoặc xóa**; ẩn dữ liệu nguồn dẫn xuất khi hết TTL (`source_expired=true`) nhưng giữ nguyên ghi chú cá nhân; tự động đối chiếu lại mỗi phòng theo hồ sơ hiệu lực hiện tại qua `assess_leads` và `research_cost.breakdown` (không tự gán phí chưa rõ bằng 0).
+- **F03 — Frontend (`web/app/saved-offers.tsx`, `contracts.ts`, `dashboard.tsx`, `conversation-sidebar.tsx`, `profile.tsx`, `hanoi-search.tsx`, `hanoi-search-results.tsx`, `workspace-history.ts`, `discovery.css`):**
+  - Thêm mục **Phòng đã lưu** (`view="saved"`) trên thanh bên và bảng hồ sơ, hỗ trợ thêm tin ngoài, sửa ghi chú cá nhân, loại tạm/khôi phục/xóa hẳn, cảnh báo nghi trùng và **bảng so sánh cạnh nhau** (kèm nút "Chỉ hiện dòng khác nhau" luôn giữ dòng thiếu/vi phạm điều kiện HARD).
+  - Thêm nút **Lưu phòng / Đã lưu ✓** trực tiếp trên từng kết quả tìm kiếm F02.
+- **Kiểm chứng đã chạy:**
+  - Tĩnh: `uv pip check` (103 gói, exit 0), `uv run --no-sync ruff check app tests migrations` (exit 0), `uv run --no-sync ruff format --check app tests migrations` (141 tệp, exit 0), `npm run typecheck` (exit 0), `npm run build` (exit 0), `git diff --check` (exit 0).
+  - Migration (SQLite sạch đến `0007_saved_offers`): `alembic upgrade head` (exit 0), `alembic check` (`No new upgrade operations detected.`, exit 0).
+  - Kiểm thử: `pytest -p no:cacheprovider -q -m "not live and not postgres" tests/test_saved_offers.py tests/test_api.py tests/test_personal_access.py tests/test_research_jobs.py tests/test_research_upgrade.py` (**30 passed**, gồm 3 nhóm ca mới trong `test_saved_offers.py`); `tests/agent_evals` (**38 passed**); `tools/f01_evaluate.py --validate-only --split all` (exit 0).
+  - **Chưa chạy tại máy:** `pytest -m postgres`, Playwright E2E trên Compose (Docker Desktop chưa bật), `pytest -m live` và FalkorDB thật.
+
+**Việc ưu tiên tiếp theo** — Triển khai **F04 (Bảng dòng tiền đa kịch bản & Thuật toán chọn câu hỏi đổi quyết định H3)** dùng chung dữ liệu từ F02 và kho phòng F03; khi bật Docker Desktop, chạy `pytest -m postgres` + Playwright E2E để khóa toàn bộ đường ống từ `0007_saved_offers`.
+
+### Các vòng trước
+
+**28/12/2026 · Dọn rác cache & refactor kiến trúc dễ debug (backend + web).** Nhánh `codex/m1a-coordination`, HEAD `793f24a` (đã chốt vào 4 commit cục bộ `539d14b`–`88ca3af`).
 
 - **Dọn rác & cấu hình:**
   - Xóa toàn bộ cache/tệp tạm phát sinh (`**/__pycache__`, `.pytest_cache`, `.ruff_cache`, `web/test-results`, `web/tsconfig.tsbuildinfo`).

@@ -97,6 +97,8 @@ export function ConversationSidebar({
             <Icon name="memory" /><span>Bộ nhớ</span>
           </button>
         </div>
+        {search && <button className={"rail-link " + (view === "saved" ? "selected" : "")}
+          onClick={() => onOpenView("saved")}><Icon name="list" /> Phòng đã lưu</button>}
         {search && <button className={"rail-link " + (view === "defaults" ? "selected" : "")}
           onClick={() => onOpenView("defaults")}><Icon name="settings" /> Mặc định lâu dài</button>}
         <button className={"rail-link mobile-memory " + (view === "privacy" ? "selected" : "")}

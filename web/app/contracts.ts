@@ -137,6 +137,43 @@ export type Privacy = {
   memory_enabled: boolean; provider: "zep" | "graphiti" | "offline"; bound_provider?: "zep" | "graphiti" | "offline" | "unresolved" | null;
   deletion: { id?: string; status: string; requested_at?: number };
 };
+export type DuplicateWarning = {
+  saved_id: string; title: string; reason: "SAME_URL" | "SAME_ADDRESS_AND_AREA" | "SOURCE_FLAGGED";
+};
+export type SavedOffer = {
+  id: string;
+  search_id: string;
+  origin: "RESEARCH" | "MANUAL";
+  status: "SAVED" | "DISMISSED";
+  source_job_id: string | null;
+  offer_key: string;
+  title: string;
+  url: string | null;
+  source: string;
+  address: string | null;
+  floor_area_m2: number | null;
+  rent_vnd: number | null;
+  room_fee_vnd: number;
+  person_fee_vnd: number;
+  property_type: string | null;
+  note: string;
+  source_expired: boolean;
+  expires_at: number | null;
+  created_at: number;
+  updated_at: number;
+  source_details: Record<string, unknown> | null;
+  match_group: RentalLead["match_group"];
+  cost: RentalLead["cost"];
+  criteria_gaps: CriterionGap[];
+  criteria_findings: NonNullable<RentalLead["criteria_findings"]>;
+  duplicate_warnings: DuplicateWarning[];
+};
+export type SavedOffersResponse = {
+  search_id: string;
+  versions: Versions;
+  offers: SavedOffer[];
+  diff_fields: string[];
+};
 type ChatEvent = {
   type: string; run_id: string; event_id: string; sequence: number; timestamp: number;
   text?: string; receipt?: Receipt; result?: Run["result"];

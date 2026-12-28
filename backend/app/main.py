@@ -25,6 +25,7 @@ from .research_a2a import mount_a2a
 from .research_assessment import Assessment, AssessmentRequest, assess_listing
 from .research_geo import mount_geo
 from .research_pilot import HanoiSearchRequest, PilotRequest
+from .saved_offers import SavedOfferService, mount_saved_offers
 from .settings import Settings
 
 READ_SCOPE = Literal[
@@ -440,6 +441,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     preferences = PreferenceService(sessions)
     memory = MemoryService(sessions, engine, settings)
     chat = ChatRuntime(sessions, preferences, memory, settings)
+    saved_offers = SavedOfferService(sessions, preferences)
 
     @asynccontextmanager
     async def lifespan(_):
@@ -471,6 +473,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     _mount_preferences(app, preferences, principal)
     mount_geo(app, principal)
     _mount_research(app, preferences, chat, principal)
+    mount_saved_offers(app, saved_offers, principal)
     _mount_privacy(app, sessions, settings, memory, principal)
     return app
 

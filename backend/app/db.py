@@ -247,6 +247,43 @@ class Outbox(Base):
     available_at: Mapped[float] = mapped_column(Float, default=time.time)
 
 
+class SavedOffer(Base):
+    """Account-scoped saved rental offers (from F02 search or manual entry)."""
+
+    __tablename__ = "saved_offers"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "search_id", "offer_key"),
+        UniqueConstraint("owner_id", "request_id"),
+        Index("ix_saved_offers_owner_search", "owner_id", "search_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), index=True)
+    search_id: Mapped[str] = mapped_column(ForeignKey("search_contexts.id"), index=True)
+    origin: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(16), default="SAVED")
+    source_job_id: Mapped[str | None] = mapped_column(
+        ForeignKey("research_jobs.id", ondelete="SET NULL")
+    )
+    offer_key: Mapped[str] = mapped_column(String(512))
+    request_id: Mapped[str | None] = mapped_column(String(36))
+    fingerprint: Mapped[str] = mapped_column(String(64))
+    title: Mapped[str] = mapped_column(String(240))
+    url: Mapped[str | None] = mapped_column(String(2083))
+    source: Mapped[str] = mapped_column(String(120), default="Tự nhập")
+    address: Mapped[str | None] = mapped_column(String(300))
+    floor_area_m2: Mapped[float | None] = mapped_column(Float)
+    rent_vnd: Mapped[int | None] = mapped_column(Integer)
+    room_fee_vnd: Mapped[int] = mapped_column(Integer, default=0)
+    person_fee_vnd: Mapped[int] = mapped_column(Integer, default=0)
+    property_type: Mapped[str | None] = mapped_column(String(32))
+    lead_snapshot: Mapped[dict] = mapped_column(Json, default=dict)
+    note: Mapped[str] = mapped_column(Text, default="")
+    expires_at: Mapped[float | None] = mapped_column(Float)
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+    updated_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
 def build_engine(url: str):
     engine = create_engine(url, pool_pre_ping=True)
     if engine.dialect.name == "sqlite":

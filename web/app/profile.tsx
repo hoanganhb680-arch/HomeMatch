@@ -139,11 +139,11 @@ function ProfileEditorForm({
 type ProfilePanelProps = {
   profile?: Profile; fields: Field[]; scope: ViewScope; onScope: (scope: ViewScope) => void;
   search?: string; account: string; mode?: "summary" | "review" | "defaults"; inSheet?: boolean;
-  onSave: (receipt: Receipt, scope: Scope, searchId: string) => void; onHistory: () => void; onReview?: () => void; onAssess?: () => void;
+  onSave: (receipt: Receipt, scope: Scope, searchId: string) => void; onHistory: () => void; onReview?: () => void; onAssess?: () => void; onSaved?: () => void;
 };
 
 export default function ProfilePanel({
-  profile, fields, scope, onScope, search, account, mode = "summary", inSheet = false, onSave, onHistory, onReview, onAssess,
+  profile, fields, scope, onScope, search, account, mode = "summary", inSheet = false, onSave, onHistory, onReview, onAssess, onSaved,
 }: ProfilePanelProps) {
   const prefix = "homematch-preference:" + JSON.stringify([account, search]);
   const pendingKey = prefix + ":pending";
@@ -378,6 +378,7 @@ export default function ProfilePanel({
           </button>
           {onReview && <button type="button" className="text-button" onClick={onReview} disabled={!search}><Icon name="list" size={16}/> Xem lại nhu cầu</button>}
           {onAssess && <button type="button" className="text-button" onClick={onAssess} disabled={!ready}><Icon name="map" size={16}/> Đối chiếu tin thuê</button>}
+          {onSaved && <button type="button" className="text-button" onClick={onSaved} disabled={!search}><Icon name="list" size={16}/> Phòng đã lưu</button>}
         </div>
       </> : <>
         {profile && <p className="profile-version">{defaults ? `Mặc định v${profile.versions.persistent}`

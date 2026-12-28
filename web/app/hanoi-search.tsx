@@ -276,7 +276,7 @@ export function HanoiSearch({ account, searchId, profile, onProfileChanged, init
       ? `Tìm xong. Có ${run.leads.length} tin ưu tiên và ${run.uncertain.length} tin cần kiểm tra giá.`
       : ""}</p>
     {showResults && job && <HanoiSearchResults
-      account={account} jobId={jobId} job={job} run={run}
+      account={account} searchId={searchId} jobId={jobId} job={job} run={run}
       availableSources={availableSources} publisherCount={publishers.length}
       busy={busy} canTry={Boolean(versions)} destination={destination}
       commuteMode={preference("commute.mode")}

@@ -2,7 +2,7 @@ import {createContext, useCallback, useContext, useLayoutEffect, useRef, useStat
 import type {ViewScope} from "./contracts";
 
 export type Panel = "navigation" | "profile";
-export type View = "chat" | "history" | "privacy" | "review" | "defaults" | "assessment" | "research";
+export type View = "chat" | "history" | "privacy" | "review" | "defaults" | "assessment" | "research" | "saved";
 type Route = {
   thread: string;
   view: View;
