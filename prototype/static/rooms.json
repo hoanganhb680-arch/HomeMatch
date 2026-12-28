@@ -1,0 +1,67 @@
+[
+  {
+    "id": "hue",
+    "title": "Studio đón nắng",
+    "address": "Ngõ Huế, Hai Bà Trưng",
+    "point": [21.0142, 105.852],
+    "rent": 3600000,
+    "fees": 150000,
+    "parking": null,
+    "utilities": null,
+    "area": 26,
+    "photo": "1522708323590-d24dbb6b0267",
+    "features": ["Ban công", "Khép kín", "Có bếp"]
+  },
+  {
+    "id": "lang",
+    "title": "Phòng riêng có cửa sổ",
+    "address": "Đường Láng, Đống Đa",
+    "point": [21.018, 105.806],
+    "rent": 3450000,
+    "fees": 120000,
+    "parking": 100000,
+    "utilities": null,
+    "area": 24,
+    "photo": "1505693416388-ac5ce068fe85",
+    "features": ["Cửa sổ", "Điều hòa", "Không chung chủ"]
+  },
+  {
+    "id": "ngoc",
+    "title": "Căn hộ nhỏ gần hồ",
+    "address": "Ngọc Khánh, Ba Đình",
+    "point": [21.0292, 105.814],
+    "rent": 4100000,
+    "fees": 0,
+    "parking": 0,
+    "utilities": 0,
+    "area": 34,
+    "photo": "1493809842364-78817add7ffb",
+    "features": ["Trọn gói", "Thang máy", "Có bếp"]
+  },
+  {
+    "id": "yen",
+    "title": "Studio trên tầng cao",
+    "address": "Yên Hòa, Cầu Giấy",
+    "point": [21.0206, 105.7899],
+    "rent": 3800000,
+    "fees": null,
+    "parking": 0,
+    "utilities": null,
+    "area": 30,
+    "photo": "1560448204-e02f11c3d0e2",
+    "features": ["Thang máy", "Điều hòa", "Ban công"]
+  },
+  {
+    "id": "kham",
+    "title": "Phòng riêng yên tĩnh",
+    "address": "Khâm Thiên, Đống Đa",
+    "point": null,
+    "rent": 2900000,
+    "fees": null,
+    "parking": null,
+    "utilities": null,
+    "area": 18,
+    "photo": null,
+    "features": ["Khép kín", "Gác lửng"]
+  }
+]

@@ -1,0 +1,107 @@
+{
+  "again": {
+    "passed": 1710,
+    "skipped": 3,
+    "failed": [],
+    "scenarios": [
+      "test_bound_offer_uses_current_snapshot_only[False]",
+      "test_bound_offer_uses_current_snapshot_only[True]",
+      "test_ownership_registration_recovery_and_revocation",
+      "test_closed_demo_does_not_allow_guest_creation"
+    ]
+  },
+  "web": {
+    "passed": 75,
+    "skipped": 22,
+    "failed": [
+      "switch accounts and traverse old browser history without opening the old conversation"
+    ],
+    "scenarios": [
+      "guest keeps the same search through registration, revocation and one-use recovery",
+      "map, room details and questions stay on one offer across sort and Back 320",
+      "map, room details and questions stay on one offer across sort and Back 1440",
+      "reproducible mixed actions in an isolated workspace"
+    ]
+  },
+  "allweb": {
+    "passed": 76,
+    "skipped": 22,
+    "failed": [],
+    "scenarios": [
+      "guest keeps the same search through registration, revocation and one-use recovery",
+      "map, room details and questions stay on one offer across sort and Back 320",
+      "map, room details and questions stay on one offer across sort and Back 1440",
+      "switch accounts and traverse old browser history without opening the old conversation",
+      "reproducible mixed actions in an isolated workspace"
+    ]
+  },
+  "sources": {
+    "passed": 9,
+    "skipped": 0,
+    "failed": [],
+    "scenarios": [
+      "two scoped receipts yield a single versioned task isolated from a second account",
+      "routes between selected Hanoi places on a real listing and discards a previous journey",
+      "a live search outside Hanoi uses the location entered by the renter",
+      "actual publisher observations survive closing and reopening a listing",
+      "a changed profile reassesses current observations without publishing stale rankings or launching a second job",
+      "cancel, switch history, restore a draft and resubmit the displayed values",
+      "reads attributed Hanoi leads for a chosen area and maps the renter's own destination",
+      "cancel a source job and reopen its history after reload",
+      "real evidence supports a one-off search without changing the original constraints"
+    ]
+  },
+  "date": "2026-12-27",
+  "branch": "codex/m1a-coordination",
+  "head": "793f24a",
+  "dirty": true,
+  "guest_races": {
+    "same_registration": [
+      200,
+      409
+    ],
+    "same_recovery": [
+      200,
+      400
+    ],
+    "old_session": 401,
+    "guest_opt_in_memory": 403
+  },
+  "guest_live": {
+    "ai": "gemini-3.1-flash-lite",
+    "topic": "cost",
+    "response": 200,
+    "returned_to_same_offer": true,
+    "assessed": 20,
+    "matched": 5,
+    "attempts_before_selector_fix": "stopped_before_question"
+  },
+  "guest_restart": {
+    "status": "COMPLETED",
+    "jobs": 1,
+    "attempts": 2,
+    "versions": {
+      "persistent": 0,
+      "current_search": 1
+    },
+    "matched": 5,
+    "leads": 5,
+    "spent": {
+      "model": 3,
+      "detail": 20,
+      "discovery": 8
+    },
+    "same_snapshot": true,
+    "same_deadline": true,
+    "same_limits": true,
+    "other_account": [
+      403,
+      403
+    ]
+  },
+  "falkordb": {
+    "passed": 22,
+    "overlap": 19
+  },
+  "users_observed": 0
+}

@@ -1,0 +1,777 @@
+{
+  "date": "2026-12-26",
+  "model": "gemini-3.1-flash-lite",
+  "synthetic_gemini_trace": [
+    {
+      "sample": 0,
+      "task": "reader",
+      "error": null,
+      "status": 200,
+      "tcp_complete_ms": 104,
+      "request_sent_ms": 159,
+      "headers_ms": 2506,
+      "elapsed_ms": 2508,
+      "output_tokens": 186,
+      "thought_tokens": null
+    },
+    {
+      "sample": 0,
+      "task": "planner",
+      "error": null,
+      "status": 200,
+      "tcp_complete_ms": 35,
+      "request_sent_ms": 89,
+      "headers_ms": 690,
+      "elapsed_ms": 691,
+      "output_tokens": 9,
+      "thought_tokens": null
+    },
+    {
+      "sample": 1,
+      "task": "planner",
+      "error": null,
+      "status": 200,
+      "tcp_complete_ms": 230,
+      "request_sent_ms": 687,
+      "headers_ms": 1580,
+      "elapsed_ms": 1582,
+      "output_tokens": 9,
+      "thought_tokens": null
+    },
+    {
+      "sample": 1,
+      "task": "reader",
+      "error": null,
+      "status": 200,
+      "tcp_complete_ms": 38,
+      "request_sent_ms": 95,
+      "headers_ms": 1576,
+      "elapsed_ms": 1577,
+      "output_tokens": 186,
+      "thought_tokens": null
+    },
+    {
+      "sample": 2,
+      "task": "reader",
+      "error": null,
+      "status": 200,
+      "tcp_complete_ms": 29,
+      "request_sent_ms": 75,
+      "headers_ms": 1483,
+      "elapsed_ms": 1484,
+      "output_tokens": 186,
+      "thought_tokens": null
+    },
+    {
+      "sample": 2,
+      "task": "planner",
+      "error": null,
+      "status": 200,
+      "tcp_complete_ms": 38,
+      "request_sent_ms": 95,
+      "headers_ms": 1258,
+      "elapsed_ms": 1259,
+      "output_tokens": 9,
+      "thought_tokens": null
+    },
+    {
+      "sample": 3,
+      "task": "planner",
+      "error": null,
+      "status": 200,
+      "tcp_complete_ms": 37,
+      "request_sent_ms": 106,
+      "headers_ms": 2744,
+      "elapsed_ms": 2745,
+      "output_tokens": 9,
+      "thought_tokens": null
+    },
+    {
+      "sample": 3,
+      "task": "reader",
+      "error": null,
+      "status": 200,
+      "tcp_complete_ms": 79,
+      "request_sent_ms": 162,
+      "headers_ms": 5991,
+      "elapsed_ms": 5992,
+      "output_tokens": 186,
+      "thought_tokens": null
+    }
+  ],
+  "public_source_runs": {
+    "base": {
+      "area": "Dong Da",
+      "rent_only_vnd": 5200000,
+      "property_type": "ROOM",
+      "summary": {
+        "assessed": 20,
+        "matched": 0,
+        "published_vacant": 0,
+        "identified_units": 0
+      },
+      "model_calls": [
+        {
+          "task": "local_route",
+          "status": "OK",
+          "elapsed_ms": 2172
+        },
+        {
+          "task": "local_lease_audit",
+          "status": "OK",
+          "elapsed_ms": 4468
+        },
+        {
+          "task": "local_offer_state",
+          "status": "OK",
+          "elapsed_ms": 4735
+        }
+      ]
+    },
+    "improved": {
+      "area": "Dong Da",
+      "rent_only_vnd": 5200000,
+      "property_type": "ROOM",
+      "summary": {
+        "assessed": 20,
+        "matched": 4,
+        "published_vacant": 0,
+        "identified_units": 0
+      },
+      "model_calls": [
+        {
+          "task": "local_lease_audit",
+          "status": "OK",
+          "elapsed_ms": 4375
+        },
+        {
+          "task": "local_offer_state",
+          "status": "OK",
+          "elapsed_ms": 4390
+        },
+        {
+          "task": "local_entitlement",
+          "status": "OK",
+          "elapsed_ms": 3813
+        }
+      ]
+    },
+    "caugiay": {
+      "area": "Cau Giay",
+      "rent_only_vnd": 4500000,
+      "property_type": "ROOM",
+      "summary": {
+        "assessed": 17,
+        "matched": 4,
+        "published_vacant": 0,
+        "identified_units": 0
+      },
+      "model_calls": [
+        {
+          "task": "local_lease_audit",
+          "status": "OK",
+          "elapsed_ms": 4313
+        },
+        {
+          "task": "local_offer_state",
+          "status": "OK",
+          "elapsed_ms": 4265
+        },
+        {
+          "task": "local_entitlement",
+          "status": "OK",
+          "elapsed_ms": 3735
+        }
+      ]
+    },
+    "low": {
+      "area": "Dong Da",
+      "rent_only_vnd": 500000,
+      "property_type": "ROOM",
+      "summary": {
+        "assessed": 20,
+        "matched": 0,
+        "published_vacant": 0,
+        "identified_units": 0
+      },
+      "model_calls": [
+        {
+          "task": "local_lease_audit",
+          "status": "OK",
+          "elapsed_ms": 4344
+        },
+        {
+          "task": "local_offer_state",
+          "status": "OK",
+          "elapsed_ms": 4703
+        },
+        {
+          "task": "local_entitlement",
+          "status": "OK",
+          "elapsed_ms": 4125
+        }
+      ]
+    }
+  },
+  "restart_runs": [
+    {
+      "proofs": [
+        {
+          "rent": 3300000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-3-3-trieu-tai-102-phao-dai-lang-gio-giac-tu-do.8ebb7198bf18",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-303-full-do-co-gac-thang-may-tai-143-ngo-cho-kham-thien.7116ec364983",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-tang-6-tai-ngo-138-kim-hoa-dong-da-gia-4-6-trieu.cf3be1c3820b",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4800000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-cho-thue-tai-278-de-la-thanh-nho-gia-4-8-trieu-nhan-sac-xe-dien.a3f7b730ea16",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        }
+      ],
+      "jobs": 1,
+      "attempts": 2,
+      "status": "COMPLETED",
+      "model_http_attempts": 1,
+      "versions": {
+        "persistent": 0,
+        "current_search": 1
+      },
+      "same_snapshot": true,
+      "same_deadlines": true,
+      "same_limits": true,
+      "before": {
+        "model": 0,
+        "detail": 0,
+        "discovery": 1
+      },
+      "after": {
+        "model": 3,
+        "detail": 20,
+        "discovery": 8
+      },
+      "stop_reason": "BUDGET_EXHAUSTED",
+      "complete": false,
+      "matched": 4,
+      "leads": 5,
+      "assessed": 20,
+      "run": 1
+    },
+    {
+      "proofs": [
+        {
+          "rent": 3300000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-3-3-trieu-tai-102-phao-dai-lang-gio-giac-tu-do.8ebb7198bf18",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-303-full-do-co-gac-thang-may-tai-143-ngo-cho-kham-thien.7116ec364983",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-tang-6-tai-ngo-138-kim-hoa-dong-da-gia-4-6-trieu.cf3be1c3820b",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4800000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-cho-thue-tai-278-de-la-thanh-nho-gia-4-8-trieu-nhan-sac-xe-dien.a3f7b730ea16",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        }
+      ],
+      "jobs": 1,
+      "attempts": 2,
+      "status": "COMPLETED",
+      "model_http_attempts": 1,
+      "versions": {
+        "persistent": 0,
+        "current_search": 1
+      },
+      "same_snapshot": true,
+      "same_deadlines": true,
+      "same_limits": true,
+      "before": {
+        "model": 0,
+        "detail": 0,
+        "discovery": 1
+      },
+      "after": {
+        "model": 3,
+        "detail": 20,
+        "discovery": 8
+      },
+      "stop_reason": "BUDGET_EXHAUSTED",
+      "complete": false,
+      "matched": 4,
+      "leads": 5,
+      "assessed": 20,
+      "run": 2
+    },
+    {
+      "proofs": [],
+      "jobs": 1,
+      "attempts": 2,
+      "status": "COMPLETED",
+      "model_http_attempts": 1,
+      "versions": {
+        "persistent": 0,
+        "current_search": 1
+      },
+      "same_snapshot": true,
+      "same_deadlines": true,
+      "same_limits": true,
+      "before": {
+        "model": 0,
+        "detail": 0,
+        "discovery": 1
+      },
+      "after": {
+        "model": 2,
+        "detail": 20,
+        "discovery": 8
+      },
+      "stop_reason": "BUDGET_EXHAUSTED",
+      "complete": false,
+      "matched": 0,
+      "leads": 0,
+      "assessed": 20,
+      "run": 3
+    },
+    {
+      "proofs": [
+        {
+          "rent": 3300000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-3-3-trieu-tai-102-phao-dai-lang-gio-giac-tu-do.8ebb7198bf18",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-303-full-do-co-gac-thang-may-tai-143-ngo-cho-kham-thien.7116ec364983",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-tang-6-tai-ngo-138-kim-hoa-dong-da-gia-4-6-trieu.cf3be1c3820b",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4800000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-cho-thue-tai-278-de-la-thanh-nho-gia-4-8-trieu-nhan-sac-xe-dien.a3f7b730ea16",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        }
+      ],
+      "jobs": 1,
+      "attempts": 2,
+      "status": "COMPLETED",
+      "model_http_attempts": 1,
+      "versions": {
+        "persistent": 0,
+        "current_search": 1
+      },
+      "same_snapshot": true,
+      "same_deadlines": true,
+      "same_limits": true,
+      "before": {
+        "model": 0,
+        "detail": 0,
+        "discovery": 1
+      },
+      "after": {
+        "model": 3,
+        "detail": 20,
+        "discovery": 8
+      },
+      "stop_reason": "BUDGET_EXHAUSTED",
+      "complete": false,
+      "matched": 4,
+      "leads": 5,
+      "assessed": 20,
+      "run": 4
+    },
+    {
+      "proofs": [
+        {
+          "rent": 3300000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-3-3-trieu-tai-102-phao-dai-lang-gio-giac-tu-do.8ebb7198bf18",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-303-full-do-co-gac-thang-may-tai-143-ngo-cho-kham-thien.7116ec364983",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-tang-6-tai-ngo-138-kim-hoa-dong-da-gia-4-6-trieu.cf3be1c3820b",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4800000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-cho-thue-tai-278-de-la-thanh-nho-gia-4-8-trieu-nhan-sac-xe-dien.a3f7b730ea16",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        }
+      ],
+      "jobs": 1,
+      "attempts": 2,
+      "status": "COMPLETED",
+      "model_http_attempts": 1,
+      "versions": {
+        "persistent": 0,
+        "current_search": 1
+      },
+      "same_snapshot": true,
+      "same_deadlines": true,
+      "same_limits": true,
+      "before": {
+        "model": 0,
+        "detail": 0,
+        "discovery": 1
+      },
+      "after": {
+        "model": 3,
+        "detail": 20,
+        "discovery": 8
+      },
+      "stop_reason": "BUDGET_EXHAUSTED",
+      "complete": false,
+      "matched": 4,
+      "leads": 5,
+      "assessed": 20,
+      "run": 5
+    }
+  ],
+  "chat_failed_before_restart": [
+    {
+      "stage": "receive_response_headers",
+      "elapsed_ms": [
+        4617,
+        4510
+      ],
+      "error": "MODEL_DEADLINE"
+    }
+  ],
+  "web_live": [
+    {
+      "passed": 4,
+      "total": 8
+    },
+    {
+      "passed": 7,
+      "total": 8
+    },
+    {
+      "passed": 2,
+      "total": 8
+    },
+    {
+      "passed": 6,
+      "total": 8
+    },
+    {
+      "passed": 6,
+      "total": 8
+    }
+  ],
+  "local_slot_check": {
+    "busy_http": 503,
+    "wait_ms": 3702,
+    "provider_done": true
+  }
+}

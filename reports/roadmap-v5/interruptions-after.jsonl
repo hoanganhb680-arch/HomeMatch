@@ -1,0 +1,9 @@
+{"name":"tabs-save","ms":840,"errors":[],"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3},"pass":true}
+{"name":"tabs-different-fields","ms":1019,"errors":[],"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3},"pass":true}
+{"name":"tabs-same-field-conflict","ms":989,"errors":[],"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3},"pass":true}
+{"name":"zero-budget","ms":405,"errors":[],"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1},"pass":true}
+{"name":"invalid-catalog-response","ms":472,"errors":[],"traffic":{"/ 200":1,"/catalog 503":1,"/overview 200":1,"/catalog 200":1},"pass":true}
+{"name":"budget-scope-conflict","ms":796,"errors":[],"traffic":{"/ 200":2,"/catalog 200":2,"/overview 200":2},"pass":true}
+{"name":"storage-full","ms":493,"errors":[],"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1},"pass":true}
+{"name":"map-back-online","ms":354,"errors":[],"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1},"pass":true}
+{"name":"back-while-saving","ms":525,"errors":[],"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1},"pass":true}

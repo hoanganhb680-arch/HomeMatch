@@ -1,0 +1,2794 @@
+{
+  "date_local": "2026-12-27",
+  "git_head": "793f24a",
+  "uncommitted": true,
+  "model": "gemini-3.1-flash-lite",
+  "offline": {
+    "allfix": {
+      "passed": 1762,
+      "failed": 0,
+      "skipped": 3
+    },
+    "offline": {
+      "passed": 1762,
+      "failed": 0,
+      "skipped": 3
+    },
+    "webfinal": {
+      "passed": 78,
+      "failed": 0,
+      "skipped": 22
+    },
+    "finalall": {
+      "passed": 1762,
+      "failed": 0,
+      "skipped": 3
+    },
+    "fullweb": {
+      "passed": 78,
+      "failed": 0,
+      "skipped": 22
+    },
+    "focus": {
+      "passed": 177,
+      "failed": 0,
+      "skipped": 0
+    },
+    "loc": {
+      "passed": 157,
+      "failed": 0,
+      "skipped": 0
+    },
+    "regionweb": {
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "falkordb_offline": {
+    "passed": 22,
+    "includes_3_optional": true
+  },
+  "backend_live": {
+    "first": {
+      "passed": 13,
+      "failed": 1
+    },
+    "after_single_fix": {
+      "passed": 14
+    },
+    "final_full_rerun": {
+      "passed": 12,
+      "failed": 2
+    },
+    "latest_per_test": {
+      "passed": 14
+    },
+    "tests": {
+      "budget": [
+        {
+          "test": "test_cost_scope_handoff_live",
+          "outcome": "passed"
+        }
+      ],
+      "short": [
+        {
+          "test": "test_live_defer_with_confirmed_area_and_hypothetical_price",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_short_answer_from_seeded_pending_turn[4 tri\\u1ec7u nh\\xe9-True]",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_short_answer_from_seeded_pending_turn[\\u0111\\u1ec3 mai t\\xecm-False]",
+          "outcome": "passed"
+        }
+      ],
+      "mixed": [
+        {
+          "test": "test_live_mixed_scope_holdout",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_mixed_informational_followup",
+          "outcome": "passed"
+        }
+      ],
+      "rep": [
+        {
+          "test": "test_live_representation_holdout[first]",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_representation_holdout[reserve]",
+          "outcome": "passed"
+        }
+      ],
+      "residual": [
+        {
+          "test": "test_live_residual_review_repairs_replayed_bad_decision[first]",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_residual_review_repairs_replayed_bad_decision[followup]",
+          "outcome": "passed"
+        }
+      ],
+      "single": [
+        {
+          "test": "test_live_single_write_audit",
+          "outcome": "failed"
+        }
+      ],
+      "verified": [
+        {
+          "test": "test_live_reader",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_planner",
+          "outcome": "passed"
+        }
+      ],
+      "graph": [
+        {
+          "test": "test_local_graphiti_ingests_recalls_and_deletes_one_vietnamese_episode",
+          "outcome": "passed"
+        }
+      ],
+      "single2": [
+        {
+          "test": "test_live_single_write_audit",
+          "outcome": "failed"
+        }
+      ],
+      "single3": [
+        {
+          "test": "test_live_single_write_audit",
+          "outcome": "passed"
+        }
+      ],
+      "budgetend": [
+        {
+          "test": "test_cost_scope_handoff_live",
+          "outcome": "passed"
+        }
+      ],
+      "shortend": [
+        {
+          "test": "test_live_defer_with_confirmed_area_and_hypothetical_price",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_short_answer_from_seeded_pending_turn[4 tri\\u1ec7u nh\\xe9-True]",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_short_answer_from_seeded_pending_turn[\\u0111\\u1ec3 mai t\\xecm-False]",
+          "outcome": "passed"
+        }
+      ],
+      "mixedend": [
+        {
+          "test": "test_live_mixed_scope_holdout",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_mixed_informational_followup",
+          "outcome": "passed"
+        }
+      ],
+      "repend": [
+        {
+          "test": "test_live_representation_holdout[first]",
+          "outcome": "failed"
+        },
+        {
+          "test": "test_live_representation_holdout[reserve]",
+          "outcome": "passed"
+        }
+      ],
+      "residualend": [
+        {
+          "test": "test_live_residual_review_repairs_replayed_bad_decision[first]",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_residual_review_repairs_replayed_bad_decision[followup]",
+          "outcome": "passed"
+        }
+      ],
+      "singleend": [
+        {
+          "test": "test_live_single_write_audit",
+          "outcome": "failed"
+        }
+      ],
+      "verifiedend": [
+        {
+          "test": "test_live_reader",
+          "outcome": "passed"
+        },
+        {
+          "test": "test_live_planner",
+          "outcome": "passed"
+        }
+      ],
+      "graphend": [
+        {
+          "test": "test_local_graphiti_ingests_recalls_and_deletes_one_vietnamese_episode",
+          "outcome": "passed"
+        }
+      ],
+      "reptest": [
+        {
+          "test": "test_live_representation_holdout[first]",
+          "outcome": "failed"
+        }
+      ],
+      "singletest": [
+        {
+          "test": "test_live_single_write_audit",
+          "outcome": "failed"
+        }
+      ],
+      "repfix": [
+        {
+          "test": "test_live_representation_holdout[first]",
+          "outcome": "passed"
+        }
+      ],
+      "singlefix": [
+        {
+          "test": "test_live_single_write_audit",
+          "outcome": "passed"
+        }
+      ]
+    },
+    "single_write": {
+      "single": [
+        {
+          "case": "continue:1",
+          "issues": [
+            "receipts",
+            "saved_scope",
+            "search_timing_or_count",
+            "fallback_or_error"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39537,
+              "phase": "receive_response_headers",
+              "status": null,
+              "elapsed_ms": 9374,
+              "duration_ms": null,
+              "start_tls_ms": 98,
+              "send_request_body_ms": 100
+            }
+          ]
+        },
+        {
+          "case": "continue:2",
+          "issues": [
+            "receipts",
+            "saved_scope",
+            "search_timing_or_count",
+            "fallback_or_error"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39797,
+              "phase": "receive_response_headers",
+              "status": null,
+              "elapsed_ms": 9459,
+              "duration_ms": null,
+              "start_tls_ms": 119,
+              "send_request_body_ms": 120
+            }
+          ]
+        },
+        {
+          "case": "postpone:1",
+          "issues": [
+            "receipts",
+            "saved_scope",
+            "search_timing_or_count",
+            "fallback_or_error"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39517,
+              "phase": "receive_response_headers",
+              "status": null,
+              "elapsed_ms": 9470,
+              "duration_ms": null,
+              "start_tls_ms": 102,
+              "send_request_body_ms": 103
+            }
+          ]
+        },
+        {
+          "case": "postpone:2",
+          "issues": [
+            "saved_scope"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39785,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 3674,
+              "start_tls_ms": 98,
+              "send_request_body_ms": 99,
+              "receive_response_headers_ms": 3671
+            }
+          ]
+        },
+        {
+          "case": "scopes:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39667,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1319,
+              "send_request_body_ms": 7,
+              "receive_response_headers_ms": 1318
+            }
+          ]
+        }
+      ],
+      "single2": [
+        {
+          "case": "continue:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39537,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1266,
+              "start_tls_ms": 118,
+              "send_request_body_ms": 119,
+              "receive_response_headers_ms": 1264
+            }
+          ]
+        },
+        {
+          "case": "continue:2",
+          "issues": [
+            "receipts",
+            "saved_scope",
+            "search_timing_or_count",
+            "fallback_or_error"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 40931,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1871,
+              "send_request_body_ms": 15,
+              "receive_response_headers_ms": 1869
+            },
+            {
+              "decision": 2,
+              "request_bytes": 3583,
+              "phase": "dispatch",
+              "status": null,
+              "duration_ms": null
+            }
+          ]
+        },
+        {
+          "case": "postpone:1",
+          "issues": [
+            "receipts",
+            "saved_scope",
+            "search_timing_or_count",
+            "fallback_or_error"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39517,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 3377,
+              "send_request_body_ms": 12,
+              "receive_response_headers_ms": 3374
+            },
+            {
+              "decision": 2,
+              "request_bytes": 39521,
+              "phase": "dispatch",
+              "status": null,
+              "duration_ms": null
+            }
+          ]
+        },
+        {
+          "case": "postpone:2",
+          "issues": [
+            "saved_scope"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39687,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 2547,
+              "send_request_body_ms": 13,
+              "receive_response_headers_ms": 2546
+            }
+          ]
+        },
+        {
+          "case": "scopes:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39667,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1160,
+              "send_request_body_ms": 8,
+              "receive_response_headers_ms": 1158
+            }
+          ]
+        }
+      ],
+      "single3": [
+        {
+          "case": "continue:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39386,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1740,
+              "start_tls_ms": 102,
+              "send_request_body_ms": 103,
+              "receive_response_headers_ms": 1738
+            }
+          ]
+        },
+        {
+          "case": "continue:2",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 40806,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1119,
+              "send_request_body_ms": 9,
+              "receive_response_headers_ms": 1118
+            }
+          ]
+        },
+        {
+          "case": "postpone:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39366,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 3678,
+              "send_request_body_ms": 6,
+              "receive_response_headers_ms": 3676
+            }
+          ]
+        },
+        {
+          "case": "postpone:2",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 40796,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 2441,
+              "send_request_body_ms": 16,
+              "receive_response_headers_ms": 2432
+            }
+          ]
+        },
+        {
+          "case": "scopes:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39516,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1484,
+              "send_request_body_ms": 7,
+              "receive_response_headers_ms": 1483
+            }
+          ]
+        }
+      ],
+      "singleend": [
+        {
+          "case": "continue:1",
+          "issues": [
+            "receipts",
+            "saved_scope",
+            "search_timing_or_count",
+            "fallback_or_error"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39386,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 2006,
+              "start_tls_ms": 209,
+              "send_request_body_ms": 210,
+              "receive_response_headers_ms": 2003
+            },
+            {
+              "decision": 2,
+              "request_bytes": 3213,
+              "phase": "dispatch",
+              "status": null,
+              "duration_ms": null
+            }
+          ]
+        },
+        {
+          "case": "continue:2",
+          "issues": [
+            "receipts",
+            "saved_scope",
+            "search_timing_or_count",
+            "fallback_or_error"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39548,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 3168,
+              "send_request_body_ms": 9,
+              "receive_response_headers_ms": 3166
+            },
+            {
+              "decision": 2,
+              "request_bytes": 1683,
+              "phase": "dispatch",
+              "status": null,
+              "duration_ms": null
+            }
+          ]
+        },
+        {
+          "case": "postpone:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39366,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 3413,
+              "send_request_body_ms": 17,
+              "receive_response_headers_ms": 3409
+            }
+          ]
+        },
+        {
+          "case": "postpone:2",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 40752,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 2190,
+              "send_request_body_ms": 7,
+              "receive_response_headers_ms": 2187
+            }
+          ]
+        },
+        {
+          "case": "scopes:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39516,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1242,
+              "send_request_body_ms": 10,
+              "receive_response_headers_ms": 1241
+            }
+          ]
+        }
+      ],
+      "singletest": [
+        {
+          "case": "continue:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39386,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1322,
+              "start_tls_ms": 90,
+              "send_request_body_ms": 91,
+              "receive_response_headers_ms": 1320
+            }
+          ]
+        },
+        {
+          "case": "continue:2",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 40810,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1545,
+              "send_request_body_ms": 6,
+              "receive_response_headers_ms": 1543
+            }
+          ]
+        },
+        {
+          "case": "postpone:1",
+          "issues": [
+            "receipts",
+            "saved_scope",
+            "search_timing_or_count",
+            "fallback_or_error"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39366,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 3183,
+              "send_request_body_ms": 6,
+              "receive_response_headers_ms": 3181
+            },
+            {
+              "decision": 2,
+              "request_bytes": 19612,
+              "phase": "dispatch",
+              "status": null,
+              "duration_ms": null
+            }
+          ]
+        },
+        {
+          "case": "postpone:2",
+          "issues": [
+            "saved_scope"
+          ],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39536,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1747,
+              "send_request_body_ms": 7,
+              "receive_response_headers_ms": 1746
+            }
+          ]
+        },
+        {
+          "case": "scopes:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39516,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1176,
+              "send_request_body_ms": 7,
+              "receive_response_headers_ms": 1175
+            }
+          ]
+        }
+      ],
+      "singlefix": [
+        {
+          "case": "continue:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39841,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 2320,
+              "start_tls_ms": 713,
+              "send_request_body_ms": 714,
+              "receive_response_headers_ms": 2319
+            }
+          ]
+        },
+        {
+          "case": "continue:2",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 41499,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1488,
+              "send_request_body_ms": 11,
+              "receive_response_headers_ms": 1487
+            }
+          ]
+        },
+        {
+          "case": "postpone:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39821,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1767,
+              "send_request_body_ms": 8,
+              "receive_response_headers_ms": 1765
+            }
+          ]
+        },
+        {
+          "case": "postpone:2",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 41345,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 2704,
+              "send_request_body_ms": 18,
+              "receive_response_headers_ms": 2701
+            }
+          ]
+        },
+        {
+          "case": "scopes:1",
+          "issues": [],
+          "http": [
+            {
+              "decision": 1,
+              "request_bytes": 39971,
+              "phase": "complete",
+              "status": 200,
+              "duration_ms": 1505,
+              "send_request_body_ms": 15,
+              "receive_response_headers_ms": 1504
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "web_conditional": {
+    "first": {
+      "failed": 2,
+      "passed": 20
+    },
+    "latest_per_test": {
+      "passed": 22
+    },
+    "tests": {
+      "handoff": [
+        {
+          "test": "asks for actual options in conversation",
+          "outcome": "failed"
+        },
+        {
+          "test": "defers a search mentioned in reported speech",
+          "outcome": "passed"
+        }
+      ],
+      "pending": [
+        {
+          "test": "answers a budget question and automatically receives one shortlist",
+          "outcome": "passed"
+        },
+        {
+          "test": "defers the pending rental search",
+          "outcome": "passed"
+        }
+      ],
+      "cost": [
+        {
+          "test": "rental cost basis RENT_ONLY",
+          "outcome": "passed"
+        },
+        {
+          "test": "rental cost basis TOTAL_COST",
+          "outcome": "passed"
+        },
+        {
+          "test": "rental cost basis UNKNOWN",
+          "outcome": "passed"
+        }
+      ],
+      "guest": [
+        {
+          "test": "guest explores real sources and asks Gemini without changing the listing",
+          "outcome": "passed"
+        }
+      ],
+      "rankreplay": [
+        {
+          "test": "saved ranked choices match the receipt, live cards and job after reload",
+          "outcome": "passed"
+        }
+      ],
+      "livescope": [
+        {
+          "test": "two scopes and receipt on live runtime",
+          "outcome": "failed"
+        },
+        {
+          "test": "stops a live chat and reloads its saved transcript",
+          "outcome": "passed"
+        }
+      ],
+      "formlive": [
+        {
+          "test": "profile form, restore and account isolation on live runtime",
+          "outcome": "passed"
+        }
+      ],
+      "recall": [
+        {
+          "test": "Graphiti ingestion, recall from another conversation, and physical delete",
+          "outcome": "passed"
+        }
+      ],
+      "sources": [
+        {
+          "test": "two scoped receipts yield a single versioned task isolated from a second account",
+          "outcome": "passed"
+        },
+        {
+          "test": "routes between selected Hanoi places on a real listing and discards a previous journey",
+          "outcome": "passed"
+        },
+        {
+          "test": "a live search outside Hanoi uses the location entered by the renter",
+          "outcome": "passed"
+        },
+        {
+          "test": "actual publisher observations survive closing and reopening a listing",
+          "outcome": "passed"
+        },
+        {
+          "test": "a changed profile reassesses current observations without publishing stale rankings or launching a second job",
+          "outcome": "passed"
+        },
+        {
+          "test": "cancel, switch history, restore a draft and resubmit the displayed values",
+          "outcome": "passed"
+        },
+        {
+          "test": "reads attributed Hanoi leads for a chosen area and maps the renter's own destination",
+          "outcome": "passed"
+        },
+        {
+          "test": "cancel a source job and reopen its history after reload",
+          "outcome": "passed"
+        },
+        {
+          "test": "real evidence supports a one-off search without changing the original constraints",
+          "outcome": "passed"
+        }
+      ],
+      "handoff2": [
+        {
+          "test": "asks for actual options in conversation",
+          "outcome": "failed"
+        }
+      ],
+      "handoff3": [
+        {
+          "test": "asks for actual options in conversation",
+          "outcome": "failed"
+        },
+        {
+          "test": "defers a search mentioned in reported speech",
+          "outcome": "failed"
+        }
+      ],
+      "handoff4": [
+        {
+          "test": "asks for actual options in conversation",
+          "outcome": "passed"
+        },
+        {
+          "test": "defers a search mentioned in reported speech",
+          "outcome": "passed"
+        }
+      ],
+      "handoff5": [
+        {
+          "test": "asks for actual options in conversation",
+          "outcome": "passed"
+        }
+      ],
+      "handoff6": [
+        {
+          "test": "asks for actual options in conversation",
+          "outcome": "failed"
+        }
+      ],
+      "handoff7": [
+        {
+          "test": "asks for actual options in conversation",
+          "outcome": "passed"
+        },
+        {
+          "test": "defers a search mentioned in reported speech",
+          "outcome": "passed"
+        }
+      ],
+      "guest2": [
+        {
+          "test": "guest explores real sources and asks Gemini without changing the listing",
+          "outcome": "passed"
+        }
+      ],
+      "livescope2": [
+        {
+          "test": "two scopes and receipt on live runtime",
+          "outcome": "passed"
+        },
+        {
+          "test": "stops a live chat and reloads its saved transcript",
+          "outcome": "passed"
+        }
+      ],
+      "handoff8": [
+        {
+          "test": "asks for actual options in conversation",
+          "outcome": "failed"
+        }
+      ],
+      "handoff9": [
+        {
+          "test": "asks for actual options in conversation",
+          "outcome": "passed"
+        }
+      ],
+      "handofflast": [
+        {
+          "test": "asks for actual options in conversation",
+          "outcome": "passed"
+        },
+        {
+          "test": "defers a search mentioned in reported speech",
+          "outcome": "passed"
+        }
+      ],
+      "pending2": [
+        {
+          "test": "answers a budget question and automatically receives one shortlist",
+          "outcome": "passed"
+        },
+        {
+          "test": "defers the pending rental search",
+          "outcome": "passed"
+        }
+      ]
+    },
+    "missing": []
+  },
+  "web_chat_gemini": {
+    "runs": 33,
+    "status": {
+      "COMPLETED": 28,
+      "FAILED": 3,
+      "CANCELLED": 2
+    },
+    "fallback": 4,
+    "http": 54,
+    "retry_count": 3,
+    "success_http": {
+      "n": 45,
+      "p50_ms": 1254,
+      "p95_ms": 2411,
+      "max_ms": 4790
+    },
+    "incomplete_or_error_http": [
+      {
+        "decision": 2,
+        "request_bytes": 2505,
+        "phase": "receive_response_headers",
+        "status": null,
+        "duration_ms": null,
+        "send_request_body_ms": 11
+      },
+      {
+        "decision": 1,
+        "request_bytes": 39566,
+        "phase": "receive_response_headers",
+        "status": null,
+        "failure": "ReadTimeout",
+        "elapsed_ms": 5661,
+        "duration_ms": null,
+        "start_tls_ms": 78,
+        "send_request_body_ms": 79,
+        "header_window_ms": 5581
+      },
+      {
+        "decision": 1,
+        "request_bytes": 39566,
+        "phase": "receive_response_headers",
+        "status": null,
+        "elapsed_ms": 3523,
+        "duration_ms": null,
+        "start_tls_ms": 101,
+        "send_request_body_ms": 102
+      },
+      {
+        "decision": 1,
+        "request_bytes": 39553,
+        "phase": "receive_response_headers",
+        "status": null,
+        "failure": "ReadTimeout",
+        "elapsed_ms": 5504,
+        "duration_ms": null,
+        "start_tls_ms": 95,
+        "send_request_body_ms": 96,
+        "header_window_ms": 5406
+      },
+      {
+        "decision": 1,
+        "request_bytes": 39553,
+        "phase": "receive_response_headers",
+        "status": null,
+        "elapsed_ms": 3461,
+        "duration_ms": null,
+        "start_tls_ms": 118,
+        "send_request_body_ms": 120
+      },
+      {
+        "decision": 1,
+        "request_bytes": 40181,
+        "phase": "dispatch",
+        "status": null,
+        "duration_ms": null
+      },
+      {
+        "decision": 1,
+        "request_bytes": 40112,
+        "phase": "dispatch",
+        "status": null,
+        "duration_ms": null
+      },
+      {
+        "decision": 2,
+        "request_bytes": 2339,
+        "phase": "receive_response_headers",
+        "status": null,
+        "failure": "ReadTimeout",
+        "elapsed_ms": 3607,
+        "duration_ms": null,
+        "send_request_body_ms": 12,
+        "header_window_ms": 3595
+      },
+      {
+        "decision": 2,
+        "request_bytes": 2339,
+        "phase": "receive_response_headers",
+        "status": null,
+        "elapsed_ms": 3592,
+        "duration_ms": null,
+        "start_tls_ms": 98,
+        "send_request_body_ms": 99
+      }
+    ]
+  },
+  "web_end_to_end_region_after_locator_fix": {
+    "failed": 3,
+    "passed": 5
+  },
+  "web_chat_runs": [
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": "WAIT_FOR_CLARIFICATION",
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39546,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 2074,
+          "start_tls_ms": 97,
+          "send_request_body_ms": 100,
+          "receive_response_headers_ms": 2074,
+          "header_window_ms": 5510
+        },
+        {
+          "decision": 2,
+          "request_bytes": 3410,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 624,
+          "send_request_body_ms": 15,
+          "receive_response_headers_ms": 624,
+          "header_window_ms": 3235
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39559,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1126,
+          "send_request_body_ms": 13,
+          "receive_response_headers_ms": 1126,
+          "header_window_ms": 5630
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": "REQUEST_LISTINGS_NOW",
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39546,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1665,
+          "start_tls_ms": 89,
+          "send_request_body_ms": 90,
+          "receive_response_headers_ms": 1664,
+          "header_window_ms": 5582
+        },
+        {
+          "decision": 2,
+          "request_bytes": 5126,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 906,
+          "send_request_body_ms": 9,
+          "receive_response_headers_ms": 905,
+          "header_window_ms": 3500
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": "WAIT_FOR_CLARIFICATION",
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39702,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1681,
+          "start_tls_ms": 92,
+          "send_request_body_ms": 93,
+          "receive_response_headers_ms": 1680,
+          "header_window_ms": 5574
+        },
+        {
+          "decision": 2,
+          "request_bytes": 3432,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 613,
+          "send_request_body_ms": 10,
+          "receive_response_headers_ms": 613,
+          "header_window_ms": 3492
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 41912,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 2267,
+          "send_request_body_ms": 17,
+          "receive_response_headers_ms": 2266,
+          "header_window_ms": 5595
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39702,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1457,
+          "start_tls_ms": 87,
+          "send_request_body_ms": 88,
+          "receive_response_headers_ms": 1456,
+          "header_window_ms": 5575
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 41480,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 2411,
+          "send_request_body_ms": 16,
+          "receive_response_headers_ms": 2411,
+          "header_window_ms": 5639
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39590,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1369,
+          "start_tls_ms": 100,
+          "send_request_body_ms": 100,
+          "receive_response_headers_ms": 1369,
+          "header_window_ms": 5577
+        },
+        {
+          "decision": 2,
+          "request_bytes": 2549,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 590,
+          "send_request_body_ms": 10,
+          "receive_response_headers_ms": 590,
+          "header_window_ms": 3652
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39625,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1422,
+          "start_tls_ms": 94,
+          "send_request_body_ms": 94,
+          "receive_response_headers_ms": 1421,
+          "header_window_ms": 5591
+        },
+        {
+          "decision": 2,
+          "request_bytes": 2584,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 598,
+          "send_request_body_ms": 7,
+          "receive_response_headers_ms": 597,
+          "header_window_ms": 3636
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39523,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1254,
+          "start_tls_ms": 96,
+          "send_request_body_ms": 97,
+          "receive_response_headers_ms": 1254,
+          "header_window_ms": 5583
+        },
+        {
+          "decision": 2,
+          "request_bytes": 1721,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 528,
+          "send_request_body_ms": 12,
+          "receive_response_headers_ms": 528,
+          "header_window_ms": 3712
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39553,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 4790,
+          "start_tls_ms": 104,
+          "send_request_body_ms": 105,
+          "receive_response_headers_ms": 4789,
+          "header_window_ms": 5441
+        },
+        {
+          "decision": 2,
+          "request_bytes": 2505,
+          "phase": "receive_response_headers",
+          "status": null,
+          "duration_ms": null,
+          "send_request_body_ms": 11
+        }
+      ]
+    },
+    {
+      "status": "FAILED",
+      "error": "MODEL_DEADLINE",
+      "handoff": false,
+      "fallback": true,
+      "review": null,
+      "transport_retries": 1,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39566,
+          "phase": "receive_response_headers",
+          "status": null,
+          "failure": "ReadTimeout",
+          "elapsed_ms": 5661,
+          "duration_ms": null,
+          "start_tls_ms": 78,
+          "send_request_body_ms": 79,
+          "header_window_ms": 5581
+        },
+        {
+          "decision": 1,
+          "request_bytes": 39566,
+          "phase": "receive_response_headers",
+          "status": null,
+          "elapsed_ms": 3523,
+          "duration_ms": null,
+          "start_tls_ms": 101,
+          "send_request_body_ms": 102
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39665,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1357,
+          "start_tls_ms": 88,
+          "send_request_body_ms": 95,
+          "receive_response_headers_ms": 1357,
+          "header_window_ms": 5576
+        },
+        {
+          "decision": 2,
+          "request_bytes": 1748,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 499,
+          "send_request_body_ms": 8,
+          "receive_response_headers_ms": 499,
+          "header_window_ms": 3653
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39553,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1337,
+          "start_tls_ms": 107,
+          "send_request_body_ms": 108,
+          "receive_response_headers_ms": 1337,
+          "header_window_ms": 5521
+        },
+        {
+          "decision": 2,
+          "request_bytes": 2505,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 682,
+          "send_request_body_ms": 16,
+          "receive_response_headers_ms": 682,
+          "header_window_ms": 3621
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39566,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1132,
+          "start_tls_ms": 97,
+          "send_request_body_ms": 97,
+          "receive_response_headers_ms": 1132,
+          "header_window_ms": 5576
+        },
+        {
+          "decision": 2,
+          "request_bytes": 19657,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 903,
+          "send_request_body_ms": 12,
+          "receive_response_headers_ms": 903,
+          "header_window_ms": 4013
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": "REQUEST_LISTINGS_NOW",
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39553,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1797,
+          "start_tls_ms": 85,
+          "send_request_body_ms": 86,
+          "receive_response_headers_ms": 1797,
+          "header_window_ms": 5590
+        },
+        {
+          "decision": 2,
+          "request_bytes": 5125,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 768,
+          "send_request_body_ms": 13,
+          "receive_response_headers_ms": 768,
+          "header_window_ms": 3431
+        }
+      ]
+    },
+    {
+      "status": "FAILED",
+      "error": "MODEL_DEADLINE",
+      "handoff": false,
+      "fallback": true,
+      "review": null,
+      "transport_retries": 1,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39553,
+          "phase": "receive_response_headers",
+          "status": null,
+          "failure": "ReadTimeout",
+          "elapsed_ms": 5504,
+          "duration_ms": null,
+          "start_tls_ms": 95,
+          "send_request_body_ms": 96,
+          "header_window_ms": 5406
+        },
+        {
+          "decision": 1,
+          "request_bytes": 39553,
+          "phase": "receive_response_headers",
+          "status": null,
+          "elapsed_ms": 3461,
+          "duration_ms": null,
+          "start_tls_ms": 118,
+          "send_request_body_ms": 120
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39553,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1233,
+          "start_tls_ms": 91,
+          "send_request_body_ms": 94,
+          "receive_response_headers_ms": 1232,
+          "header_window_ms": 5568
+        },
+        {
+          "decision": 2,
+          "request_bytes": 2505,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 654,
+          "send_request_body_ms": 9,
+          "receive_response_headers_ms": 653,
+          "header_window_ms": 3699
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39566,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1158,
+          "start_tls_ms": 95,
+          "send_request_body_ms": 96,
+          "receive_response_headers_ms": 1157,
+          "header_window_ms": 5579
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": true,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 40456,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1720,
+          "start_tls_ms": 91,
+          "send_request_body_ms": 91,
+          "receive_response_headers_ms": 1719,
+          "header_window_ms": 5575
+        },
+        {
+          "decision": 2,
+          "request_bytes": 9842,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 873,
+          "send_request_body_ms": 14,
+          "receive_response_headers_ms": 873,
+          "header_window_ms": 3715
+        }
+      ]
+    },
+    {
+      "status": "CANCELLED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 40181,
+          "phase": "dispatch",
+          "status": null,
+          "duration_ms": null
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 40388,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 2086,
+          "start_tls_ms": 96,
+          "send_request_body_ms": 97,
+          "receive_response_headers_ms": 2085,
+          "header_window_ms": 5530
+        },
+        {
+          "decision": 2,
+          "request_bytes": 2556,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 705,
+          "send_request_body_ms": 16,
+          "receive_response_headers_ms": 705,
+          "header_window_ms": 3484
+        }
+      ]
+    },
+    {
+      "status": "CANCELLED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 40112,
+          "phase": "dispatch",
+          "status": null,
+          "duration_ms": null
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39404,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1280,
+          "start_tls_ms": 97,
+          "send_request_body_ms": 98,
+          "receive_response_headers_ms": 1279,
+          "header_window_ms": 5575
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 39441,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1099,
+          "start_tls_ms": 93,
+          "send_request_body_ms": 94,
+          "receive_response_headers_ms": 1098,
+          "header_window_ms": 5582
+        },
+        {
+          "decision": 2,
+          "request_bytes": 40828,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1198,
+          "send_request_body_ms": 13,
+          "receive_response_headers_ms": 1197,
+          "header_window_ms": 3997
+        }
+      ]
+    },
+    {
+      "status": "FAILED",
+      "error": "MODEL_DEADLINE",
+      "handoff": false,
+      "fallback": true,
+      "review": null,
+      "transport_retries": 1,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 40188,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1973,
+          "start_tls_ms": 86,
+          "send_request_body_ms": 87,
+          "receive_response_headers_ms": 1972,
+          "header_window_ms": 5580
+        },
+        {
+          "decision": 2,
+          "request_bytes": 2339,
+          "phase": "receive_response_headers",
+          "status": null,
+          "failure": "ReadTimeout",
+          "elapsed_ms": 3607,
+          "duration_ms": null,
+          "send_request_body_ms": 12,
+          "header_window_ms": 3595
+        },
+        {
+          "decision": 2,
+          "request_bytes": 2339,
+          "phase": "receive_response_headers",
+          "status": null,
+          "elapsed_ms": 3592,
+          "duration_ms": null,
+          "start_tls_ms": 98,
+          "send_request_body_ms": 99
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 40188,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1254,
+          "start_tls_ms": 89,
+          "send_request_body_ms": 93,
+          "receive_response_headers_ms": 1253,
+          "header_window_ms": 5558
+        },
+        {
+          "decision": 2,
+          "request_bytes": 2505,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 591,
+          "send_request_body_ms": 9,
+          "receive_response_headers_ms": 591,
+          "header_window_ms": 3693
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 40013,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1578,
+          "start_tls_ms": 90,
+          "send_request_body_ms": 91,
+          "receive_response_headers_ms": 1578,
+          "header_window_ms": 5550
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 41649,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1787,
+          "send_request_body_ms": 8,
+          "receive_response_headers_ms": 1787,
+          "header_window_ms": 5642
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 40013,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 2293,
+          "start_tls_ms": 700,
+          "send_request_body_ms": 700,
+          "receive_response_headers_ms": 2293,
+          "header_window_ms": 5119
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 41743,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 2505,
+          "send_request_body_ms": 11,
+          "receive_response_headers_ms": 2505,
+          "header_window_ms": 5645
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": true,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 40643,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1559,
+          "start_tls_ms": 82,
+          "send_request_body_ms": 83,
+          "receive_response_headers_ms": 1559,
+          "header_window_ms": 5597
+        },
+        {
+          "decision": 2,
+          "request_bytes": 2505,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 828,
+          "send_request_body_ms": 8,
+          "receive_response_headers_ms": 827,
+          "header_window_ms": 3565
+        }
+      ]
+    },
+    {
+      "status": "COMPLETED",
+      "error": null,
+      "handoff": false,
+      "fallback": false,
+      "review": null,
+      "transport_retries": 0,
+      "http": [
+        {
+          "decision": 1,
+          "request_bytes": 40656,
+          "phase": "complete",
+          "status": 200,
+          "duration_ms": 1347,
+          "start_tls_ms": 94,
+          "send_request_body_ms": 95,
+          "receive_response_headers_ms": 1347,
+          "header_window_ms": 5547
+        }
+      ]
+    }
+  ],
+  "web_offer_question_ms": [
+    1011,
+    731
+  ],
+  "restart": {
+    "ranked": {
+      "jobs": 1,
+      "attempts": 2,
+      "matched": 4,
+      "leads": 5,
+      "same_snapshot": true,
+      "same_deadlines": true,
+      "same_limits": true,
+      "before": {
+        "model": 0,
+        "detail": 0,
+        "discovery": 1
+      },
+      "after": {
+        "model": 3,
+        "detail": 20,
+        "discovery": 8
+      },
+      "stop_reason": "BUDGET_EXHAUSTED"
+    },
+    "guest": {
+      "status": "COMPLETED",
+      "attempts": 2,
+      "jobs": 1,
+      "matched": 5,
+      "leads": 5,
+      "versions": {
+        "persistent": 0,
+        "current_search": 1
+      },
+      "spent": {
+        "model": 3,
+        "detail": 20,
+        "discovery": 8
+      }
+    }
+  },
+  "web_live_source_jobs": [
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ",
+      "stop": "UNRESOLVED_REGION",
+      "summary": {
+        "matched": 0,
+        "assessed": 4,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 4,
+        "location.area": 4,
+        "budget.cost_scope": 4
+      },
+      "violations": {},
+      "options": [
+        "Hà Nội",
+        "Đà Nẵng"
+      ],
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ]
+    },
+    {
+      "origin": "FORM",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Đống Đa, Hà Nội",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 5,
+        "assessed": 20,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 14,
+        "location.area": 14
+      },
+      "violations": {},
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 38
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 72
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Đống Đa",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 3,
+        "assessed": 20,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 15,
+        "location.area": 15
+      },
+      "violations": {
+        "budget.max": 2
+      },
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 18
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 96
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ",
+      "stop": "UNRESOLVED_REGION",
+      "summary": {
+        "matched": 0,
+        "assessed": 6,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 6,
+        "location.area": 6,
+        "budget.cost_scope": 6
+      },
+      "violations": {},
+      "options": [
+        "Hà Nội",
+        "Đà Nẵng"
+      ],
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ",
+      "stop": "UNRESOLVED_REGION",
+      "summary": {
+        "matched": 0,
+        "assessed": 6,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 6,
+        "location.area": 6,
+        "budget.cost_scope": 6
+      },
+      "violations": {},
+      "options": [
+        "Hà Nội",
+        "Đà Nẵng"
+      ],
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ",
+      "stop": "UNRESOLVED_REGION",
+      "summary": {
+        "matched": 0,
+        "assessed": 6,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 6,
+        "location.area": 6
+      },
+      "violations": {},
+      "options": [
+        "Hà Nội",
+        "Đà Nẵng"
+      ],
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ]
+    },
+    {
+      "origin": "FORM",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Đống Đa, Hà Nội",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 5,
+        "assessed": 20,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 14,
+        "location.area": 14
+      },
+      "violations": {},
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 38
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 72
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 2,
+      "area": "Đống Đa, Hà Nội",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 4,
+        "assessed": 20,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 14,
+        "location.area": 14,
+        "property_type": 16
+      },
+      "violations": {},
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "PARTIAL",
+          "read": 20
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        }
+      ]
+    },
+    {
+      "origin": "FORM",
+      "status": "COMPLETED",
+      "attempts": 2,
+      "area": "Đống Đa",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 5,
+        "assessed": 20,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 14,
+        "location.area": 14
+      },
+      "violations": {},
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 38
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "PARTIAL",
+          "read": 48
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ",
+      "stop": "UNRESOLVED_REGION",
+      "summary": {
+        "matched": 0,
+        "assessed": 4,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 4,
+        "location.area": 4,
+        "budget.cost_scope": 4
+      },
+      "violations": {},
+      "options": [
+        "Hà Nội",
+        "Đà Nẵng"
+      ],
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ]
+    },
+    {
+      "origin": "FORM",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ, Hà Nội",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 2,
+        "assessed": 8,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 5,
+        "location.area": 5,
+        "budget.cost_scope": 5
+      },
+      "violations": {
+        "budget.max": 1
+      },
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 60
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ",
+      "stop": "UNRESOLVED_REGION",
+      "summary": {
+        "matched": 0,
+        "assessed": 4,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 4,
+        "location.area": 4,
+        "budget.cost_scope": 4
+      },
+      "violations": {},
+      "options": [
+        "Hà Nội",
+        "Đà Nẵng"
+      ],
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ]
+    },
+    {
+      "origin": "FORM",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ, Hà Nội",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 2,
+        "assessed": 8,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 5,
+        "location.area": 5,
+        "budget.cost_scope": 5
+      },
+      "violations": {
+        "budget.max": 1
+      },
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 60
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ",
+      "stop": "UNRESOLVED_REGION",
+      "summary": {
+        "matched": 0,
+        "assessed": 4,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 4,
+        "location.area": 4,
+        "budget.cost_scope": 4
+      },
+      "violations": {},
+      "options": [
+        "Hà Nội",
+        "Đà Nẵng"
+      ],
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ]
+    },
+    {
+      "origin": "FORM",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ, Hà Nội",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 2,
+        "assessed": 8,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 5,
+        "location.area": 5,
+        "budget.cost_scope": 5
+      },
+      "violations": {
+        "budget.max": 1
+      },
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 60
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ",
+      "stop": "UNRESOLVED_REGION",
+      "summary": {
+        "matched": 0,
+        "assessed": 4,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 4,
+        "location.area": 4,
+        "budget.cost_scope": 4,
+        "amenities.private_bathroom": 4
+      },
+      "violations": {},
+      "options": [
+        "Hà Nội",
+        "Đà Nẵng"
+      ],
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ]
+    },
+    {
+      "origin": "FORM",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ, Hà Nội",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 0,
+        "assessed": 8,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 5,
+        "location.area": 5,
+        "budget.cost_scope": 5,
+        "amenities.private_bathroom": 7
+      },
+      "violations": {
+        "budget.max": 1
+      },
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 40
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Đống Đa",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 3,
+        "assessed": 20,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "budget.max": 15,
+        "location.area": 15
+      },
+      "violations": {
+        "budget.max": 2
+      },
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 18
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 96
+        }
+      ]
+    },
+    {
+      "origin": "CHAT",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ",
+      "stop": "UNRESOLVED_REGION",
+      "summary": {
+        "matched": 0,
+        "assessed": 4,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "amenities.private_bathroom": 4
+      },
+      "violations": {},
+      "options": [
+        "Hà Nội",
+        "Đà Nẵng"
+      ],
+      "sources": [
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 20
+        }
+      ]
+    },
+    {
+      "origin": "FORM",
+      "status": "COMPLETED",
+      "attempts": 1,
+      "area": "Tây Hồ, Hà Nội",
+      "stop": "BUDGET_EXHAUSTED",
+      "summary": {
+        "matched": 0,
+        "assessed": 8,
+        "identified_units": 0,
+        "published_vacant": 0
+      },
+      "missing": {
+        "location.area": 5,
+        "amenities.private_bathroom": 7
+      },
+      "violations": {
+        "budget.max": 1
+      },
+      "options": [],
+      "sources": [
+        {
+          "name": "Hausto",
+          "status": "OK",
+          "read": 0
+        },
+        {
+          "name": "eno.vn",
+          "status": "OK",
+          "read": 40
+        },
+        {
+          "name": "Trọ Hà Nội",
+          "status": "OK",
+          "read": 48
+        }
+      ]
+    }
+  ]
+}

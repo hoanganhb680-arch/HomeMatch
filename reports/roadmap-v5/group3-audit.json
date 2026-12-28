@@ -1,0 +1,574 @@
+{
+  "date": "2026-12-27",
+  "zone": "Asia/Ho_Chi_Minh",
+  "git_head": "793f24a",
+  "dirty": true,
+  "model": "gemini-3.1-flash-lite",
+  "backend": {
+    "offline": {
+      "lastall": {
+        "passed": 1733,
+        "failed": 0,
+        "skipped": 3
+      }
+    },
+    "falkordb": {
+      "passed": 22,
+      "failed": 0,
+      "includes_previously_skipped": 3
+    },
+    "live_first": {
+      "totals": {
+        "passed": 11,
+        "failed": 3,
+        "skipped": 0
+      },
+      "runs": {
+        "budget": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "short": {
+          "passed": 2,
+          "failed": 1,
+          "skipped": 0
+        },
+        "mixed": {
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0
+        },
+        "rep": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "residual": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "single": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "verified": {
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0
+        },
+        "graph": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "live_recheck": {
+      "totals": {
+        "passed": 12,
+        "failed": 2,
+        "skipped": 0
+      },
+      "runs": {
+        "budgetfinal": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "shortfinal": {
+          "passed": 2,
+          "failed": 1,
+          "skipped": 0
+        },
+        "mixedfinal": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "repfinal": {
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0
+        },
+        "residualfinal": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "singlefinal": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "verifiedfinal": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "graphfinal": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "targeted": {
+      "shortaudit": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0
+      },
+      "repaudit": {
+        "passed": 1,
+        "failed": 1,
+        "skipped": 0
+      },
+      "shortaccept": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0
+      },
+      "repaccept": {
+        "passed": 1,
+        "failed": 1,
+        "skipped": 0
+      },
+      "mixedaccept": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      },
+      "repverify": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "repisolated": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "live_by_last_observation": [
+      {
+        "suite": "tests.test_budget_live",
+        "case": "test_cost_scope_handoff_live",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_gemini_agent",
+        "case": "test_live_defer_with_confirmed_area_and_hypothetical_price",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_gemini_agent",
+        "case": "test_live_short_answer_from_seeded_pending_turn[4 tri\\u1ec7u nh\\xe9-True]",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_gemini_agent",
+        "case": "test_live_short_answer_from_seeded_pending_turn[\\u0111\\u1ec3 mai t\\xecm-False]",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_mixed_holdout",
+        "case": "test_live_mixed_scope_holdout",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_mixed_holdout",
+        "case": "test_live_mixed_informational_followup",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_mixed_holdout",
+        "case": "test_live_representation_holdout[first]",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_mixed_holdout",
+        "case": "test_live_representation_holdout[reserve]",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_mixed_holdout",
+        "case": "test_live_residual_review_repairs_replayed_bad_decision[first]",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_mixed_holdout",
+        "case": "test_live_residual_review_repairs_replayed_bad_decision[followup]",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_single_write_audit",
+        "case": "test_live_single_write_audit",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_verified_live",
+        "case": "test_live_reader",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_verified_live",
+        "case": "test_live_planner",
+        "result": "passed"
+      },
+      {
+        "suite": "tests.test_memory",
+        "case": "test_local_graphiti_ingests_recalls_and_deletes_one_vietnamese_episode",
+        "result": "passed"
+      }
+    ],
+    "live_by_last_observation_totals": {
+      "passed": 14,
+      "failed": 0,
+      "skipped": 0
+    },
+    "intermediate_failures": {
+      "release": {
+        "passed": 1716,
+        "failed": 12,
+        "skipped": 3
+      },
+      "finalpass": {
+        "passed": 1719,
+        "failed": 12,
+        "skipped": 3
+      }
+    },
+    "verification_timeout_ms": [
+      7873,
+      7996
+    ]
+  },
+  "web": {
+    "default": {
+      "web": {
+        "passed": 76,
+        "failed": 0,
+        "skipped": 22
+      }
+    },
+    "remaining_first": {
+      "totals": {
+        "passed": 9,
+        "failed": 3,
+        "skipped": 0
+      },
+      "runs": {
+        "handoff": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "pending": {
+          "passed": 1,
+          "failed": 1,
+          "skipped": 0
+        },
+        "cost": {
+          "passed": 1,
+          "failed": 2,
+          "skipped": 0
+        },
+        "rankreplay": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "livescope": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "formlive": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "recall": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "remaining_recheck": {
+      "totals": {
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0
+      },
+      "runs": {
+        "handoff": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "pendingafter": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "costafter": {
+          "passed": 3,
+          "failed": 0,
+          "skipped": 0
+        },
+        "rankreplay": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "livescope": {
+          "passed": 2,
+          "failed": 0,
+          "skipped": 0
+        },
+        "formlive": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        },
+        "recall": {
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      }
+    },
+    "real_sources": {
+      "sources": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "guest_question_ms": [
+      {
+        "status": 503,
+        "elapsed_ms": 7000
+      },
+      {
+        "status": 200,
+        "elapsed_ms": 2822
+      }
+    ],
+    "fresh_db": {
+      "last-guest": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 0
+      },
+      "last-pending": {
+        "passed": 2,
+        "failed": 0,
+        "skipped": 0
+      },
+      "last-cost": {
+        "passed": 3,
+        "failed": 0,
+        "skipped": 0
+      },
+      "guestverify": {
+        "passed": 1,
+        "failed": 0,
+        "skipped": 0
+      }
+    },
+    "conditional_by_last_observation": [
+      {
+        "suite": "chat-research.spec.ts",
+        "case": "asks for actual options in conversation",
+        "result": "passed"
+      },
+      {
+        "suite": "chat-research.spec.ts",
+        "case": "defers a search mentioned in reported speech",
+        "result": "passed"
+      },
+      {
+        "suite": "pending-search.spec.ts",
+        "case": "answers a budget question and automatically receives one shortlist",
+        "result": "passed"
+      },
+      {
+        "suite": "pending-search.spec.ts",
+        "case": "defers the pending rental search",
+        "result": "passed"
+      },
+      {
+        "suite": "cost-scope-live.spec.ts",
+        "case": "rental cost basis RENT_ONLY",
+        "result": "passed"
+      },
+      {
+        "suite": "cost-scope-live.spec.ts",
+        "case": "rental cost basis TOTAL_COST",
+        "result": "passed"
+      },
+      {
+        "suite": "cost-scope-live.spec.ts",
+        "case": "rental cost basis UNKNOWN",
+        "result": "passed"
+      },
+      {
+        "suite": "rental-choices.spec.ts",
+        "case": "saved ranked choices match the receipt, live cards and job after reload",
+        "result": "passed"
+      },
+      {
+        "suite": "live-audit.spec.ts",
+        "case": "two scopes and receipt on live runtime",
+        "result": "passed"
+      },
+      {
+        "suite": "live-audit.spec.ts",
+        "case": "stops a live chat and reloads its saved transcript",
+        "result": "passed"
+      },
+      {
+        "suite": "live-audit.spec.ts",
+        "case": "profile form, restore and account isolation on live runtime",
+        "result": "passed"
+      },
+      {
+        "suite": "live-audit.spec.ts",
+        "case": "Graphiti ingestion, recall from another conversation, and physical delete",
+        "result": "passed"
+      },
+      {
+        "suite": "evidence-stack.spec.ts",
+        "case": "two scoped receipts yield a single versioned task isolated from a second account",
+        "result": "passed"
+      },
+      {
+        "suite": "journey-live.spec.ts",
+        "case": "routes between selected Hanoi places on a real listing and discards a previous journey",
+        "result": "passed"
+      },
+      {
+        "suite": "listing-evidence-live.spec.ts",
+        "case": "a live search outside Hanoi uses the location entered by the renter",
+        "result": "passed"
+      },
+      {
+        "suite": "listing-evidence-live.spec.ts",
+        "case": "actual publisher observations survive closing and reopening a listing",
+        "result": "passed"
+      },
+      {
+        "suite": "listing-evidence-live.spec.ts",
+        "case": "a changed profile reassesses current observations without publishing stale rankings or launching a second job",
+        "result": "passed"
+      },
+      {
+        "suite": "research-adversarial.spec.ts",
+        "case": "cancel, switch history, restore a draft and resubmit the displayed values",
+        "result": "passed"
+      },
+      {
+        "suite": "research.spec.ts",
+        "case": "reads attributed Hanoi leads for a chosen area and maps the renter's own destination",
+        "result": "passed"
+      },
+      {
+        "suite": "research.spec.ts",
+        "case": "cancel a source job and reopen its history after reload",
+        "result": "passed"
+      },
+      {
+        "suite": "tradeoff-live.spec.ts",
+        "case": "real evidence supports a one-off search without changing the original constraints",
+        "result": "passed"
+      },
+      {
+        "suite": "discovery.spec.ts",
+        "case": "guest explores real sources and asks Gemini without changing the listing",
+        "result": "passed"
+      }
+    ],
+    "conditional_by_last_observation_totals": {
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "isolation": {
+    "concurrent_registration_status": [
+      200,
+      409
+    ],
+    "concurrent_recovery_status": [
+      200,
+      400
+    ],
+    "revoked_during_question_status": 401
+  },
+  "restart": [
+    {
+      "flow": "guest_registration",
+      "status": "COMPLETED",
+      "jobs": 1,
+      "claims": 2,
+      "versions": {
+        "persistent": 0,
+        "current_search": 1
+      },
+      "matched": 5,
+      "leads": 5,
+      "spent": {
+        "model": 3,
+        "detail": 20,
+        "discovery": 8
+      },
+      "verified_monthly_vnd": [
+        3300000,
+        4200000,
+        4600000,
+        4600000,
+        4800000
+      ]
+    },
+    {
+      "flow": "ranked",
+      "needs_verification": 5,
+      "jobs": 1,
+      "attempts": 2,
+      "status": "COMPLETED",
+      "same_snapshot": true,
+      "same_deadlines": true,
+      "same_limits": true,
+      "before": {
+        "model": 0,
+        "detail": 0,
+        "discovery": 2
+      },
+      "after": {
+        "model": 3,
+        "detail": 20,
+        "discovery": 8
+      },
+      "stop_reason": "BUDGET_EXHAUSTED",
+      "matched": 0,
+      "leads": 5
+    }
+  ],
+  "web_live_primary_stack": {
+    "turns": 20,
+    "attempts": 34,
+    "cancelled": 1,
+    "failed": 1,
+    "fallback": 1,
+    "http_200": {
+      "n": 31,
+      "p50_ms": 1161,
+      "p95_ms": 2567
+    }
+  }
+}

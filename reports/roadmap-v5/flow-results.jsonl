@@ -1,0 +1,52 @@
+{"stage":"before","name":"ranked-find-survives-back","pass":false,"errors":[],"ms":2209,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1,"/plan 200":1}}
+{"stage":"before","name":"partial-comparison","pass":false,"errors":[],"ms":2198,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1,"/plan 200":1}}
+{"stage":"before","name":"unchanged-fees","pass":false,"errors":[],"ms":2255,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"before","name":"invalid-catalog-cost","pass":false,"errors":[],"ms":1931,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"before","name":"damaged-local-data","pass":false,"errors":["TypeError","TypeError"],"ms":1825,"traffic":{"/ 200":1,"/catalog 200":1}}
+{"stage":"before","name":"new-draft-while-saving","pass":false,"errors":[],"ms":2266,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"before","name":"bad-geometry-retry","pass":false,"errors":["Error"],"ms":1979,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"before","name":"tabs-save","pass":true,"errors":[],"ms":1081,"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3}}
+{"stage":"before","name":"tabs-different-fields","pass":true,"errors":[],"ms":1531,"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3}}
+{"stage":"before","name":"tabs-same-field-conflict","pass":true,"errors":[],"ms":1369,"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3}}
+{"stage":"before","name":"zero-budget","pass":true,"errors":[],"ms":623,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"before","name":"invalid-catalog-response","pass":true,"errors":[],"ms":615,"traffic":{"/ 200":1,"/catalog 503":1,"/overview 200":1,"/catalog 200":1}}
+{"stage":"before","name":"budget-scope-conflict","pass":true,"errors":[],"ms":1054,"traffic":{"/ 200":2,"/catalog 200":2,"/overview 200":2}}
+{"stage":"before","name":"storage-full","pass":true,"errors":[],"ms":674,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"before","name":"map-back-online","pass":true,"errors":[],"ms":577,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"before","name":"back-while-saving","pass":true,"errors":[],"ms":650,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"pre2","name":"ranked-find-survives-back","pass":true,"errors":[],"ms":678,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1,"/plan 200":1}}
+{"stage":"pre2","name":"partial-comparison","pass":true,"errors":[],"ms":505,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1,"/plan 200":1}}
+{"stage":"pre2","name":"unchanged-fees","pass":true,"errors":[],"ms":562,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"pre2","name":"invalid-catalog-cost","pass":true,"errors":[],"ms":375,"traffic":{"/ 200":1,"/catalog 200":2,"/overview 200":1}}
+{"stage":"pre2","name":"damaged-local-data","pass":true,"errors":[],"ms":341,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"pre2","name":"new-draft-while-saving","pass":true,"errors":[],"ms":526,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"pre2","name":"reopened-form-while-saving","pass":false,"errors":[],"ms":2355,"traffic":{"/ 200":2,"/catalog 200":2,"/overview 200":2}}
+{"stage":"pre2","name":"visit-conflict-keeps-draft","pass":true,"errors":[],"ms":891,"traffic":{"/ 200":2,"/catalog 200":2,"/overview 200":2}}
+{"stage":"pre2","name":"bad-geometry-retry","pass":true,"errors":[],"ms":367,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":2}}
+{"stage":"pre2","name":"tabs-save","pass":true,"errors":[],"ms":785,"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3}}
+{"stage":"pre2","name":"tabs-different-fields","pass":true,"errors":[],"ms":1007,"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3}}
+{"stage":"pre2","name":"tabs-same-field-conflict","pass":true,"errors":[],"ms":1077,"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3}}
+{"stage":"pre2","name":"zero-budget","pass":true,"errors":[],"ms":388,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"pre2","name":"invalid-catalog-response","pass":true,"errors":[],"ms":416,"traffic":{"/ 200":1,"/catalog 503":1,"/overview 200":1,"/catalog 200":1}}
+{"stage":"pre2","name":"budget-scope-conflict","pass":true,"errors":[],"ms":776,"traffic":{"/ 200":2,"/catalog 200":2,"/overview 200":2}}
+{"stage":"pre2","name":"storage-full","pass":true,"errors":[],"ms":585,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"pre2","name":"map-back-online","pass":true,"errors":[],"ms":398,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"pre2","name":"back-while-saving","pass":true,"errors":[],"ms":473,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"after","name":"ranked-find-survives-back","pass":true,"errors":[],"ms":812,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1,"/plan 200":1}}
+{"stage":"after","name":"partial-comparison","pass":true,"errors":[],"ms":591,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1,"/plan 200":1}}
+{"stage":"after","name":"unchanged-fees","pass":true,"errors":[],"ms":806,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"after","name":"invalid-catalog-cost","pass":true,"errors":[],"ms":559,"traffic":{"/ 200":1,"/catalog 200":2,"/overview 200":1}}
+{"stage":"after","name":"damaged-local-data","pass":true,"errors":[],"ms":380,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"after","name":"new-draft-while-saving","pass":true,"errors":[],"ms":695,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"after","name":"reopened-form-while-saving","pass":true,"errors":[],"ms":934,"traffic":{"/ 200":2,"/catalog 200":2,"/overview 200":2}}
+{"stage":"after","name":"visit-conflict-keeps-draft","pass":true,"errors":[],"ms":1292,"traffic":{"/ 200":2,"/catalog 200":2,"/overview 200":2}}
+{"stage":"after","name":"bad-geometry-retry","pass":true,"errors":[],"ms":489,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":2}}
+{"stage":"after","name":"tabs-save","pass":true,"errors":[],"ms":1001,"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3}}
+{"stage":"after","name":"tabs-different-fields","pass":true,"errors":[],"ms":1262,"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":3}}
+{"stage":"after","name":"tabs-same-field-conflict","pass":true,"errors":[],"ms":1306,"traffic":{"/ 200":3,"/catalog 200":3,"/overview 200":2}}
+{"stage":"after","name":"zero-budget","pass":true,"errors":[],"ms":518,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"after","name":"invalid-catalog-response","pass":true,"errors":[],"ms":606,"traffic":{"/ 200":1,"/catalog 503":1,"/overview 200":1,"/catalog 200":1}}
+{"stage":"after","name":"budget-scope-conflict","pass":true,"errors":[],"ms":1024,"traffic":{"/ 200":2,"/catalog 200":2,"/overview 200":2}}
+{"stage":"after","name":"storage-full","pass":true,"errors":[],"ms":726,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"after","name":"map-back-online","pass":true,"errors":[],"ms":517,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}
+{"stage":"after","name":"back-while-saving","pass":true,"errors":[],"ms":639,"traffic":{"/ 200":1,"/catalog 200":1,"/overview 200":1}}

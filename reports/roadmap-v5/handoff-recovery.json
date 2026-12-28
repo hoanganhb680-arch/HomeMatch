@@ -1,0 +1,320 @@
+{
+  "date": "2026-12-27",
+  "model": "gemini-3.1-flash-lite",
+  "restart": [
+    {
+      "proofs": [
+        {
+          "rent": 3300000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-3-3-trieu-tai-102-phao-dai-lang-gio-giac-tu-do.8ebb7198bf18",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-303-full-do-co-gac-thang-may-tai-143-ngo-cho-kham-thien.7116ec364983",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-tang-6-tai-ngo-138-kim-hoa-dong-da-gia-4-6-trieu.cf3be1c3820b",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4800000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-cho-thue-tai-278-de-la-thanh-nho-gia-4-8-trieu-nhan-sac-xe-dien.a3f7b730ea16",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        }
+      ],
+      "chat": "gemini",
+      "jobs": 1,
+      "attempts": 2,
+      "status": "COMPLETED",
+      "model_http_attempts": 1,
+      "versions": {
+        "persistent": 0,
+        "current_search": 1
+      },
+      "same_snapshot": true,
+      "same_deadlines": true,
+      "same_limits": true,
+      "before": {
+        "model": 0,
+        "detail": 0,
+        "discovery": 1
+      },
+      "after": {
+        "model": 3,
+        "detail": 20,
+        "discovery": 8
+      },
+      "stop_reason": "BUDGET_EXHAUSTED",
+      "complete": false,
+      "matched": 4,
+      "leads": 5,
+      "assessed": 20
+    },
+    {
+      "proofs": [
+        {
+          "rent": 3300000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-3-3-trieu-tai-102-phao-dai-lang-gio-giac-tu-do.8ebb7198bf18",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 3800000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-khep-kin-3-8-trieu-tai-nguyen-ngoc-doan-dong-da-vao-o-luon.394d0e90aa65",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4600000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-tang-6-tai-ngo-138-kim-hoa-dong-da-gia-4-6-trieu.cf3be1c3820b",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        },
+        {
+          "rent": 4800000,
+          "url": "https://trohanoi.com/ha-noi/dong-da/phong-cho-thue-tai-278-de-la-thanh-nho-gia-4-8-trieu-nhan-sac-xe-dien.a3f7b730ea16",
+          "kind": "ROOM",
+          "checks": [
+            [
+              "budget.max",
+              "PASS"
+            ],
+            [
+              "location.area",
+              "PASS"
+            ],
+            [
+              "property_type",
+              "PASS"
+            ],
+            [
+              "budget.cost_scope",
+              "PASS"
+            ]
+          ]
+        }
+      ],
+      "chat": "fixture",
+      "jobs": 1,
+      "attempts": 2,
+      "status": "COMPLETED",
+      "model_http_attempts": 0,
+      "versions": {
+        "persistent": 0,
+        "current_search": 1
+      },
+      "same_snapshot": true,
+      "same_deadlines": true,
+      "same_limits": true,
+      "before": {
+        "model": 0,
+        "detail": 0,
+        "discovery": 1
+      },
+      "after": {
+        "model": 3,
+        "detail": 20,
+        "discovery": 8
+      },
+      "stop_reason": "BUDGET_EXHAUSTED",
+      "complete": false,
+      "matched": 4,
+      "leads": 5,
+      "assessed": 20
+    }
+  ],
+  "common_urls": 3,
+  "backend": {
+    "offline": {
+      "passed": 1704,
+      "skipped": 3,
+      "deselected": 14
+    },
+    "falkordb_passed": 22,
+    "live": {
+      "group1": {
+        "failed": 2,
+        "passed": 3
+      },
+      "group2": {
+        "failed": 1,
+        "passed": 3
+      },
+      "cost": {
+        "failed": 1
+      },
+      "agent": {
+        "passed": 3
+      },
+      "graph": {
+        "passed": 1
+      }
+    }
+  },
+  "web_live": {
+    "web-live": {
+      "passed": 8
+    },
+    "web-final": {
+      "failed": 2,
+      "passed": 6
+    },
+    "last": {
+      "failed": 8
+    },
+    "fresh": {
+      "failed": 8
+    },
+    "liveb": {
+      "failed": 8
+    },
+    "sources": {
+      "failed": 1,
+      "passed": 8
+    },
+    "tradeoff": {
+      "passed": 1
+    },
+    "web-graph": {
+      "failed": 1
+    },
+    "resume-graph": {
+      "passed": 1
+    },
+    "web-audit": {
+      "failed": 1,
+      "passed": 1
+    }
+  },
+  "observed_retry_delay_ms": 52040000,
+  "web_default": {
+    "passed": 73,
+    "skipped": 21
+  }
+}
