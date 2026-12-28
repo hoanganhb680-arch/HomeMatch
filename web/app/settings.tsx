@@ -1,4 +1,4 @@
-import {tabStorage} from "./tab-storage";
+import { isRequestId, tabStorage } from "./tab-storage";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { AquaDialog } from "./aqua-dialog";
@@ -114,15 +114,35 @@ function changeValue(value: Change["new"], field: Field | undefined, fields: Fie
   return field ? formatValue(value, field, fields) : "Đã thay đổi";
 }
 
+function readRestoreDraft(key: string): RestoreDraft | null {
+  const raw = tabStorage.getItem(key);
+  if (raw === null) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      !Array.isArray(parsed) &&
+      isRequestId(parsed.revision_id) &&
+      isRequestId(parsed.operation_id) &&
+      parsed.expected_versions &&
+      typeof parsed.expected_versions === "object" &&
+      typeof parsed.expected_versions.persistent === "number" &&
+      typeof parsed.expected_versions.current_search === "number"
+    ) {
+      return parsed as RestoreDraft;
+    }
+  } catch { /* Discard corrupt restore state. */ }
+  tabStorage.removeItem(key);
+  return null;
+}
+
 export function HistoryPanel({ account, search, fields, onSave }: {
   account: string; search: string; fields: Field[]; onSave: (receipt: Receipt, search: string) => void;
 }) {
   const [revision, setRevision] = useState<Revision | null>(null);
   const draftKey = "homematch-restore:" + account + "/" + search;
-  const [draft, setDraft] = useState<RestoreDraft | null>(() => {
-    try { return JSON.parse(tabStorage.getItem(draftKey) ?? "null"); }
-    catch { return null; }
-  });
+  const [draft, setDraft] = useState<RestoreDraft | null>(() => readRestoreDraft(draftKey));
   function saveDraft(value: RestoreDraft | null) {
     if (value) tabStorage.setItem(draftKey, JSON.stringify(value));
     else tabStorage.removeItem(draftKey);

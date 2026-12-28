@@ -11,8 +11,8 @@ import {
 import { editGroups, ValueControls } from "./preference-controls";
 import { createDraft, formatValue, prepareEdit, summaryFields, type Draft, type PendingEdit } from "./preference-model";
 import {
-  discardDraft, draftKey, notifyEdits, readRaw, readStored, recentKey, saveDraft, savingProfiles,
-  storeValue, watchEdits,
+  discardDraft, draftKey, notifyEdits, readDraft, readPendingEdit, readRaw, readStored, recentKey,
+  saveDraft, savingProfiles, storeValue, watchEdits,
 } from "./profile-storage";
 import "./preferences.css";
 
@@ -94,7 +94,7 @@ function ProfileEditorForm({
           <select value={draft.scope} disabled={defaults} onChange={event => onChangeScope(event.target.value as Scope)}>
             {Object.keys(scopes).map(key => <option key={key} value={key}>
               {key === "PERSISTENT" ? "Mặc định lâu dài" : "Hồ sơ hiện tại"}
-              {key !== draft.scope && readStored<Draft>(draftKey(prefix, field.key, key as Scope)) ? " · Có bản nháp" : ""}
+              {key !== draft.scope && readDraft(draftKey(prefix, field.key, key as Scope)) ? " · Có bản nháp" : ""}
             </option>)}
           </select>
         </label>
@@ -148,7 +148,7 @@ export default function ProfilePanel({
   const prefix = "homematch-preference:" + JSON.stringify([account, search]);
   const pendingKey = prefix + ":pending";
   const pendingRaw = useSyncExternalStore(watchEdits, () => readRaw(pendingKey), () => null);
-  const pending = pendingRaw ? readStored<PendingEdit>(pendingKey) : null;
+  const pending = pendingRaw ? readPendingEdit(pendingKey) : null;
   const busy = useSyncExternalStore(watchEdits, () => savingProfiles.has(prefix), () => false);
   const [editor, setEditor] = useState<{ prefix: string; draft: Draft | null } | null>(null);
   const [problem, setProblem] = useState("");
@@ -200,7 +200,7 @@ export default function ProfilePanel({
     const target = pending?.scope ?? (defaults || resumeDefault ? "PERSISTENT" : "CURRENT_SEARCH");
     setProblem("");
     setConfirmation("");
-    setEditor({ prefix, draft: key ? readStored<Draft>(draftKey(prefix, key, target)) ?? createDraft(key, target, profile) : null });
+    setEditor({ prefix, draft: key ? readDraft(draftKey(prefix, key, target)) ?? createDraft(key, target, profile) : null });
   }
 
   function change(patch: Partial<Draft>) {
@@ -212,7 +212,7 @@ export default function ProfilePanel({
 
   function changeScope(target: Scope) {
     if (!draft || pending || busy || !profile) return;
-    const saved = readStored<Draft>(draftKey(prefix, draft.field, target));
+    const saved = readDraft(draftKey(prefix, draft.field, target));
     const next: Draft = saved ?? { ...draft, scope: target, conflict: undefined, versions: profile.versions,
       operation: draft.operation === "RESET_TO_DEFAULT" ? "SET" : draft.operation };
     setProblem("");
@@ -243,7 +243,7 @@ export default function ProfilePanel({
     event.preventDefault();
     if (!draft || !field || !search || savingProfiles.has(prefix)) return;
     const searchId = search;
-    const replay = readStored<PendingEdit>(pendingKey);
+    const replay = readPendingEdit(pendingKey);
 
     savingProfiles.add(prefix);
     notifyEdits();

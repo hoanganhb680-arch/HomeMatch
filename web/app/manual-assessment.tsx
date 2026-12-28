@@ -42,15 +42,29 @@ type Assessment = {
     reason: string; quote: string | null }[];
 };
 
+function readAssessmentDraft(key: string): Record<string, string> {
+  const raw = tabStorage.getItem(key);
+  if (raw === null) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return Object.fromEntries(
+        Object.entries(parsed as Record<string, unknown>).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      );
+    }
+  } catch { /* Discard malformed draft. */ }
+  tabStorage.removeItem(key);
+  return {};
+}
+
 export function ManualAssessmentPanel({ account, searchId, profile, fields, onProfileChanged, initialJob, initialRegion }: {
   account: string; searchId: string; initialJob?: string; initialRegion?: string; profile?: Profile; fields: Field[]; onProfileChanged: () => Promise<unknown>;
 }) {
   const versions = profile?.versions;
   const draftKey = "homematch-assessment:" + account + "/" + searchId;
-  const [initialDraft] = useState<Record<string, string>>(() => {
-    try { return JSON.parse(tabStorage.getItem(draftKey) ?? "{}"); }
-    catch { return {}; }
-  });
+  const [initialDraft] = useState<Record<string, string>>(() => readAssessmentDraft(draftKey));
   const draft = useRef(initialDraft);
   const [priceKind, setPriceKind] = useState(initialDraft.price_kind ?? "NONE");
   const [propertyType, setPropertyType] = useState(initialDraft.property_type ?? "");

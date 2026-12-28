@@ -280,7 +280,7 @@ export async function consumeEvents(response: Response, onEvent: (event: ChatEve
     for (;;) {
       const { value, done } = await decoder.read();
       if (done) break;
-      pending += value;
+      pending = (pending + value).replaceAll("\r\n", "\n");
       let end = pending.indexOf("\n\n");
       while (end >= 0) {
         const frame = pending.slice(0, end);

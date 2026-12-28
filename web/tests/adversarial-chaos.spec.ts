@@ -7,6 +7,7 @@ test("adversarial F03/F04 fault injection: 503/500 errors preserve drafts, show 
 
   await page.setViewportSize({ width: 1366, height: 900 });
   await signInFromHome(page);
+  await expect(page.getByRole("button", { name: "Chat mới", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
   await page.locator("#search-panel").getByRole("button", { name: "Phòng đã lưu" }).click();
   await expect(page.getByRole("heading", { name: /Kho phòng đã lưu/ })).toBeVisible();
@@ -153,6 +154,7 @@ test("adversarial XSS, invalid bounds, corrupt storage, mobile overflow, CSRF/tr
 
   await page.setViewportSize({ width: 1366, height: 900 });
   await signInFromHome(page);
+  await expect(page.getByRole("button", { name: "Chat mới", exact: true })).toBeVisible();
 
   // 1. Proxy path traversal & forged Origin CSRF checks.
   const traversal = await page.request.get("/api/v1/..%2Fhealthz");
@@ -169,7 +171,11 @@ test("adversarial XSS, invalid bounds, corrupt storage, mobile overflow, CSRF/tr
     window.sessionStorage.setItem("homematch:corrupt:2", "[[broken");
   });
   await page.reload();
+  const createdConv = page.waitForResponse(
+    r => r.url().endsWith("/conversations") && r.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
+  await createdConv;
   await page.locator("#search-panel").getByRole("button", { name: "Phòng đã lưu" }).click();
 
   // 3. Whitespace-only manual title must fail cleanly without creating a room.

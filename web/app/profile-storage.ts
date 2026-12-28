@@ -1,6 +1,6 @@
-import { tabStorage } from "./tab-storage";
+import { isRequestId, tabStorage } from "./tab-storage";
 import type { Scope } from "./contracts";
-import type { Draft } from "./preference-model";
+import type { Draft, PendingEdit } from "./preference-model";
 
 export const savingProfiles = new Set<string>();
 const listeners = new Set<() => void>();
@@ -24,6 +24,39 @@ export function readStored<T>(key: string): T | null {
   } catch {
     return null;
   }
+}
+
+export function readDraft(key: string): Draft | null {
+  const parsed = readStored<unknown>(key);
+  if (
+    parsed &&
+    typeof parsed === "object" &&
+    !Array.isArray(parsed) &&
+    typeof (parsed as Draft).field === "string" &&
+    ((parsed as Draft).scope === "CURRENT_SEARCH" || (parsed as Draft).scope === "PERSISTENT") &&
+    typeof (parsed as Draft).operation === "string"
+  ) {
+    return parsed as Draft;
+  }
+  if (readRaw(key) !== null) tabStorage.removeItem(key);
+  return null;
+}
+
+export function readPendingEdit(key: string): PendingEdit | null {
+  const parsed = readStored<unknown>(key);
+  if (
+    parsed &&
+    typeof parsed === "object" &&
+    !Array.isArray(parsed) &&
+    isRequestId((parsed as PendingEdit).id) &&
+    typeof (parsed as PendingEdit).body === "string" &&
+    typeof (parsed as PendingEdit).field === "string" &&
+    ((parsed as PendingEdit).scope === "CURRENT_SEARCH" || (parsed as PendingEdit).scope === "PERSISTENT")
+  ) {
+    return parsed as PendingEdit;
+  }
+  if (readRaw(key) !== null) tabStorage.removeItem(key);
+  return null;
 }
 
 export function storeValue(key: string, value: unknown) {

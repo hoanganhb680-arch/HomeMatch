@@ -2,7 +2,24 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**28/12/2026 · Kiểm thử bất lợi (adversarial / chaos / fault-injection / đua luồng PostgreSQL 17) & vá 12 lỗi biên trên F03/F04.** Nhánh `codex/m1a-coordination` (chốt sau commit `034e263`, chưa push; không sửa `.env`, không chạm cổng `3030`, đã dọn sạch stack QA tạm `homematch-qa`).
+**29/12/2026 · Kiểm thử bất lợi vòng 2 trên toàn bộ mảng nền tảng (Auth/Recovery/Đa thiết bị, Privacy/Memory, Chat SSE, Preferences/Restore, A2A, Manual Assessment, Geo/Matrix, PostgreSQL 17 NUL byte) & vá 5 lỗi mới.** Nhánh `codex/m1a-coordination` (chốt sau commit `616e336`, chưa push; không sửa `.env`, không chạm cổng `3030`, đã dọn sạch stack QA tạm `homematch-qa`).
+
+- **5 lỗi nền tảng mới đã phát hiện bằng kiểm thử bất lợi và sửa:**
+  1. **Byte NUL (`\x00`) làm vỡ truy vấn PostgreSQL 17 (`503 DataError`)** ([main.py](backend/app/main.py)): gửi `\x00` qua query (`GET /v1/conversations?q=abc%00def`) hoặc JSON body (`\u0000`) từng đi thẳng xuống `psycopg` gây `DataError` → HTTP `503`. Đã thêm bộ lọc nhanh NUL byte trong middleware `/v1/` trả gọn `422 INVALID_INPUT` trước khi vào route/DB.
+  2. **Crash trắng màn hình React (`This page couldn't load`) trên `ManualAssessmentPanel`** ([manual-assessment.tsx](web/app/manual-assessment.tsx)): khi `sessionStorage` lưu JSON hợp lệ nhưng sai kiểu như `"null"` tại `homematch-assessment:...`, `initialDraft.price_kind` ném `TypeError` làm sập trang. Đã thêm `readAssessmentDraft` kiểm tra plain-object + giá trị chuỗi và tự dọn mục hỏng.
+  3. **Khóa vĩnh viễn toàn bộ nút `Khôi phục` trên `HistoryPanel`** ([settings.tsx](web/app/settings.tsx)): khi `homematch-restore:...` chứa object dị tật (ví dụ `{"bad": 1}`), mọi nút khôi phục bị vô hiệu hóa mà không có cách thoát. Đã thêm `readRestoreDraft` kiểm tra đúng UUID và `expected_versions`, tự dọn mục hỏng.
+  4. **Khóa vĩnh viễn mọi nút chỉnh sửa hồ sơ trên `ProfilePanel`** ([profile-storage.ts](web/app/profile-storage.ts), [profile.tsx](web/app/profile.tsx)): `homematch-preference:...:pending` hoặc bản nháp sai cấu trúc từng làm khóa toàn bộ nút `Sửa`/`＋ Thêm tiêu chí`. Đã thêm `readPendingEdit` và `readDraft` kiểm tra đúng schema và tự dọn mục hỏng.
+  5. **Đứt phân tách khung SSE khi qua proxy chuẩn hóa CRLF (`\r\n\r\n`)** ([contracts.ts](web/app/contracts.ts)): `consumeEvents` chỉ tìm `"\n\n"`. Đã chuẩn hóa `\r\n` → `\n` trước khi tách khung.
+- **Bộ kiểm thử bất lợi nền tảng mới & bằng chứng chạy:**
+  - [test_adversarial_platform.py](backend/tests/test_adversarial_platform.py) + [adversarial-platform.spec.ts](web/tests/adversarial-platform.spec.ts): tiêm `\x00` trên mọi endpoint (cả SQLite lẫn PostgreSQL 17 thật), 4 luồng đua đăng ký trùng tên tài khoản (`1×200`, `3×409`), 4 luồng đua dùng cùng mã khôi phục 1 lần (`1×200`, `3×400`), guest bật memory (`403`), bật lại memory khi đang xóa (`409`), thu hồi phiên thiết bị khác đẩy thiết bị thứ 2 về màn đăng nhập (`401`), `409 RUN_ACTIVE` & mất mạng `503` chat SSE khôi phục qua `Kết nối lại`, `REQUEST_MISMATCH`, `VERSION_CONFLICT`, `NO_CHANGE`, IDOR khôi phục lịch sử, A2A JSON-RPC (`-32700`/`-32600`/`-32009`/`-32601`/`-32001`), chỉ số trial âm/vượt biên (`409`), đối chiếu tin trích dẫn giả/URL có credential/giá `10**50`, Geo/Matrix tọa độ vượt biên & quá 20 điểm, và tiêm `sessionStorage` dị tật trên `ManualAssessment`, `HistoryPanel`, `ProfilePanel`.
+  - Kết quả: `ruff check` (exit 0), `ruff format --check` (145 tệp, exit 0), `pytest -m "not postgres and not live" tests/test_adversarial_platform.py tests/test_adversarial_f03_f04.py tests/test_personal_access.py tests/test_api.py` (**22 passed**), `pytest -m postgres` trên PostgreSQL 17 thật (**24 passed**), `npm run typecheck` (exit 0), Playwright E2E (`adversarial-platform`, `adversarial-chaos`, `a2a`, `saved-decision`, `ui-stress`) đạt **8 passed, 0 failed** (28.6s), `0` `pageerror`, `0` traceback/HTTP 500 trong log container, `git diff --check` (exit 0).
+  - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), ca Playwright phụ thuộc nguồn tin thật/Gemini live và FalkorDB thật.
+
+**Việc ưu tiên tiếp theo** — (1) Dựng **Baseline B (đơn tác tử)** + tập chấm mù để chạy đối chứng A/B/C kiểm định H1–H3; (2) Bổ sung chính sách dọn phiên khách hết hạn & rate-limit phiên khách công cộng.
+
+### Các vòng trước
+
+**28/12/2026 · Kiểm thử bất lợi (adversarial / chaos / fault-injection / đua luồng PostgreSQL 17) & vá 12 lỗi biên trên F03/F04.** Nhánh `codex/m1a-coordination` (commit `616e336`, chưa push; không sửa `.env`, không chạm cổng `3030`).
 
 - **7 lỗi backend & engine quyết định đã phát hiện và sửa** ([saved_offers.py](backend/app/saved_offers.py), [decision_support.py](backend/app/decision_support.py)):
   1. `PATCH /v1/saved-offers/{id}` gửi `null` cho các cột `NOT NULL` (`title`, `room_fee_vnd`, `person_fee_vnd`, `note`, `status`, `source_text`) từng gây DB `IntegrityError` → **HTTP 503 `UNKNOWN_OUTCOME`** (hoặc lặng lẽ bỏ qua). Đã chặn bằng validator trả `422 INVALID_INPUT`, vẫn cho phép `null` với trường tùy chọn (`address`, `url`, `rent_vnd`, `floor_area_m2`, `property_type`).
@@ -22,10 +39,6 @@
   - [test_adversarial_f03_f04.py](backend/tests/test_adversarial_f03_f04.py) + [adversarial-chaos.spec.ts](web/tests/adversarial-chaos.spec.ts): tiêm lỗi `503`/`500` trên mọi endpoint F03/F04, null/type-confusion/malformed JSON, URL `javascript:`/`user:pass@`, CSRF `Origin`, path traversal `/api/v1/..%2Fhealthz`, cross-account IDOR, corrupt `lead_snapshot` & `localStorage`/`sessionStorage`, XSS payload, tràn màn `390px`, hết phiên cookie giữa luồng, giới hạn 100 phòng / 20 bước hoàn tác, và đua luồng 6 thread trên PostgreSQL 17 thật.
   - Kết quả: `ruff check` (exit 0), `ruff format --check` (144 tệp, exit 0), `pytest -m "not postgres and not live" tests/test_adversarial_f03_f04.py tests/test_saved_offers.py tests/test_f04_decision.py tests/test_api.py` (**23 passed**), `pytest -m postgres` trên PostgreSQL 17 thật (**23 passed**), Playwright E2E (`adversarial-chaos`, `saved-decision`, `ui-stress`, `discovery`, `research`) đạt **13 passed, 3 skipped, 0 failed**, `0` `pageerror`, `0` traceback/HTTP 500 trong log container, `npm run typecheck` (exit 0), `git diff --check` (exit 0).
   - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), các ca Playwright phụ thuộc nguồn tin thật/Gemini live và FalkorDB thật.
-
-**Việc ưu tiên tiếp theo** — (1) Dựng **Baseline B (đơn tác tử)** + tập chấm mù để chạy đối chứng A/B/C kiểm định H1–H3; (2) Bổ sung chính sách dọn phiên khách hết hạn & rate-limit phiên khách công cộng.
-
-### Các vòng trước
 
 **28/12/2026 · Chạy kiểm thử toàn bộ cục bộ (PostgreSQL 17 + Playwright E2E) & sửa 6 lỗi phát hiện trên F03/F04.** Nhánh `codex/m1a-coordination` (commit `034e263`, chưa push; không sửa `.env`, không chạm stack `3030`).
 

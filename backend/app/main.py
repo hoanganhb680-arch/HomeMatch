@@ -1,4 +1,5 @@
 import asyncio
+import json
 import logging
 from contextlib import asynccontextmanager
 from typing import Literal
@@ -105,6 +106,16 @@ def result_response(result: Result):
     return JSONResponse(result.model_dump(mode="json"), status_code=STATUS_CODES[result.status])
 
 
+def _contains_nul(value) -> bool:
+    if isinstance(value, str):
+        return "\x00" in value
+    if isinstance(value, dict):
+        return any(_contains_nul(k) or _contains_nul(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_contains_nul(item) for item in value)
+    return False
+
+
 def _register_middleware_and_errors(app: FastAPI, settings: Settings) -> None:
     @app.middleware("http")
     async def check_origin(request: Request, call_next):
@@ -116,6 +127,33 @@ def _register_middleware_and_errors(app: FastAPI, settings: Settings) -> None:
             and origin.rstrip("/") != settings.auth_origin.rstrip("/")
         ):
             return JSONResponse({"status": "FORBIDDEN"}, status_code=403)
+        if request.url.path.startswith("/v1/"):
+            if "\x00" in request.url.path or any(
+                "\x00" in v for v in request.query_params.values()
+            ):
+                return JSONResponse(
+                    {"status": "INVALID_INPUT", "detail": "Dữ liệu chứa ký tự không hợp lệ."},
+                    status_code=422,
+                )
+            if request.method in ("POST", "PATCH", "PUT", "DELETE"):
+                content_type = (request.headers.get("content-type") or "").lower()
+                if "application/json" in content_type:
+                    raw = await request.body()
+                    if b"\x00" in raw or b"\\u0000" in raw.lower():
+                        has_nul = b"\x00" in raw
+                        if not has_nul:
+                            try:
+                                has_nul = _contains_nul(json.loads(raw))
+                            except (ValueError, UnicodeDecodeError):
+                                has_nul = False
+                        if has_nul:
+                            return JSONResponse(
+                                {
+                                    "status": "INVALID_INPUT",
+                                    "detail": "Dữ liệu chứa ký tự không hợp lệ.",
+                                },
+                                status_code=422,
+                            )
         response = await call_next(request)
         if request.url.path.startswith("/v1/auth/"):
             response.headers["Cache-Control"] = "no-store"
