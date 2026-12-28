@@ -268,6 +268,7 @@ export function ExploreOffers({ leads, account, jobId, searchId }: Origin & { le
   const savedKeys = new Set(
     (savedQuery.data?.offers ?? []).filter(o => o.status === "SAVED").map(o => o.offer_key),
   );
+  const [saveError, setSaveError] = useState("");
   const saveOffer = useMutation({
     mutationFn: (key: string) => api<SavedOffer>(
       "/saved-offers?search_id=" + encodeURIComponent(searchId!),
@@ -278,7 +279,11 @@ export function ExploreOffers({ leads, account, jobId, searchId }: Origin & { le
       },
     ),
     onSuccess: async () => {
+      setSaveError("");
       if (searchId) await client.invalidateQueries({ queryKey: ["saved-offers", account, searchId] });
+    },
+    onError: (err) => {
+      setSaveError(err instanceof ApiError ? err.message : "Chưa lưu được phòng này. Thử lại sau.");
     },
   });
   const [sort, order] = useState("rank");
@@ -434,6 +439,7 @@ export function ExploreOffers({ leads, account, jobId, searchId }: Origin & { le
               ))}
             </div>
           </div>
+          {saveError && <p className="alert" role="alert">{saveError}</p>}
           {selection &&
             (picked ? (
               <OfferDetailCard

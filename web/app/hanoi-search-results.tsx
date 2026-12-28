@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api, offerKey, type ResearchJob, type SavedOffer, type SavedOffersResponse } from "./contracts";
+import { ApiError, api, offerKey, type ResearchJob, type SavedOffer, type SavedOffersResponse } from "./contracts";
 import { ExploreOffers } from "./explore-offers";
 import { describeSource, ListingGaps, ListingPrice, UncertainListings } from "./listing-gaps";
 import { ListingJourney } from "./listing-journey";
@@ -67,7 +67,9 @@ export function HanoiSearchResults({
       setSaveError("");
       await client.invalidateQueries({ queryKey: ["saved-offers", account, searchId] });
     },
-    onError: () => { setSaveError("Chưa lưu được phòng này. Thử lại sau."); },
+    onError: (err) => {
+      setSaveError(err instanceof ApiError ? err.message : "Chưa lưu được phòng này. Thử lại sau.");
+    },
   });
 
   return <div key={jobId} className="listing-search-results result-reveal">

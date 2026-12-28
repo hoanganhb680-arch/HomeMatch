@@ -18,6 +18,8 @@ from pydantic import (
     ConfigDict,
     Field,
     HttpUrl,
+    StrictBool,
+    StrictInt,
     ValidationError,
     field_validator,
     model_validator,
@@ -124,6 +126,10 @@ class UpdateSavedOfferInput(_Input):
     def require_any_change(self):
         if not self.model_fields_set:
             raise ValueError("At least one field must be provided.")
+        non_nullable = ("title", "room_fee_vnd", "person_fee_vnd", "note", "status", "source_text")
+        for field_name in non_nullable:
+            if field_name in self.model_fields_set and getattr(self, field_name) is None:
+                raise ValueError(f"{field_name} cannot be null.")
         return self
 
 
@@ -148,12 +154,12 @@ class DecisionRequest(_Input):
     budget_cap_vnd: int | None = Field(default=None, ge=1, le=1_000_000_000)
     cost_scope: Literal["RENT_ONLY", "TOTAL_COST", "UNSPECIFIED"] | None = None
     offer_ids: list[UUID] | None = Field(default=None, max_length=50)
-    simulated_fees: dict[str, SimulatedFees] = Field(default_factory=dict)
+    simulated_fees: dict[str, SimulatedFees] = Field(default_factory=dict, max_length=50)
 
 
 class RecordAnswerInput(_Input):
     field: str = Field(min_length=1, max_length=64)
-    value: int | bool
+    value: StrictInt | StrictBool
     source: AnswerSource = "LANDLORD_REPLY"
     quote: str = Field(default="", max_length=500)
 
@@ -231,6 +237,24 @@ def _build_assessment_lead(row: SavedOffer, expired: bool) -> Lead | None:
         person_fee_vnd=row.person_fee_vnd,
         availability="UNCONFIRMED",
     )
+
+
+def _safe_answers(snap: dict | None) -> dict[str, dict]:
+    if not isinstance(snap, dict):
+        return {}
+    raw = snap.get("decision_answers")
+    if not isinstance(raw, dict):
+        return {}
+    return {k: v for k, v in raw.items() if isinstance(k, str) and isinstance(v, dict)}
+
+
+def _safe_history(snap: dict | None) -> list[dict]:
+    if not isinstance(snap, dict):
+        return []
+    raw = snap.get("decision_history")
+    if not isinstance(raw, list):
+        return []
+    return [entry for entry in raw if isinstance(entry, dict)]
 
 
 def _detect_duplicates(rows: list[SavedOffer]) -> dict[str, list[dict]]:
@@ -378,8 +402,8 @@ class SavedOfferService:
                         [finding.model_dump() for finding in lead.criteria_findings] if lead else []
                     ),
                     "duplicate_warnings": dup_warnings[row.id],
-                    "recorded_answers": dict(row.lead_snapshot.get("decision_answers") or {}),
-                    "can_undo_answer": bool(row.lead_snapshot.get("decision_history")),
+                    "recorded_answers": _safe_answers(row.lead_snapshot),
+                    "can_undo_answer": bool(_safe_history(row.lead_snapshot)),
                 }
             )
         return {
@@ -527,7 +551,13 @@ class SavedOfferService:
             source=str(lead.get("source") or "Nguồn tìm kiếm")[:120],
             address=_compose_lead_address(lead),
             floor_area_m2=lead.get("floor_area_m2"),
-            rent_vnd=lead.get("rent_vnd") if lead.get("evidence") == "MONTHLY_MENTION" else None,
+            rent_vnd=(
+                lead.get("rent_vnd")
+                if lead.get("evidence") == "MONTHLY_MENTION"
+                and isinstance(lead.get("rent_vnd"), int)
+                and lead.get("rent_vnd") > 0
+                else None
+            ),
             room_fee_vnd=int(lead.get("room_fee_vnd") or 0),
             person_fee_vnd=int(lead.get("person_fee_vnd") or 0),
             property_type=lead.get("published_property_type"),
@@ -658,8 +688,8 @@ class SavedOfferService:
                     fee_coverage_quote=(
                         None if item["source_expired"] else snap.get("fee_coverage_quote")
                     ),
-                    recorded_answers=dict(snap.get("decision_answers") or {}),
-                    answer_history_depth=len(snap.get("decision_history") or []),
+                    recorded_answers=_safe_answers(snap),
+                    answer_history_depth=len(_safe_history(snap)),
                     availability=None if item["source_expired"] else snap.get("availability"),
                 )
             )
@@ -734,12 +764,32 @@ class SavedOfferService:
         result["search_id"] = search_id
         return result
 
+    @staticmethod
+    def _ensure_answerable(row: SavedOffer) -> None:
+        if row.status != "SAVED":
+            raise ChatError(
+                409,
+                "OFFER_DISMISSED",
+                "Phòng đã loại tạm; hãy khôi phục trước khi cập nhật hoặc hoàn tác phản hồi.",
+            )
+        if (
+            row.origin == "RESEARCH"
+            and row.expires_at is not None
+            and time.time() >= row.expires_at
+        ):
+            raise ChatError(
+                410,
+                "REPORT_EXPIRED",
+                "Dữ liệu nguồn đã hết hạn sau TTL, không thể cập nhật phản hồi.",
+            )
+
     def record_answer(self, owner: str, saved_id: str, body: RecordAnswerInput) -> dict:
         with self.sessions.begin() as db:
             lock_account(db, owner)
             row = db.get(SavedOffer, saved_id)
             if row is None or row.owner_id != owner:
                 raise ChatError(404, "SAVED_OFFER_NOT_FOUND", "Không tìm thấy phòng đã lưu.")
+            self._ensure_answerable(row)
             search_id = row.search_id
             profile = self.preferences.snapshot(self.preferences.rows(db, owner, search_id))
             all_rows = list(
@@ -761,9 +811,9 @@ class SavedOfferService:
                 (r for r in before_analysis["ranked_offers"] if r["saved_id"] == saved_id), None
             )
 
-            snap = dict(row.lead_snapshot or {})
-            previous_answers = dict(snap.get("decision_answers") or {})
-            history = list(snap.get("decision_history") or [])
+            snap = dict(row.lead_snapshot) if isinstance(row.lead_snapshot, dict) else {}
+            previous_answers = _safe_answers(snap)
+            history = _safe_history(snap)
             history.append(previous_answers)
             history = history[-_MAX_ANSWER_HISTORY:]
             updated_answers = {
@@ -800,8 +850,9 @@ class SavedOfferService:
             row = db.get(SavedOffer, saved_id)
             if row is None or row.owner_id != owner:
                 raise ChatError(404, "SAVED_OFFER_NOT_FOUND", "Không tìm thấy phòng đã lưu.")
-            snap = dict(row.lead_snapshot or {})
-            history = list(snap.get("decision_history") or [])
+            self._ensure_answerable(row)
+            snap = dict(row.lead_snapshot) if isinstance(row.lead_snapshot, dict) else {}
+            history = _safe_history(snap)
             if not history:
                 raise ChatError(409, "NOTHING_TO_UNDO", "Không có phản hồi nào để hoàn tác.")
             search_id = row.search_id

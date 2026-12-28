@@ -2,7 +2,32 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**28/12/2026 · Chạy kiểm thử toàn bộ cục bộ (PostgreSQL 17 + Playwright E2E) & sửa 6 lỗi phát hiện trên F03/F04.** Nhánh `codex/m1a-coordination` (đã chốt từ F03 `8e630cf`, F04 `2cf2276` đến commit sửa lỗi QA cục bộ, chưa push; không sửa `.env`, không chạm stack `3030`, đã dọn sạch stack QA tạm `homematch-qa`).
+**28/12/2026 · Kiểm thử bất lợi (adversarial / chaos / fault-injection / đua luồng PostgreSQL 17) & vá 12 lỗi biên trên F03/F04.** Nhánh `codex/m1a-coordination` (chốt sau commit `034e263`, chưa push; không sửa `.env`, không chạm cổng `3030`, đã dọn sạch stack QA tạm `homematch-qa`).
+
+- **7 lỗi backend & engine quyết định đã phát hiện và sửa** ([saved_offers.py](backend/app/saved_offers.py), [decision_support.py](backend/app/decision_support.py)):
+  1. `PATCH /v1/saved-offers/{id}` gửi `null` cho các cột `NOT NULL` (`title`, `room_fee_vnd`, `person_fee_vnd`, `note`, `status`, `source_text`) từng gây DB `IntegrityError` → **HTTP 503 `UNKNOWN_OUTCOME`** (hoặc lặng lẽ bỏ qua). Đã chặn bằng validator trả `422 INVALID_INPUT`, vẫn cho phép `null` với trường tùy chọn (`address`, `url`, `rent_vnd`, `floor_area_m2`, `property_type`).
+  2. Ghi hoặc hoàn tác phản hồi F04 trên phòng đã `DISMISSED` hoặc tin nguồn `EXPIRED` từng trả `200 OK` kèm `saved_id: null` và chuỗi `"thứ hạng hiện giữ nguyên (#None)."`. Đã chặn trả `409 OFFER_DISMISSED` và `410 REPORT_EXPIRED`.
+  3. Ép kiểu ngầm (`"300000"` → `300000`) ở `RecordAnswerInput.value`: đã siết sang `StrictInt | StrictBool`.
+  4. `DecisionRequest.simulated_fees` không giới hạn kích thước từ điển: đã chặn `max_length=50`.
+  5. Snapshot JSONB hỏng (`decision_answers` không phải `dict` hoặc `decision_history` không phải `list`) có thể gây HTTP 500 khi liệt kê/phân tích: đã thêm `_safe_answers` và `_safe_history`.
+  6. `_top2_signature` từng gắn thêm `effective_group`, khiến chỉ có **1 phòng** (không đổi thứ tự Top 2) cũng bị gán nhãn sai `FLIPS_TOP2` ("có thể đảo thứ tự Top 2"). Đã đổi sang so sánh danh sách `saved_id` đủ điều kiện theo thứ tự.
+  7. Khi người dùng chọn `cost_scope="RENT_ONLY"`, phòng có tiền thuê nằm dưới trần vẫn bị ép `NEEDS_VERIFICATION` do thiếu điện nước/gửi xe. Đã truyền `cost_scope` vào `_effective_status`.
+- **5 lỗi frontend dưới điều kiện bất lợi đã phát hiện và sửa** ([saved-offers.tsx](web/app/saved-offers.tsx), [decision-workbench.tsx](web/app/decision-workbench.tsx), [hanoi-search-results.tsx](web/app/hanoi-search-results.tsx), [explore-offers.tsx](web/app/explore-offers.tsx), [discovery.css](web/app/discovery.css)):
+  8. Khi `GET /v1/saved-offers` lỗi `503`, giao diện vừa báo lỗi vừa hiện `"Chưa có phòng nào được lưu"`. Đã ẩn trạng thái rỗng khi `saved.isError`.
+  9. `onSaveNote`/`onChangeStatus`/`onDelete` gọi `mutateAsync` không `catch` gây **unhandled Promise rejection** (`pageerror`) khi `PATCH`/`DELETE` lỗi 500/503. Đã chuyển sang `mutate`, thêm kiểm tra `^https?://` trên liên kết và chặn tiêu đề toàn khoảng trắng ngay tại form.
+  10. Khi `POST /v1/saved-offers/decision` lỗi `503`, `DecisionWorkbench` nuốt lỗi không hiện cảnh báo hay nút thử lại. Đã hiện alert kèm nút `Thử lại`.
+  11. `QuestionAnswerRow` đóng form và xóa sạch số tiền/trích dẫn ngay cả khi `POST /answers` trả `503`, đồng thời `Number("   ")` bị ép thành `0 ₫`. Đã đổi `onRecord` trả `Promise<boolean>` chỉ đóng/xóa khi server lưu thành công và chặn chuỗi rỗng.
+  12. Nhập `25` (> tối đa `20`) vào số người ở bị ép ngầm về `20` không báo lỗi; chuỗi dài 180+ ký tự không dấu cách tràn ngang trên màn `390px`; nút lưu trên danh sách/bản đồ không hiện nguyên nhân thật từ `ApiError`. Đã siết kiểm tra số nguyên đúng biên `1..20`, thêm `min-width: 0; overflow-wrap: anywhere`, và hiển thị đúng thông điệp lỗi.
+- **Bộ kiểm thử bất lợi mới & bằng chứng chạy:**
+  - [test_adversarial_f03_f04.py](backend/tests/test_adversarial_f03_f04.py) + [adversarial-chaos.spec.ts](web/tests/adversarial-chaos.spec.ts): tiêm lỗi `503`/`500` trên mọi endpoint F03/F04, null/type-confusion/malformed JSON, URL `javascript:`/`user:pass@`, CSRF `Origin`, path traversal `/api/v1/..%2Fhealthz`, cross-account IDOR, corrupt `lead_snapshot` & `localStorage`/`sessionStorage`, XSS payload, tràn màn `390px`, hết phiên cookie giữa luồng, giới hạn 100 phòng / 20 bước hoàn tác, và đua luồng 6 thread trên PostgreSQL 17 thật.
+  - Kết quả: `ruff check` (exit 0), `ruff format --check` (144 tệp, exit 0), `pytest -m "not postgres and not live" tests/test_adversarial_f03_f04.py tests/test_saved_offers.py tests/test_f04_decision.py tests/test_api.py` (**23 passed**), `pytest -m postgres` trên PostgreSQL 17 thật (**23 passed**), Playwright E2E (`adversarial-chaos`, `saved-decision`, `ui-stress`, `discovery`, `research`) đạt **13 passed, 3 skipped, 0 failed**, `0` `pageerror`, `0` traceback/HTTP 500 trong log container, `npm run typecheck` (exit 0), `git diff --check` (exit 0).
+  - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), các ca Playwright phụ thuộc nguồn tin thật/Gemini live và FalkorDB thật.
+
+**Việc ưu tiên tiếp theo** — (1) Dựng **Baseline B (đơn tác tử)** + tập chấm mù để chạy đối chứng A/B/C kiểm định H1–H3; (2) Bổ sung chính sách dọn phiên khách hết hạn & rate-limit phiên khách công cộng.
+
+### Các vòng trước
+
+**28/12/2026 · Chạy kiểm thử toàn bộ cục bộ (PostgreSQL 17 + Playwright E2E) & sửa 6 lỗi phát hiện trên F03/F04.** Nhánh `codex/m1a-coordination` (commit `034e263`, chưa push; không sửa `.env`, không chạm stack `3030`).
 
 - **6 lỗi E2E & biên đã phát hiện và sửa (kèm hồi quy backend + Playwright):**
   1. **Mất phục hồi phòng khi nâng trần ngân sách giả lập** (`backend/app/decision_support.py`, `backend/app/saved_offers.py`): `hard_failed` trước đây kiểm tra cứng `offer.match_group == "EXCLUDED"`, khiến phòng bị loại bởi trần hồ sơ cũ không thể hồi sinh khi tăng `budget_cap_vnd` giả lập. Đã truyền `availability` vào `OfferFacts` và xét `offer.availability in {"WITHDRAWN", "DISPUTED"} or cashflow["exceeds_cap"]`.
@@ -19,10 +44,6 @@
   - **Playwright E2E đầy đủ (29 tệp spec, 101 ca):** `npm run test:e2e` đạt **79 passed, 22 skipped (ca live/điều kiện), 0 failed** (3.0 phút); soi log container `api`/`worker`/`web` không có traceback hay HTTP 500. Sau khi vá 6 lỗi đã build lại stack `homematch-qa` và chạy lại `tests/saved-decision.spec.ts tests/discovery.spec.ts tests/research.spec.ts tests/ui-stress.spec.ts` (**11 passed, 3 skipped**) và lượt cuối `tests/saved-decision.spec.ts` (**1 passed**, 6.1s) rồi `docker compose -p homematch-qa down --volumes --remove-orphans`.
   - **Tĩnh, build & backend hồi quy:** `uv run --no-sync ruff check app tests migrations` (exit 0), `uv run --no-sync ruff format --check app tests migrations` (143 tệp, exit 0), `pytest -p no:cacheprovider -q tests/test_saved_offers.py tests/test_f04_decision.py` (**6 passed**), `npm run typecheck` (exit 0), `npm run build` (exit 0), `git diff --check` (exit 0).
   - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), 22 ca Playwright có điều kiện nguồn thật/Gemini live và FalkorDB thật.
-
-**Việc ưu tiên tiếp theo** — (1) Dựng **Baseline B (đơn tác tử)** + tập chấm mù để chạy đối chứng A/B/C kiểm định H1–H3; (2) Bổ sung chính sách dọn phiên khách hết hạn & rate-limit phiên khách công cộng.
-
-### Các vòng trước
 
 **28/12/2026 · Triển khai F04 (Phân tích dòng tiền đa kịch bản, Chọn câu hỏi đổi quyết định H3 & Ghi phản hồi có hoàn tác).** Nhánh `codex/m1a-coordination` (commit `2cf2276`, chưa push; không sửa `.env`, không triển khai lên 3030).
 

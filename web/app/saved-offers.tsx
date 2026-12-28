@@ -135,11 +135,15 @@ type SavedOfferCardProps = {
   offer: SavedOffer;
   selectedForCompare: boolean;
   onToggleCompare: (id: string) => void;
-  onSaveNote: (id: string, note: string) => Promise<void>;
-  onChangeStatus: (id: string, status: "SAVED" | "DISMISSED") => Promise<void>;
-  onDelete: (id: string) => Promise<void>;
+  onSaveNote: (id: string, note: string) => void;
+  onChangeStatus: (id: string, status: "SAVED" | "DISMISSED") => void;
+  onDelete: (id: string) => void;
   busy: boolean;
 };
+
+function isHttpUrl(url: string | null | undefined): url is string {
+  return Boolean(url && /^https?:\/\//i.test(url));
+}
 
 function SavedOfferCard({
   offer, selectedForCompare, onToggleCompare, onSaveNote, onChangeStatus, onDelete, busy,
@@ -153,7 +157,7 @@ function SavedOfferCard({
         <div className="saved-card-title">
           <small>{offer.origin === "MANUAL" ? "Tự nhập" : offer.source}</small>
           <h3>
-            {offer.url && !offer.source_expired
+            {isHttpUrl(offer.url) && !offer.source_expired
               ? <a href={offer.url} target="_blank" rel="noreferrer">{offer.title} ↗</a>
               : offer.title}
           </h3>
@@ -211,7 +215,7 @@ function SavedOfferCard({
         </label>
         <div className="saved-card-actions">
           {noteChanged && (
-            <button type="button" className="button secondary" disabled={busy} onClick={() => void onSaveNote(offer.id, noteDraft)}>
+            <button type="button" className="button secondary" disabled={busy} onClick={() => onSaveNote(offer.id, noteDraft)}>
               Lưu ghi chú
             </button>
           )}
@@ -219,11 +223,11 @@ function SavedOfferCard({
             type="button"
             className="text-button"
             disabled={busy}
-            onClick={() => void onChangeStatus(offer.id, offer.status === "SAVED" ? "DISMISSED" : "SAVED")}
+            onClick={() => onChangeStatus(offer.id, offer.status === "SAVED" ? "DISMISSED" : "SAVED")}
           >
             {offer.status === "SAVED" ? "Loại tạm" : "Khôi phục"}
           </button>
-          <button type="button" className="text-button" disabled={busy} onClick={() => void onDelete(offer.id)}>
+          <button type="button" className="text-button" disabled={busy} onClick={() => onDelete(offer.id)}>
             Xóa hẳn
           </button>
         </div>
@@ -309,6 +313,11 @@ export function SavedOffersPanel({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const str = (name: string) => String(form.get(name) ?? "").trim();
+    const title = str("title");
+    if (!title) {
+      setProblem("Hãy nhập tên gợi nhớ hoặc tiêu đề phòng.");
+      return;
+    }
     const intNum = (name: string) => {
       const raw = str(name);
       if (!raw) return null;
@@ -321,10 +330,11 @@ export function SavedOffersPanel({
       const parsed = Number(raw);
       return Number.isFinite(parsed) ? parsed : null;
     };
+    setProblem("");
     createManual.mutate({
       origin: "MANUAL",
       request_id: manualRequestId,
-      title: str("title"),
+      title,
       address: str("address") || null,
       url: str("url") || null,
       rent_vnd: intNum("rent_vnd"),
@@ -422,7 +432,7 @@ export function SavedOffersPanel({
 
       {comparedOffers.length >= 2 && <SavedComparisonTable offers={comparedOffers} />}
 
-      {!saved.isPending && activeOffers.length === 0 && (
+      {!saved.isPending && !saved.isError && activeOffers.length === 0 && (
         <p className="preference-empty">
           Chưa có phòng nào được lưu trong đợt tìm này. Bạn có thể bấm “Lưu phòng” trên kết quả tìm kiếm hoặc thêm tin ngoài ở trên.
         </p>
@@ -435,9 +445,9 @@ export function SavedOffersPanel({
             offer={offer}
             selectedForCompare={effectiveCompareIds.includes(offer.id)}
             onToggleCompare={toggleCompare}
-            onSaveNote={async (id, note) => { await patchOffer.mutateAsync({ id, body: { note } }); }}
-            onChangeStatus={async (id, status) => { await patchOffer.mutateAsync({ id, body: { status } }); }}
-            onDelete={async (id) => { await deleteOffer.mutateAsync(id); }}
+            onSaveNote={(id, note) => { patchOffer.mutate({ id, body: { note } }); }}
+            onChangeStatus={(id, status) => { patchOffer.mutate({ id, body: { status } }); }}
+            onDelete={(id) => { deleteOffer.mutate(id); }}
             busy={busy}
           />
         ))}
@@ -453,9 +463,9 @@ export function SavedOffersPanel({
                 offer={offer}
                 selectedForCompare={false}
                 onToggleCompare={toggleCompare}
-                onSaveNote={async (id, note) => { await patchOffer.mutateAsync({ id, body: { note } }); }}
-                onChangeStatus={async (id, status) => { await patchOffer.mutateAsync({ id, body: { status } }); }}
-                onDelete={async (id) => { await deleteOffer.mutateAsync(id); }}
+                onSaveNote={(id, note) => { patchOffer.mutate({ id, body: { note } }); }}
+                onChangeStatus={(id, status) => { patchOffer.mutate({ id, body: { status } }); }}
+                onDelete={(id) => { deleteOffer.mutate(id); }}
                 busy={busy}
               />
             ))}

@@ -218,6 +218,7 @@ def _effective_status(
     offer: OfferFacts,
     cashflow: dict,
     *,
+    cost_scope: Literal["RENT_ONLY", "TOTAL_COST", "UNSPECIFIED"] = "TOTAL_COST",
     probe_overrides: dict[str, int | bool] | None = None,
 ) -> tuple[str, list[dict]]:
     """Compute effective match group and unresolved HARD gaps after recorded/probed answers."""
@@ -239,7 +240,10 @@ def _effective_status(
         if field in {"budget.max", "budget.total_max", "budget.cost_scope"}:
             if cashflow["exceeds_cap"]:
                 hard_failed = True
-            elif not cashflow["complete"] and strength == "HARD":
+            elif strength == "HARD" and (
+                (cost_scope != "RENT_ONLY" and not cashflow["complete"])
+                or (cost_scope == "RENT_ONLY" and cashflow["rent_vnd"] is None)
+            ):
                 hard_unknown = True
             continue
         answer_val = (
@@ -261,7 +265,12 @@ def _effective_status(
 
     if hard_failed:
         return "EXCLUDED", remaining_gaps
-    if hard_unknown or (cashflow["missing_cost_items"] and not cashflow["complete"]):
+    missing_relevant_cost = (
+        cashflow["rent_vnd"] is None
+        if cost_scope == "RENT_ONLY"
+        else bool(cashflow["missing_cost_items"] and not cashflow["complete"])
+    )
+    if hard_unknown or missing_relevant_cost:
         return "NEEDS_VERIFICATION", remaining_gaps
     if offer.match_group in {"MATCHES_LISTING", "SUGGESTION"}:
         return offer.match_group, remaining_gaps
@@ -299,7 +308,9 @@ def evaluate_ranking(
     for offer in offers:
         overrides = probe_overrides if offer.saved_id == probe_offer_id else None
         cashflow = project_cashflow(offer, scenario, probe_overrides=overrides)
-        group, gaps = _effective_status(offer, cashflow, probe_overrides=overrides)
+        group, gaps = _effective_status(
+            offer, cashflow, cost_scope=scenario.cost_scope, probe_overrides=overrides
+        )
         entries.append(
             {
                 "saved_id": offer.saved_id,
@@ -319,14 +330,11 @@ def evaluate_ranking(
     return entries
 
 
-def _top2_signature(ranked: list[dict]) -> list[tuple[str, str]]:
-    """Top-2 eligible (non-excluded, non-expired) offers and their positions."""
-    eligible = [
-        (row["saved_id"], row["effective_group"])
-        for row in ranked
-        if row["effective_group"] not in {"EXCLUDED", "EXPIRED"}
-    ]
-    return eligible[:2]
+def _top2_signature(ranked: list[dict]) -> list[str]:
+    """Ordered Top-2 eligible (non-excluded, non-expired) offer IDs."""
+    return [
+        row["saved_id"] for row in ranked if row["effective_group"] not in {"EXCLUDED", "EXPIRED"}
+    ][:2]
 
 
 def _explain_cost_question(

@@ -37,7 +37,7 @@ function QuestionAnswerRow({
 }: {
   item: DecisionQuestion;
   busy: boolean;
-  onRecord: (savedId: string, body: { field: string; value: number | boolean; source: AnswerSource; quote: string }) => void;
+  onRecord: (savedId: string, body: { field: string; value: number | boolean; source: AnswerSource; quote: string }) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -46,15 +46,24 @@ function QuestionAnswerRow({
   const [boolVal, setBoolVal] = useState("true");
   const [quote, setQuote] = useState("");
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
-    const rawNum = Number(amount);
-    const value = item.answer_kind === "VND" ? Math.round(rawNum) : boolVal === "true";
-    if (item.answer_kind === "VND" && (!Number.isFinite(rawNum) || rawNum < 0)) return;
-    onRecord(item.saved_id, { field: item.field, value, source, quote: quote.trim() });
-    setOpen(false);
-    setAmount("");
-    setQuote("");
+    let value: number | boolean;
+    if (item.answer_kind === "VND") {
+      const trimmed = amount.trim();
+      if (!trimmed) return;
+      const rawNum = Number(trimmed);
+      if (!Number.isFinite(rawNum) || rawNum < 0 || rawNum > 1_000_000_000) return;
+      value = Math.round(rawNum);
+    } else {
+      value = boolVal === "true";
+    }
+    const ok = await onRecord(item.saved_id, { field: item.field, value, source, quote: quote.trim() });
+    if (ok) {
+      setOpen(false);
+      setAmount("");
+      setQuote("");
+    }
   }
 
   return (
@@ -139,13 +148,13 @@ export function DecisionWorkbench({
   const [feedback, setFeedback] = useState("");
   const [problem, setProblem] = useState("");
 
-  const parsedOccupants = occupantsInput.trim() ? Number(occupantsInput) : NaN;
-  const validOccupants = Number.isFinite(parsedOccupants) && parsedOccupants >= 1
-    ? Math.min(20, Math.floor(parsedOccupants))
+  const parsedOccupants = occupantsInput.trim() ? Number(occupantsInput.trim()) : NaN;
+  const validOccupants = Number.isInteger(parsedOccupants) && parsedOccupants >= 1 && parsedOccupants <= 20
+    ? parsedOccupants
     : undefined;
-  const parsedCap = capInput.trim() ? Number(capInput) : NaN;
-  const validCap = Number.isFinite(parsedCap) && parsedCap >= 1 && parsedCap <= 1_000_000_000
-    ? Math.round(parsedCap)
+  const parsedCap = capInput.trim() ? Number(capInput.trim()) : NaN;
+  const validCap = Number.isInteger(parsedCap) && parsedCap >= 1 && parsedCap <= 1_000_000_000
+    ? parsedCap
     : undefined;
   const invalidSimInput =
     (occupantsInput.trim() !== "" && validOccupants === undefined)
@@ -259,7 +268,13 @@ export function DecisionWorkbench({
       </div>
 
       {invalidSimInput && (
-        <p className="notice" role="status">Hãy nhập số nguyên dương hợp lệ để mô phỏng số người hoặc trần ngân sách.</p>
+        <p className="notice" role="status">Hãy nhập số nguyên dương hợp lệ (1–20 người; trần 1–1.000.000.000 ₫) để mô phỏng.</p>
+      )}
+      {decision.isError && (
+        <p className="alert" role="alert">
+          {decision.error instanceof ApiError ? decision.error.message : "Chưa tính được bảng dòng tiền."}{" "}
+          <button type="button" className="text-button" onClick={() => void decision.refetch()}>Thử lại</button>
+        </p>
       )}
       {feedback && <p className="preference-confirmation" role="status">{feedback}</p>}
       {problem && <p className="alert" role="alert">{problem}</p>}
@@ -319,7 +334,14 @@ export function DecisionWorkbench({
                     key={`${q.saved_id}:${q.field}`}
                     item={q}
                     busy={busy}
-                    onRecord={(savedId, body) => recordAnswer.mutate({ savedId, body })}
+                    onRecord={async (savedId, body) => {
+                      try {
+                        await recordAnswer.mutateAsync({ savedId, body });
+                        return true;
+                      } catch {
+                        return false;
+                      }
+                    }}
                   />
                 ))}
               </ol>
