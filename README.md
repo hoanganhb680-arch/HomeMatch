@@ -58,6 +58,14 @@ Với Gemini, đặt `MODEL_MODE=live`, `F01_MODEL_PROVIDER=gemini` và cấp `G
 
 Để đổi dịch vụ đang chứa dữ liệu, giữ provider cũ hoạt động cho đến khi xóa bộ nhớ ở tài khoản cần chuyển và thấy `COMPLETED`, rồi bật lại ở provider mới. API và worker phải dùng cùng cấu hình. Migration `0003_memory_provider` xác định dịch vụ từ mapping cũ đã lưu. Tài khoản từng bật bộ nhớ nhưng chưa có mapping cần bật lại. Tin cũ đang xếp hàng ở tài khoản đó bị hủy. Yêu cầu đã gửi mà chưa xác định được provider được giữ để đối soát. Hồ sơ và lịch sử chat vẫn nằm ở PostgreSQL.
 
+### Tài khoản cá nhân và phiên khách
+
+Khi không cấu hình `DEMO_USERNAME`, chọn **Tiếp tục với tư cách khách** rồi **Khám phá phòng trọ**. Tại thanh bên, mở **Tài khoản và phiên** để tạo tên đăng nhập, đặt mật khẩu và lưu mã khôi phục một lần. Hồ sơ và lịch sử tìm của phiên khách được giữ nguyên. Khi đã thoát hoặc hết phiên, khách chưa đăng ký không thể mở lại hồ sơ đó. Hết phiên không tự xóa dữ liệu trong cơ sở dữ liệu.
+
+Từ màn hình đăng nhập, chọn **Quên mật khẩu?** để dùng tên tài khoản, mã khôi phục và mật khẩu mới. Tất cả phiên cũ sẽ kết thúc. Đăng nhập lại và tạo mã mới trong **Tài khoản và phiên**. Mã chỉ áp dụng cho tài khoản cá nhân. Tài khoản dùng chung của bản demo vẫn do cấu hình quản lý.
+
+Khi nâng cấp, dịch vụ migrate cần chạy tới `0006_personal_access` trước API và worker. Môi trường cho khách dùng chung các dịch vụ tìm tin và mô hình đã cấu hình. Chỉ dùng trên môi trường thử có kiểm soát cho đến khi có chính sách hạn mức khách và thời gian lưu dữ liệu. [Phiếu quan sát](docs/roadmap-v5/duyet-nhom-3.md).
+
 ### Một tài khoản cho bản nghiệm thu local
 
 Đặt `DEMO_USERNAME` và `DEMO_PASSWORD` trong tệp môi trường của stack nghiệm thu, sau đó chạy lại Compose để bootstrap áp dụng cấu hình. Tên đăng nhập mới trỏ tới tài khoản thử chính, giữ nguyên chat và hồ sơ của tài khoản đó. Bootstrap chỉ cập nhật mật khẩu khi giá trị đổi và hủy phiên cũ của tài khoản thử chính khi đổi mật khẩu.
@@ -96,7 +104,7 @@ Lệnh bật SearXNG local, chạy đối chứng với baseline, dựng gói ch
 
 ### F02 mặc định và khởi động model local
 
-F02 mặc định dùng `normalized` với chính sách `decision-7` trên bộ đọc `linked` và Qwen3.5 4B Q4_K_M local. Cấu hình này bật xác minh trạng thái tin, phân tích chi phí và phương án thử một lần. Tuyến đi lại chỉ để tham khảo. Ma trận tự động cần thêm Photon và Valhalla local. Khi đã kết nối bộ đọc local, bộ đọc đối chiếu vai trò người đăng, quyền thuê và giá tháng. Tin nhiều căn, nhu cầu ở ghép hoặc tổng chi phí vẫn có bước đọc chi tiết riêng. Khi timeout, một số tin đúng có thể vắng mặt trong Top 5. Xem [kết quả và giới hạn](reports/f02-reader-contest/README.md).
+F02 mặc định dùng `normalized` với chính sách `decision-8` trên bộ đọc `linked` và Qwen3.5 4B Q4_K_M local. Cấu hình này bật xác minh trạng thái tin, phân tích chi phí và phương án thử một lần. Tuyến đi lại chỉ để tham khảo. Ma trận tự động cần thêm Photon và Valhalla local. Khi đã kết nối bộ đọc local, bộ đọc đối chiếu vai trò người đăng, quyền thuê và giá tháng. Tin nhiều căn, nhu cầu ở ghép hoặc tổng chi phí vẫn có bước đọc chi tiết riêng. Khi timeout, một số tin đúng có thể vắng mặt trong Top 5. Xem [kết quả và giới hạn](reports/f02-reader-contest/README.md).
 
 Muốn quay lại chính sách v10, chờ hết job đang chạy, giữ `F02_READER_POLICY=linked`, đặt `F02_DECISION_SUPPORT=0` cho cả API và worker rồi tạo lại hai dịch vụ. Bật lại bằng `F02_DECISION_SUPPORT=1`. Không dùng biên nhận đọc tin của chính sách cũ cho lần đánh giá mới. `F02_DECISION_READER` và `F02_DECISION_RANKING` cho phép tách riêng thí nghiệm về bộ đọc và xếp hạng.
 

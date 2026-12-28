@@ -171,12 +171,43 @@ Chỉ đọc nhóm liên quan: scope/integration L001–L004; semantics/state L0
 - **Kiểm chứng:** bảng ownership và Git diff không có thay đổi ngoài phạm vi không giải thích được; cập nhật trạng thái sau tích hợp.
 - **Nguồn:** quy ước [AGENTS.md](AGENTS.md) §8 và [HANDOFF.md](HANDOFF.md).
 
-## 7. Mẫu thêm bài học sau khi build
+## 7. Quan sát trong kiểm thử
+
+### L019 — Trích dẫn đúng vẫn có thể đi kèm số tiền sai
+
+- **OBSERVED · 26/12/2026 · F01** trên nhánh `codex/m1a-coordination` có thay đổi chưa commit. Khi hồ sơ có giá mặc định, Gemini có lần trích đúng câu mới nhưng sao chép số cũ. Trong một ca khác, model sao chép phạm vi lưu và làm rơi thay đổi giá khi tìm.
+- **Nguyên nhân đã xác minh** qua đề xuất của model, biên nhận và snapshot. Kiểm tra trích dẫn có trong tin nhắn chưa đối chiếu giá trị số. Loại cả đề xuất khi thiếu bằng chứng cấp quyền có thể khiến việc tìm tiếp tục với mức kế thừa.
+- **Cách kiểm tra** dùng cả hồ sơ mới và hồ sơ có mặc định khác số người thuê vừa nêu. Đối chiếu riêng mức tiền, loại chi phí, quyền lưu và phiên bản trong job. Với một số tuyệt đối đọc được, yêu cầu xác minh độc lập nếu số và trích dẫn mâu thuẫn. Không tự nâng quyền hoặc tăng hạn mức để xác minh.
+- **VALIDATED trong các ca hồi quy** tại [test_gemini_agent.py](backend/tests/test_gemini_agent.py) và [báo cáo nền tảng](reports/roadmap-v5/foundation-audit.md). Câu có nhiều mức tiền hoặc dùng số viết bằng chữ còn phụ thuộc vào diễn giải.
+
+### L020 — Lượt quyết định sau vẫn phải xác minh điều kiện ghi
+
+- **OBSERVED · 26/12/2026 · F01** ở lượt B3 trong [đợt kiểm tra nền](reports/roadmap-v5/stabilization.md). Lời hoãn đi cùng yêu cầu diện tích và giá giả định. Khi bộ đếm quyết định bằng 2, biên nhận chứa cả `floor_area.min` và `budget.max`.
+- **Nguyên nhân** là điều kiện chỉ xét lại hồ sơ ở lần quyết định đầu. Đã mô phỏng điểm tiếp tục với một quyết định đã dùng và đề xuất sai nhãn STATED. Cả bốn trường hợp đều bỏ qua xác minh trước khi sửa.
+- **Kiểm chứng** bằng `uv run --no-sync pytest -q tests/test_gemini_agent.py -k vi-retry` trong backend. Bốn ca qua sau khi tách yêu cầu kiểm chứng khỏi ngân sách đã dùng. Không được miễn kiểm tra cho lượt sau. Chưa xác minh lại bằng model thật sau sửa.
+
+### L021 — Không dùng tham chiếu tìm kiếm sai để quyết định ghi hồ sơ
+
+- **OBSERVED · 26/12/2026 · F01**. Khi tiếp tục sau một quyết định đã dùng, Gemini trả về lệnh hoãn có câu trích dẫn nhưng đánh dấu lượt là `NONE`. Kiểm tra cấu trúc từ chối cả phản hồi trước khi bước kiểm tra diện tích chạy. Không có biên nhận mặc dù lượt hội thoại kết thúc.
+- **Nguyên nhân** đã đối chiếu bằng dấu vết `listing_request_quote.literal_error` và bốn ca `vi-idle` thất bại. Khi không có yêu cầu chờ và tin có nhiều câu, bỏ tham chiếu vô hiệu, kiểm tra lại cấu trúc còn lại rồi xác minh độc lập tiêu chí trong hạn mức cũ. Không chuyển `NONE` thành `CURRENT`.
+- **VALIDATED** bằng `pytest -q tests/test_gemini_agent.py -k "vi-idle or vi-busy or invalid_turn_reference"` trong backend. 10 ca qua, bao gồm tình huống đang chờ phải giữ trạng thái gián đoạn và không ghi. [Đối chứng với Gemini thật](reports/roadmap-v5/regression-decisions.md) ghi riêng kết quả từng lượt và giới hạn của mẫu.
+
+### L022 — Dành ngân sách cho bước xác minh cuối
+
+- **OBSERVED · 26/12/2026 · F02**. Khi chỉ có một loại chỗ ở, chọn lại từ khóa bằng model chiếm một trong ba lượt phân tích. Ca Đống Đa hết lượt trước khi kiểm tra đối tượng cho thuê, 0/20 tin đạt đủ tiêu chí.
+- **VALIDATED**. Dùng nhãn trong danh mục khi chỉ có một lựa chọn, ưu tiên tin trong tầm giá khi gói đọc bị đầy và đối chiếu tiêu đề với câu mô tả đối tượng cho thuê đã xác minh. [Đợt kiểm tra nguồn thật](reports/roadmap-v5/timeout-budget.md) đạt 4/20 với cùng trần. Đây là kết quả của cả ba thay đổi trên nguồn biến động. Chưa tách tác động riêng từng thay đổi.
+
+### L023 — Tách câu trích về khoản chi và quyền tìm kiếm
+
+- **OBSERVED · 27/12/2026 · F01.** Gemini có lần dùng phần địa chỉ của câu sau để giải thích phạm vi tiền. Một lần khác, khi không nhận được cụm từ xác minh, hệ thống bỏ phạm vi đã đề xuất và bắt đầu tìm. Kiểm tra chuỗi có trong tin nhắn chưa đủ.
+- **VALIDATED bằng hồi quy.** Đối chiếu riêng câu có số tiền, yêu cầu dẫn chứng ngay trong câu và phân biệt không có câu trả lời với có bằng chứng về ngân sách chung. Nếu còn mâu thuẫn, giữ thay đổi độc lập và chặn bàn giao. [Kết quả và giới hạn của kiểm thử live](reports/roadmap-v5/handoff-recovery.md).
+
+## 8. Mẫu thêm bài học sau khi build
 
 Chỉ thêm khi có thông tin mới hữu ích; sửa hoặc dẫn chiếu mục cũ thay vì nhân bản. Không ghi secret, PII hoặc raw user chat vào lesson.
 
 ```markdown
-### L019 — <Tên vấn đề cụ thể>
+### L024 — <Tên vấn đề cụ thể>
 
 - Loại: OBSERVED | DESIGN_DECISION | HYPOTHESIS
 - Ngày/task/revision: <giá trị thực hoặc UNKNOWN>
