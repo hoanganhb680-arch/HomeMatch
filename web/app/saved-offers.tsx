@@ -5,6 +5,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import {
   ApiError, api, type DuplicateWarning, type Field, type SavedOffer, type SavedOffersResponse, type Versions,
 } from "./contracts";
+import { DecisionWorkbench } from "./decision-workbench";
 import { optionLabels } from "./preference-model";
 
 const matchGroupLabels: Record<string, string> = {
@@ -396,6 +397,15 @@ export function SavedOffersPanel({
           Chưa tải được danh sách phòng đã lưu.{" "}
           <button type="button" className="text-button" onClick={() => void saved.refetch()}>Thử lại</button>
         </p>
+      )}
+
+      {activeOffers.length > 0 && (
+        <DecisionWorkbench
+          account={account}
+          searchId={searchId}
+          offerCount={activeOffers.length}
+          versions={versions}
+        />
       )}
 
       {comparedOffers.length >= 2 && <SavedComparisonTable offers={comparedOffers} />}

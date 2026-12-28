@@ -106,3 +106,24 @@
 .saved-compare th, .saved-compare td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
 .saved-compare thead th { background:var(--soft); font-weight:700; }
 .save-offer-btn { margin-top:6px; }
+.decision-workbench {
+  display:grid; gap:12px; padding:14px; border:1px solid var(--border); border-radius:14px; background:var(--soft);
+}
+.decision-workbench label { display:grid; gap:4px; font-size:.84rem; font-weight:600; }
+.decision-workbench input, .decision-workbench select {
+  width:100%; border:1px solid var(--control-border); border-radius:10px; padding:8px 10px;
+  font:inherit; font-weight:400; color:var(--ink); background:var(--paper);
+}
+.decision-workbench table { width:100%; border-collapse:collapse; font-size:.83rem; background:var(--paper); border-radius:10px; overflow:hidden; }
+.decision-workbench th, .decision-workbench td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+.decision-workbench thead th { background:var(--soft); font-weight:700; }
+.voi-section h4 { margin:0 0 8px; font-size:.94rem; }
+.voi-list { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
+.voi-item { display:grid; gap:6px; padding:12px; border:1px solid var(--border); border-radius:12px; background:var(--paper); }
+.voi-item-head, .voi-item-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.voi-impact-badge {
+  display:inline-block; margin-right:8px; padding:2px 8px; border-radius:999px;
+  background:var(--soft); color:var(--primary); font-size:.76rem; font-weight:700;
+}
+.voi-question-text { margin:0; font-weight:600; font-size:.9rem; }
+.voi-answer-form { display:grid; gap:10px; padding-top:8px; border-top:1px solid var(--border); }

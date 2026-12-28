@@ -2,7 +2,25 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**28/12/2026 · Chốt 4 commit cục bộ + Triển khai F03 (Kho phòng cá nhân lưu PostgreSQL & Bảng so sánh).** Nhánh `codex/m1a-coordination` (đã tách commit cục bộ sạch từ `793f24a` qua `539d14b`, `873d082`, `6045ed1`, `88ca3af`, chưa push; không sửa `.env`, không triển khai lên 3030).
+**28/12/2026 · Triển khai F04 (Phân tích dòng tiền đa kịch bản, Chọn câu hỏi đổi quyết định H3 & Ghi phản hồi có hoàn tác).** Nhánh `codex/m1a-coordination` (đã tách commit cục bộ sạch từ `793f24a` đến F03 `8e630cf` và chốt thêm commit F04, chưa push; không sửa `.env`, không triển khai lên 3030).
+
+- **F04 — Backend (`backend/app/decision_support.py`, `backend/app/saved_offers.py`, `backend/tests/test_f04_decision.py`):**
+  - Module xác định thuần `decision_support.py` (0 model call, không phụ thuộc DB/LLM): tính dòng tiền đa kịch bản (`monthly_floor_vnd`, `first_month_floor_vnd`, `high_month_floor_vnd`, `per_person_monthly_floor_vnd`, `move_in_cash_vnd` = tháng đầu + cọc, `headroom_vnd`, `complete`), giữ khoản chưa rõ là `None` thay vì `0`.
+  - Thuật toán **Value-of-Information (giả thuyết H3)** qua phân tích độ nhạy theo cận có căn cứ: ưu tiên câu hỏi có khả năng loại vi phạm HARD hoặc làm đảo thứ tự/thành viên Top 2 (`EXCLUDES_AND_FLIPS_TOP2`, `FLIPS_TOP2`, `EXCLUDES_CANDIDATE`, `CLARIFIES_COST`) kèm giải thích bằng con số cụ thể.
+  - Ba endpoint REST mới trên `saved_offers.py`: `POST /v1/saved-offers/decision` (mô phỏng số người/trần ngân sách/phí giả định mà **không sửa hồ sơ F01**), `POST /v1/saved-offers/{saved_id}/answers` (ghi phản hồi kèm nguồn `LANDLORD_REPLY`/`USER_CHECKED`/`LISTING_TEXT` cô lập theo từng phòng, trả `rank_change.explanation`) và `POST /v1/saved-offers/{saved_id}/answers:undo` (hoàn tác ngăn xếp phản hồi theo từng phòng).
+- **F04 — Frontend (`web/app/decision-workbench.tsx`, `web/app/saved-offers.tsx`, `web/app/contracts.ts`, `web/app/discovery.css`):**
+  - Tích hợp **DecisionWorkbench** ngay trong màn **Phòng đã lưu**: bộ mô phỏng số người ở / trần ngân sách / phạm vi tính (có nút đặt lại theo hồ sơ), bảng xếp hạng dòng tiền (cận dưới tháng, chia đều/người, dư trần, tiền cần lúc nhận phòng, nút Hoàn tác từng phòng), và danh sách câu hỏi ưu tiên H3 kèm sao chép câu hỏi + ghi phản hồi trực tiếp.
+- **Kiểm chứng đã chạy:**
+  - Tĩnh: `uv pip check` (103 gói, exit 0), `uv run --no-sync ruff check app tests migrations` (exit 0), `uv run --no-sync ruff format --check app tests migrations` (143 tệp, exit 0), `npm run typecheck` (exit 0), `npm run build` (exit 0), `git diff --check` (exit 0).
+  - Migration (SQLite sạch đến `0007_saved_offers`): `alembic upgrade head` (exit 0), `alembic check` (`No new upgrade operations detected.`, exit 0).
+  - Kiểm thử: `pytest -p no:cacheprovider -q -m "not live and not postgres" tests/test_f04_decision.py tests/test_saved_offers.py tests/test_search_tradeoffs.py tests/test_decision_support.py tests/test_api.py` (**109 passed**, gồm kịch bản Bảng 2.4, kiểm định H3, bất biến hoán vị, đơn điệu phí, cô lập phòng và hoàn tác); `tests/agent_evals` (**38 passed**); `tools/f01_evaluate.py --validate-only --split all` (exit 0).
+  - **Chưa chạy tại máy:** `pytest -m postgres`, Playwright E2E trên Compose (Docker Desktop chưa bật), `pytest -m live` và FalkorDB thật.
+
+**Việc ưu tiên tiếp theo** — (1) Bật Docker Desktop để chạy `pytest -m postgres` + Playwright E2E khóa trọn luồng F01→F02→F03→F04; (2) Dựng **Baseline B (đơn tác tử)** + tập chấm mù để chạy đối chứng A/B/C kiểm định H1–H3; (3) Bổ sung dọn phiên khách hết hạn & rate-limit phiên khách công cộng.
+
+### Các vòng trước
+
+**28/12/2026 · Chốt 4 commit cục bộ + Triển khai F03 (Kho phòng cá nhân lưu PostgreSQL & Bảng so sánh).** Nhánh `codex/m1a-coordination` (commit `8e630cf`).
 
 - **F03 — Backend (`backend/app/db.py`, `backend/migrations/versions/0007_saved_offers.py`, `backend/app/saved_offers.py`, `backend/app/main.py`):**
   - Bảng `saved_offers` (migration `0007_saved_offers` nối sau `0006_personal_access`): lưu bền theo `(owner_id, search_id)` cho cả tin lưu từ kết quả F02 (`origin=RESEARCH`) lẫn tin nhập tay ngoài (`origin=MANUAL`), kèm khóa duy nhất `(owner_id, search_id, offer_key)` và `(owner_id, request_id)` + `fingerprint` chống ghi trùng / trả `409 REQUEST_CONFLICT` khi đổi payload cùng khóa.

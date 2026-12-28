@@ -26,6 +26,14 @@ from sqlalchemy import select
 
 from .chat import ChatError
 from .db import ResearchJob, SavedOffer, lock_account, uid
+from .decision_support import (
+    AnswerSource,
+    DecisionScenario,
+    OfferFacts,
+    SimulatedFees,
+    analyze_decision,
+    default_scenario_from_profile,
+)
 from .domain import FIELD_POLICIES
 from .listing_evidence import Lead
 from .preferences import PreferenceService, fingerprint
@@ -130,6 +138,38 @@ _MANUAL_ONLY_FIELDS = {
     "property_type",
     "source_text",
 }
+_COST_ANSWER_FIELDS = {"utilities_vnd", "parking_fee_vnd", "deposit_vnd", "first_month_rent_vnd"}
+_BOOLEAN_POLICY_FIELDS = {k for k, p in FIELD_POLICIES.items() if p.kind == "boolean"}
+_MAX_ANSWER_HISTORY = 20
+
+
+class DecisionRequest(_Input):
+    occupants: int | None = Field(default=None, ge=1, le=20)
+    budget_cap_vnd: int | None = Field(default=None, ge=1, le=1_000_000_000)
+    cost_scope: Literal["RENT_ONLY", "TOTAL_COST", "UNSPECIFIED"] | None = None
+    offer_ids: list[UUID] | None = Field(default=None, max_length=50)
+    simulated_fees: dict[str, SimulatedFees] = Field(default_factory=dict)
+
+
+class RecordAnswerInput(_Input):
+    field: str = Field(min_length=1, max_length=64)
+    value: int | bool
+    source: AnswerSource = "LANDLORD_REPLY"
+    quote: str = Field(default="", max_length=500)
+
+    @model_validator(mode="after")
+    def validate_field_and_value(self):
+        if self.field in _COST_ANSWER_FIELDS:
+            if isinstance(self.value, bool) or not isinstance(self.value, int) or self.value < 0:
+                raise ValueError("Cost answer must be a non-negative integer in VND.")
+            if self.value > 1_000_000_000:
+                raise ValueError("Cost answer exceeds supported range.")
+            return self
+        if self.field in _BOOLEAN_POLICY_FIELDS:
+            if not isinstance(self.value, bool):
+                raise ValueError("Criterion answer must be true or false.")
+            return self
+        raise ValueError("Unsupported decision answer field.")
 
 
 def _normalize_url(url: str | None) -> str | None:
@@ -338,6 +378,8 @@ class SavedOfferService:
                         [finding.model_dump() for finding in lead.criteria_findings] if lead else []
                     ),
                     "duplicate_warnings": dup_warnings[row.id],
+                    "recorded_answers": dict(row.lead_snapshot.get("decision_answers") or {}),
+                    "can_undo_answer": bool(row.lead_snapshot.get("decision_history")),
                 }
             )
         return {
@@ -347,7 +389,7 @@ class SavedOfferService:
             "diff_fields": _diff_fields(serialized),
         }
 
-    def list(self, owner: str, search_id: str, *, include_dismissed: bool = True) -> dict:
+    def list_offers(self, owner: str, search_id: str, *, include_dismissed: bool = True) -> dict:
         profile = self.preferences.read(owner, search_id)
         if profile is None:
             raise ChatError(403, "FORBIDDEN", "Bạn không có quyền truy cập đợt tìm nhà này.")
@@ -592,6 +634,216 @@ class SavedOfferService:
             db.delete(row)
         return {"status": "DELETED", "id": saved_id}
 
+    def _to_offer_facts(
+        self, rows: list[SavedOffer], serialized_offers: list[dict]
+    ) -> list[OfferFacts]:
+        by_id = {row.id: row for row in rows}
+        facts: list[OfferFacts] = []
+        for item in serialized_offers:
+            if item["status"] != "SAVED":
+                continue
+            row = by_id[item["id"]]
+            snap = row.lead_snapshot or {}
+            facts.append(
+                OfferFacts(
+                    saved_id=row.id,
+                    title=row.title,
+                    rent_vnd=item["rent_vnd"],
+                    room_fee_vnd=item["room_fee_vnd"],
+                    person_fee_vnd=item["person_fee_vnd"],
+                    floor_area_m2=item["floor_area_m2"],
+                    source_expired=item["source_expired"],
+                    match_group=item["match_group"],
+                    criteria_gaps=item["criteria_gaps"],
+                    fee_coverage_quote=(
+                        None if item["source_expired"] else snap.get("fee_coverage_quote")
+                    ),
+                    recorded_answers=dict(snap.get("decision_answers") or {}),
+                    answer_history_depth=len(snap.get("decision_history") or []),
+                )
+            )
+        return facts
+
+    def _build_scenario(self, profile: dict, body: DecisionRequest | None) -> DecisionScenario:
+        base = default_scenario_from_profile(profile)
+        if body is None:
+            return base
+        return DecisionScenario(
+            occupants=body.occupants if body.occupants is not None else base.occupants,
+            budget_cap_vnd=(
+                body.budget_cap_vnd
+                if "budget_cap_vnd" in body.model_fields_set
+                else base.budget_cap_vnd
+            ),
+            cost_scope=body.cost_scope if body.cost_scope is not None else base.cost_scope,
+            simulated_fees=body.simulated_fees,
+        )
+
+    @staticmethod
+    def _rank_change_summary(
+        title: str, before_entry: dict | None, after_entry: dict | None, *, undone: bool = False
+    ) -> dict:
+        before_rank = before_entry["rank"] if before_entry else None
+        after_rank = after_entry["rank"] if after_entry else None
+        before_group = before_entry["effective_group"] if before_entry else None
+        after_group = after_entry["effective_group"] if after_entry else None
+        if undone:
+            text = f"Đã hoàn tác phản hồi gần nhất cho “{title}”."
+        elif before_group != "EXCLUDED" and after_group == "EXCLUDED":
+            text = f"“{title}” chuyển sang nhóm không đạt (tổng chi vượt trần hoặc trái tiêu chí bắt buộc)."
+        elif before_group == "EXCLUDED" and after_group != "EXCLUDED":
+            text = f"“{title}” quay lại danh sách ứng viên (hạng #{after_rank})."
+        elif before_rank is not None and after_rank is not None and before_rank != after_rank:
+            direction = "tăng" if after_rank < before_rank else "giảm"
+            text = f"“{title}” {direction} từ hạng #{before_rank} sang hạng #{after_rank}."
+        else:
+            text = f"Đã ghi nhận phản hồi cho “{title}”; thứ hạng hiện giữ nguyên (#{after_rank})."
+        return {
+            "saved_id": after_entry["saved_id"] if after_entry else None,
+            "before_rank": before_rank,
+            "after_rank": after_rank,
+            "before_group": before_group,
+            "after_group": after_group,
+            "explanation": text,
+        }
+
+    def analyze(self, owner: str, search_id: str, body: DecisionRequest | None = None) -> dict:
+        profile = self.preferences.read(owner, search_id)
+        if profile is None:
+            raise ChatError(403, "FORBIDDEN", "Bạn không có quyền truy cập đợt tìm nhà này.")
+        with self.sessions() as db:
+            rows = list(
+                db.scalars(
+                    select(SavedOffer)
+                    .where(
+                        SavedOffer.owner_id == owner,
+                        SavedOffer.search_id == search_id,
+                        SavedOffer.status == "SAVED",
+                    )
+                    .order_by(SavedOffer.created_at.desc(), SavedOffer.id.desc())
+                )
+            )
+        if body and body.offer_ids:
+            wanted = {str(x) for x in body.offer_ids}
+            rows = [r for r in rows if r.id in wanted]
+        serialized = self._serialize(rows, profile)
+        facts = self._to_offer_facts(rows, serialized["offers"])
+        scenario = self._build_scenario(profile, body)
+        result = analyze_decision(facts, profile, scenario)
+        result["search_id"] = search_id
+        return result
+
+    def record_answer(self, owner: str, saved_id: str, body: RecordAnswerInput) -> dict:
+        with self.sessions.begin() as db:
+            lock_account(db, owner)
+            row = db.get(SavedOffer, saved_id)
+            if row is None or row.owner_id != owner:
+                raise ChatError(404, "SAVED_OFFER_NOT_FOUND", "Không tìm thấy phòng đã lưu.")
+            search_id = row.search_id
+            profile = self.preferences.snapshot(self.preferences.rows(db, owner, search_id))
+            all_rows = list(
+                db.scalars(
+                    select(SavedOffer)
+                    .where(
+                        SavedOffer.owner_id == owner,
+                        SavedOffer.search_id == search_id,
+                        SavedOffer.status == "SAVED",
+                    )
+                    .order_by(SavedOffer.created_at.desc(), SavedOffer.id.desc())
+                )
+            )
+            before_analysis = analyze_decision(
+                self._to_offer_facts(all_rows, self._serialize(all_rows, profile)["offers"]),
+                profile,
+            )
+            before_entry = next(
+                (r for r in before_analysis["ranked_offers"] if r["saved_id"] == saved_id), None
+            )
+
+            snap = dict(row.lead_snapshot or {})
+            previous_answers = dict(snap.get("decision_answers") or {})
+            history = list(snap.get("decision_history") or [])
+            history.append(previous_answers)
+            history = history[-_MAX_ANSWER_HISTORY:]
+            updated_answers = {
+                **previous_answers,
+                body.field: {
+                    "field": body.field,
+                    "value": body.value,
+                    "source": body.source,
+                    "quote": body.quote,
+                    "recorded_at": time.time(),
+                },
+            }
+            snap["decision_answers"] = updated_answers
+            snap["decision_history"] = history
+            row.lead_snapshot = snap
+            row.updated_at = time.time()
+            db.flush()
+
+            after_analysis = analyze_decision(
+                self._to_offer_facts(all_rows, self._serialize(all_rows, profile)["offers"]),
+                profile,
+            )
+            after_entry = next(
+                (r for r in after_analysis["ranked_offers"] if r["saved_id"] == saved_id), None
+            )
+            return {
+                "analysis": {**after_analysis, "search_id": search_id},
+                "rank_change": self._rank_change_summary(row.title, before_entry, after_entry),
+            }
+
+    def undo_answer(self, owner: str, saved_id: str) -> dict:
+        with self.sessions.begin() as db:
+            lock_account(db, owner)
+            row = db.get(SavedOffer, saved_id)
+            if row is None or row.owner_id != owner:
+                raise ChatError(404, "SAVED_OFFER_NOT_FOUND", "Không tìm thấy phòng đã lưu.")
+            snap = dict(row.lead_snapshot or {})
+            history = list(snap.get("decision_history") or [])
+            if not history:
+                raise ChatError(409, "NOTHING_TO_UNDO", "Không có phản hồi nào để hoàn tác.")
+            search_id = row.search_id
+            profile = self.preferences.snapshot(self.preferences.rows(db, owner, search_id))
+            all_rows = list(
+                db.scalars(
+                    select(SavedOffer)
+                    .where(
+                        SavedOffer.owner_id == owner,
+                        SavedOffer.search_id == search_id,
+                        SavedOffer.status == "SAVED",
+                    )
+                    .order_by(SavedOffer.created_at.desc(), SavedOffer.id.desc())
+                )
+            )
+            before_analysis = analyze_decision(
+                self._to_offer_facts(all_rows, self._serialize(all_rows, profile)["offers"]),
+                profile,
+            )
+            before_entry = next(
+                (r for r in before_analysis["ranked_offers"] if r["saved_id"] == saved_id), None
+            )
+
+            snap["decision_answers"] = history.pop()
+            snap["decision_history"] = history
+            row.lead_snapshot = snap
+            row.updated_at = time.time()
+            db.flush()
+
+            after_analysis = analyze_decision(
+                self._to_offer_facts(all_rows, self._serialize(all_rows, profile)["offers"]),
+                profile,
+            )
+            after_entry = next(
+                (r for r in after_analysis["ranked_offers"] if r["saved_id"] == saved_id), None
+            )
+            return {
+                "analysis": {**after_analysis, "search_id": search_id},
+                "rank_change": self._rank_change_summary(
+                    row.title, before_entry, after_entry, undone=True
+                ),
+            }
+
 
 def mount_saved_offers(app: FastAPI, service: SavedOfferService, principal) -> None:
     @app.get("/v1/saved-offers")
@@ -600,7 +852,7 @@ def mount_saved_offers(app: FastAPI, service: SavedOfferService, principal) -> N
         include_dismissed: bool = True,
         owner: str = Depends(principal),
     ):
-        return service.list(owner, str(search_id), include_dismissed=include_dismissed)
+        return service.list_offers(owner, str(search_id), include_dismissed=include_dismissed)
 
     @app.post("/v1/saved-offers", status_code=201)
     def save_offer(search_id: UUID, body: SaveOfferInput, owner: str = Depends(principal)):
@@ -615,3 +867,23 @@ def mount_saved_offers(app: FastAPI, service: SavedOfferService, principal) -> N
     @app.delete("/v1/saved-offers/{saved_id}")
     def delete_saved_offer(saved_id: UUID, owner: str = Depends(principal)):
         return service.delete(owner, str(saved_id))
+
+    @app.post("/v1/saved-offers/decision")
+    def analyze_saved_offers(
+        search_id: UUID,
+        body: DecisionRequest | None = None,
+        owner: str = Depends(principal),
+    ):
+        return service.analyze(owner, str(search_id), body)
+
+    @app.post("/v1/saved-offers/{saved_id}/answers")
+    def record_offer_answer(
+        saved_id: UUID,
+        body: RecordAnswerInput,
+        owner: str = Depends(principal),
+    ):
+        return service.record_answer(owner, str(saved_id), body)
+
+    @app.post("/v1/saved-offers/{saved_id}/answers:undo")
+    def undo_offer_answer(saved_id: UUID, owner: str = Depends(principal)):
+        return service.undo_answer(owner, str(saved_id))

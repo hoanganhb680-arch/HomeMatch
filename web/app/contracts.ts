@@ -174,6 +174,70 @@ export type SavedOffersResponse = {
   offers: SavedOffer[];
   diff_fields: string[];
 };
+export type AnswerSource = "LANDLORD_REPLY" | "USER_CHECKED" | "LISTING_TEXT";
+export type OfferCashflow = {
+  rent_vnd: number | null;
+  first_month_rent_vnd: number | null;
+  room_fee_vnd: number;
+  person_fee_total_vnd: number;
+  utilities_vnd: number | null;
+  parking_fee_vnd: number | null;
+  deposit_vnd: number | null;
+  monthly_floor_vnd: number | null;
+  first_month_floor_vnd: number | null;
+  high_month_floor_vnd: number | null;
+  per_person_monthly_floor_vnd: number | null;
+  move_in_cash_vnd: number | null;
+  headroom_vnd: number | null;
+  complete: boolean;
+  exceeds_cap: boolean;
+  missing_cost_items: string[];
+};
+export type DecisionQuestion = {
+  saved_id: string;
+  offer_title: string;
+  field: string;
+  answer_kind: "VND" | "BOOLEAN";
+  label: string;
+  question: string;
+  impact: "EXCLUDES_AND_FLIPS_TOP2" | "FLIPS_TOP2" | "EXCLUDES_CANDIDATE" | "CLARIFIES_COST";
+  can_exclude_hard: boolean;
+  can_flip_top2: boolean;
+  probe_bounds_vnd: [number, number] | null;
+  current_rank: number;
+  explanation: string;
+};
+export type RankedOffer = {
+  rank: number;
+  saved_id: string;
+  title: string;
+  floor_area_m2: number | null;
+  source_expired: boolean;
+  effective_group: string;
+  remaining_gaps: CriterionGap[];
+  cashflow: OfferCashflow;
+  recorded_answers: Record<string, { field: string; value: number | boolean; source: AnswerSource; quote: string; recorded_at: number }>;
+  can_undo: boolean;
+};
+export type DecisionAnalysis = {
+  search_id: string;
+  versions: Versions;
+  scenario: { occupants: number; budget_cap_vnd: number | null; cost_scope: "RENT_ONLY" | "TOTAL_COST" | "UNSPECIFIED" };
+  ranked_offers: RankedOffer[];
+  top2: { saved_id: string; title: string; rank: number }[];
+  questions: DecisionQuestion[];
+};
+export type AnswerMutationResponse = {
+  analysis: DecisionAnalysis;
+  rank_change: {
+    saved_id: string | null;
+    before_rank: number | null;
+    after_rank: number | null;
+    before_group: string | null;
+    after_group: string | null;
+    explanation: string;
+  };
+};
 type ChatEvent = {
   type: string; run_id: string; event_id: string; sequence: number; timestamp: number;
   text?: string; receipt?: Receipt; result?: Run["result"];
