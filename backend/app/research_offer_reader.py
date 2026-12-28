@@ -63,7 +63,7 @@ def focus_schema(peers):
     audit = create_model(
         "PeerAudit",
         __base__=Strict,
-        **{k: (Literal["UNIT", "WITHDRAWN", "OTHER"], ...) for k in peers},
+        **dict.fromkeys(peers, (Literal["UNIT", "WITHDRAWN", "OTHER"], ...)),
     )
     return create_model(
         "Focus",

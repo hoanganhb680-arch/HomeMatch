@@ -33,6 +33,9 @@ markers = [
   "postgres: uses a dedicated HomeMatch PostgreSQL test database",
   "live: uses configured external model or memory credentials",
 ]
+filterwarnings = [
+  "ignore:Support for class-based `config` is deprecated:pydantic.warnings.PydanticDeprecatedSince20:graphiti_core\\..*",
+]
 
 [tool.ruff]
 line-length = 100

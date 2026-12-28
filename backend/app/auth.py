@@ -2,9 +2,9 @@ import hashlib
 import secrets
 import time
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 
-from .db import Account, LoginSession, Privacy
+from .db import Account, LoginSession, PersonalAccess, Privacy
 
 COOKIE_NAME = "homematch_session"
 SESSION_SECONDS = 12 * 60 * 60
@@ -48,21 +48,28 @@ def seed(sessions, password: str, *, rotate_primary: bool = False) -> None:
                 db.execute(delete(LoginSession).where(LoginSession.owner_id == handle))
 
 
-def login(sessions, handle: str | None, password: str) -> str | None:
+def new_session(db, owner):
+    token = secrets.token_urlsafe(32)
+    db.add(
+        LoginSession(
+            token_hash=token_hash(token), owner_id=owner, expires_at=time.time() + SESSION_SECONDS
+        )
+    )
+    return token
+
+
+def login(sessions, handle: str | None, password: str) -> tuple[str, str] | None:
     with sessions.begin() as db:
-        account = db.get(Account, handle, with_for_update=True) if handle is not None else None
+        owner = handle
+        if handle and handle not in DEMO_ACCOUNTS:
+            owner = db.scalar(
+                select(PersonalAccess.owner_id).where(PersonalAccess.username == handle.lower())
+            )
+        account = db.get(Account, owner, with_for_update=True) if owner else None
         ok = password_matches(password, account.password_hash if account else DUMMY_PASSWORD_HASH)
         if account is None or not ok:
             return None
-        token = secrets.token_urlsafe(32)
-        db.add(
-            LoginSession(
-                token_hash=token_hash(token),
-                owner_id=account.id,
-                expires_at=time.time() + SESSION_SECONDS,
-            )
-        )
-        return token
+        return account.id, new_session(db, account.id)
 
 
 def authenticate(sessions, token: str | None) -> str | None:

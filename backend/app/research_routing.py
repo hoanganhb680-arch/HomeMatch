@@ -3,7 +3,7 @@
 from pydantic import BaseModel, ConfigDict, Field
 
 from .research_discovery import TYPE_LABELS
-from .research_runtime import MODEL_LIMIT
+from .research_runtime import MODEL_LIMIT, ReaderPolicy, configured_reader, decision_reader
 
 
 class Route(BaseModel):
@@ -59,6 +59,14 @@ async def route(search, report, remaining, action_type):
     if not options:
         return
     search.routed = True
+    if search.normalized and decision_reader() and configured_reader() == ReaderPolicy.LINKED:
+        # Keep the three local calls available for lease, status and entitlement.
+        # A single catalog term needs no model choice. With several alternatives
+        # keep the original broad search instead of guessing a preference.
+        if len(options) == 1:
+            query = f"{search.area} {options[0][1]}"
+            search.enqueue(action_type("eno", "refine", query, "eno.vn", text_search=True))
+        return
     decision = await model.call(
         "local_route",
         {

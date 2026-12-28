@@ -32,6 +32,18 @@ from app.preferences import PreferenceService
 from app.settings import Settings
 
 GOLD = Path(__file__).resolve().parents[2] / "tests/agent_evals/f01_single_write.json"
+COST_SCOPE_GOLD = GOLD.with_name("f01_single_write_cost_scope.json")
+HOUSING_GOLD = GOLD.with_name("f01_pending_housing.json")
+
+
+def test_cost_scope_contract_only_adds_the_explicit_rent_basis():
+    """Keep the original transcripts and all prior receipt and dispatch requirements."""
+    baseline = json.loads(GOLD.read_text(encoding="utf-8"))
+    current = json.loads(COST_SCOPE_GOLD.read_text(encoding="utf-8"))
+    for case in baseline:
+        if case["id"] in {"continue", "postpone"}:
+            case["turns"][0]["changes"].append(["CURRENT_SEARCH", "budget.cost_scope", "RENT_ONLY"])
+    assert current == baseline
 
 
 async def exercise(runtime, cases, wire):
@@ -192,7 +204,11 @@ async def run(settings, cases, wire, api_key):
 @pytest.mark.live
 @pytest.mark.skipif(os.getenv("LIVE_SINGLE_WRITE") != "1", reason="Requires live Gemini")
 def test_live_single_write_audit():
-    contents = GOLD.read_text(encoding="utf-8")
+    # Explicit opt-in to additional contracts. All require the caller's
+    # preselected checksum and compare complete profiles, with the same per-turn cap.
+    contract = os.getenv("F01_SINGLE_WRITE_CONTRACT", "original")
+    contracts = {"original": GOLD, "cost_scope": COST_SCOPE_GOLD, "housing": HOUSING_GOLD}
+    contents = contracts[contract].read_text(encoding="utf-8")
     digest = hashlib.sha256(contents.encode()).hexdigest()
     assert digest == os.environ["F01_SINGLE_WRITE_GOLD_SHA256"]
     settings = Settings(
@@ -248,6 +264,28 @@ async def test_replay_pending_search(runtime, mode):
         else:
             opening["turns"][1].update(state="WAITING", jobs=0)
 
+    case_id = "postpone" if mode == "postpone" else "continue"
+    await replay_pair(runtime, next(case for case in cases if case["id"] == case_id), calls)
+
+
+@pytest.mark.parametrize("index", [0, 1])
+async def test_replay_change_of_housing_while_waiting(runtime, index):
+    case = json.loads(HOUSING_GOLD.read_text(encoding="utf-8"))[index]
+    path = HOUSING_GOLD.with_name("f01_pending_housing_calls.json")
+    calls = json.loads(path.read_text(encoding="utf-8"))[2 * index : 2 * index + 2]
+    if index == 1:
+        # The recorded partial quote still requires independent review. Simulate
+        # the new full-sentence contract without changing either recorded file.
+        from app.gemini_wire import GeminiReply, message_segments
+
+        message = case["turns"][1]["text"]
+        args = calls[1]["args"]
+        assert GeminiReply.model_validate(args).needs_edit_review(message)
+        args["preference_patch"][0]["evidence_text"] = message_segments(message)[0]
+    await replay_pair(runtime, case, calls)
+
+
+async def replay_pair(runtime, case, calls):
     def respond(_request):
         return httpx.Response(
             200,
@@ -270,8 +308,7 @@ async def test_replay_pending_search(runtime, mode):
     )
     runtime.model = agent
     try:
-        case_id = "postpone" if mode == "postpone" else "continue"
-        outcomes = await exercise(runtime, [case for case in cases if case["id"] == case_id], wire)
+        outcomes = await exercise(runtime, [case], wire)
     finally:
         await agent.model.aclose()
         await wire.aclose()

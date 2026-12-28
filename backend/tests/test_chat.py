@@ -208,7 +208,8 @@ async def test_pending_search_consumed_once_or_deferred(
             return Envelope(reply_text="Đã hiểu.", user_directive=directive)
 
     runtime.model = Model()
-    first, _ = await turn(runtime, "Mình muốn xem vài căn ở Long Biên.")
+    original = str(uuid4())
+    first, _ = await turn(runtime, "Mình muốn xem vài căn ở Long Biên.", original)
     assert first["result"]["handoff_requested"] is False
     stored = (await runtime.conversation("alice", "thread"))["state"]
     assert stored["pending_search"] == {"request_run_id": first["id"], "waiting_for": "budget.max"}
@@ -220,6 +221,9 @@ async def test_pending_search_consumed_once_or_deferred(
     assert second["result"]["handoff_requested"] is starts
     if starts:
         assert second["result"]["search_request_run_id"] == first["id"]
+        for request in (original, key):
+            job = runtime.research.by_request("alice", "search", request)
+            assert job["id"] == second["result"]["research_job_id"]
         assert "Long Biên" in second["result"]["text"] and "3.650.000" in second["result"]["text"]
     third, _ = await turn(runtime, "Ừ, mình hiểu rồi.")
     assert not third["result"]["handoff_requested"]
@@ -789,15 +793,40 @@ def test_recap_reports_both_field_and_note_from_confirmed_changes():
 
 
 async def test_trial_binds_last_chat_job_and_never_commits_selection(runtime, monkeypatch):
-    import time
-
     from app.db import ResearchJob
+    from app.domain import Mutation
     from app.gemini_wire import GeminiReply
-    from app.preferences import fingerprint
-    from app.research_plan import compile_search
-    from app.research_runtime import evidence_version
 
     monkeypatch.setenv("F02_DECISION_SUPPORT", "1")
+    # A sealed receipt cannot be overwritten to stage the trial. Seed the cap and
+    # let the actual worker publish its first report via a controlled source.
+    update = runtime.preferences.update(
+        "alice",
+        "search",
+        Mutation.model_validate(
+            {
+                "operation_id": str(uuid4()),
+                "scope": "CURRENT_SEARCH",
+                "expected_versions": {"persistent": 0, "current_search": 0},
+                "operations": [
+                    {"op": "SET", "field": "budget.max", "value": 3300000, "strength": "HARD"}
+                ],
+            }
+        ),
+    )
+    assert update.status == "SUCCESS"
+
+    async def discover(*args, **kwargs):
+        return {
+            "schema_version": 2,
+            "sources": [{"name": "test", "status": "OK", "read": 1}],
+            "leads": [],
+            "decision": {
+                "alternatives": [{"changes": {"budget.max": 3400000}, "units": 1, "offers": 0}]
+            },
+        }
+
+    monkeypatch.setattr("app.chat_research.discover", discover)
     prior = None
 
     class Model:
@@ -830,21 +859,7 @@ async def test_trial_binds_last_chat_job_and_never_commits_selection(runtime, mo
     with runtime.sessions.begin() as db:
         job = db.get(ResearchJob, prior)
         profile = runtime.research.profile(db, "alice", "search")
-        job.inputs = {"max_rent_vnd": 3300000}
-        base = compile_search(profile, job.origin, job.inputs)
-        runtime.research.finish(
-            job,
-            "COMPLETED",
-            {
-                "schema_version": 2,
-                "input_digest": fingerprint(base.document),
-                "evidence_policy": evidence_version(),
-                "decision": {
-                    "alternatives": [{"changes": {"budget.max": 3400000}, "units": 1, "offers": 0}]
-                },
-            },
-            time.time() + 60,
-        )
+        assert job.execution["receipt"]["status"] == "COMPLETED"
     request = str(uuid4())
     text = "Thử cách đầu tiên lần này nhé"
     selected, _ = await turn(runtime, text, request)
@@ -886,3 +901,135 @@ async def test_local_target_does_not_resolve_an_unscoped_inherited_ceiling(runti
         "alice", run["id"], expected_versions=run["result"]["versions"]
     )
     assert "budget.cost_scope" in handoff["unresolved_fields"]
+
+
+async def test_coordinator_persists_mcp_intent_and_reconciles_committed_result(runtime):
+    from app.db import Run
+
+    original = runtime.mcp.call
+    pending = []
+
+    async def lose_response(run_id, op_id, name, args, remaining):
+        with runtime.sessions() as db:
+            checkpoint = db.get(Run, run_id).execution
+            assert checkpoint["next"] == "MCP"
+            assert checkpoint["tool"] == name
+            assert checkpoint["operation_id"] == op_id
+            pending.append(op_id)
+        await original(run_id, op_id, name, args, remaining)
+        raise TimeoutError
+
+    runtime.mcp.call = lose_response
+    done, _ = await turn(runtime, "Tầm 3 triệu")
+    assert len(pending) == 1
+    with runtime.sessions() as db:
+        row = db.get(Run, done["id"])
+        assert row.execution["next"] == "CLOSED"
+        assert row.execution["operations"] == pending == row.result["committed_operation_ids"]
+        assert row.execution["versions"] == row.result["versions"]
+
+
+async def test_coordinator_resumes_only_unclaimed_turn_once(runtime):
+    import time
+
+    from app.chat import initial_counters
+    from app.db import Run
+
+    key = str(uuid4())
+    with runtime.sessions.begin() as db:
+        db.add(
+            Run(
+                id=key,
+                thread_id="thread",
+                owner_id="alice",
+                request_id=str(uuid4()),
+                fingerprint="test",
+                status="RUNNING",
+                deadline=time.time() + 8,
+                counters=initial_counters("fixture"),
+                execution={"next": "F01"},
+            )
+        )
+        db.flush()
+        db.add(Message(thread_id="thread", run_id=key, role="user", text="Tầm 3 triệu"))
+    async with asyncio.timeout(4):
+        while (await runtime.status("alice", key))["status"] == "RUNNING":
+            await asyncio.sleep(0.1)
+    result = await runtime.status("alice", key)
+    assert result["status"] == "COMPLETED"
+    assert len(result["result"]["receipts"]) == 1
+    await runtime.execute(key)
+    assert (await runtime.status("alice", key)) == result
+
+
+async def test_queued_chat_keeps_recoverable_checkpoint_until_capacity(runtime):
+    from app.db import Run
+
+    runtime.capacity = asyncio.Semaphore(0)
+    run_id = await runtime.start("alice", "thread", str(uuid4()), "Tối đa 4 triệu")
+    await asyncio.sleep(0)
+    task = runtime.tasks[run_id]
+    with runtime.sessions() as db:
+        assert db.get(Run, run_id).execution["next"] == "F01"
+    task.cancel()
+    await asyncio.gather(task, return_exceptions=True)
+    runtime.capacity.release()
+    async with asyncio.timeout(4):
+        async for _ in runtime.stream(run_id):
+            pass
+    run = await runtime.status("alice", run_id)
+    assert run["status"] == "COMPLETED"
+    assert len(run["result"]["receipts"]) == 1
+
+
+@pytest.mark.parametrize(
+    "transition", ["missing_live_client", "live_to_fixture", "fixture_to_live"]
+)
+async def test_recovery_never_switches_mode_or_writes_fixture_for_live(runtime, transition):
+    from dataclasses import replace
+
+    from app.db import Run
+
+    runtime.capacity = asyncio.Semaphore(0)
+    if transition != "fixture_to_live":
+        runtime.settings = replace(runtime.settings, model_mode="live")
+    key = await runtime.start("alice", "thread", str(uuid4()), "Tối đa 4 triệu")
+    await asyncio.sleep(0)
+    runtime.settings = replace(
+        runtime.settings, model_mode="fixture" if transition == "live_to_fixture" else "live"
+    )
+    runtime.capacity.release()
+    async with asyncio.timeout(4):
+        async for _ in runtime.stream(key):
+            pass
+    with runtime.sessions() as db:
+        row = db.get(Run, key)
+        assert row.status == "FAILED" and row.result["error"] == "MODEL_UNAVAILABLE"
+        assert not row.result["receipts"] and row.counters["logical_tool_calls"] == 0
+        assert not row.result["handoff_requested"]
+    assert runtime.preferences.read("alice", "search")["versions"] == {
+        "persistent": 0,
+        "current_search": 0,
+    }
+
+
+async def test_recovery_resumes_polling_after_transient_db_disconnect(runtime, monkeypatch, caplog):
+    from sqlalchemy.exc import OperationalError
+
+    opened = asyncio.Event()
+    attempts = 0
+    original = runtime.sessions
+
+    def disconnected():
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise OperationalError("sensitive_query", {}, OSError("temporary"))
+        opened.set()
+        return original()
+
+    monkeypatch.setattr(runtime, "sessions", disconnected)
+    # Use the existing lifespan poller. A failed cycle must not kill future recovery.
+    async with asyncio.timeout(3):
+        await opened.wait()
+    assert attempts >= 2 and "sensitive_query" not in caplog.text

@@ -7,9 +7,12 @@ from copy import deepcopy
 
 from pydantic import ValidationError
 from sqlalchemy import func, select
+from sqlalchemy.exc import InterfaceError, OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from .chat_completion import complete_turn
 from .chat_research import ChatResearch, ResearchError, interrupt_search, visible_research
+from .coordinator import ACTIVE
 from .db import (
     Message,
     Privacy,
@@ -35,12 +38,12 @@ from .fixture_agent import fixture_patch, fixture_reply
 from .gemini_wire import GeminiReply
 from .mcp_tools import McpTools, ReadInput, UpdateInput
 from .preferences import fingerprint
-from .research_a2a import ResearchA2A
 
 logger = logging.getLogger("homematch.chat")
 DEADLINE_SECONDS = 10
 FINAL_RESERVE = 0.5
 MAX_MODEL_DECISIONS = 3
+MAX_MODEL_HTTP_ATTEMPTS = MAX_MODEL_DECISIONS + 1
 
 
 class ChatError(Exception):
@@ -163,10 +166,9 @@ class Turn:
             op_id = uid()
             for attempt in range(2):
                 self.counters["tool_http_attempts"] += 1
-                self.runtime.progress(self)
                 try:
-                    result = await self.runtime.mcp.call(
-                        self.run_id, op_id, name, arguments, self.remaining()
+                    result = await self.runtime.coordinator.call_preference(
+                        self, op_id, name, arguments
                     )
                     break
                 except (TimeoutError, OSError):
@@ -214,7 +216,8 @@ class ChatRuntime:
         self.capacity = asyncio.Semaphore(12)
         self.model = None
         self.research = ChatResearch(sessions, preferences)
-        self.research_a2a = ResearchA2A(self.research)
+        self.research_a2a = self.research.a2a
+        self.coordinator = self.research.coordinator
 
     def mount_mcp(self, app):
         app.mount("/mcp", self.mcp.app)
@@ -284,13 +287,17 @@ class ChatRuntime:
                 self.event(db, run, "profile.updated", {"receipt": receipt})
         return receipts
 
-    def progress(self, turn, kind=None, payload=None):
+    def progress(self, turn, kind=None, payload=None, *, checkpoint=None):
         with self.sessions.begin() as db:
             lock_account(db, turn.owner)
             run = self.owned_run(db, turn.owner, turn.run_id)
             if run.cancelled or run.status != "RUNNING":
                 raise BudgetExceeded("cancelled")
             run.counters = dict(turn.counters)
+            if checkpoint:
+                run.execution = checkpoint
+            elif kind == "tool.finished":
+                run.execution = {"next": "DECIDE"}
             if kind:
                 self.event(db, run, kind, payload)
                 self.report_receipts(db, run)
@@ -354,6 +361,7 @@ class ChatRuntime:
                 owner_id=owner,
                 fingerprint=signature,
                 status="RUNNING",
+                execution={"next": "F01"},
                 deadline=deadline,
                 counters=counters,
             )
@@ -361,9 +369,13 @@ class ChatRuntime:
             db.flush()
             db.add(Message(thread_id=thread.id, run_id=run.id, role="user", text=content))
             self.event(db, run, "run.accepted", {"request_id": request_id})
-        self.tasks[run.id] = asyncio.create_task(self.execute(run.id))
-        self.tasks[run.id].add_done_callback(lambda _: self.tasks.pop(run.id, None))
+        self.schedule(run.id)
         return run.id
+
+    def schedule(self, run_id):
+        if run_id not in self.tasks:
+            self.tasks[run_id] = asyncio.create_task(self.execute(run_id))
+            self.tasks[run_id].add_done_callback(lambda _: self.tasks.pop(run_id, None))
 
     async def conversation(self, owner, thread_id):
         with self.sessions() as db:
@@ -505,16 +517,37 @@ class ChatRuntime:
                 return
             await asyncio.sleep(0.03)
 
+    def recover_once(self):
+        with self.sessions() as db:
+            expired = db.execute(
+                select(Run.owner_id, Run.id)
+                .where(Run.status == "RUNNING", Run.deadline <= time.time())
+                .limit(100)
+            ).all()
+            queued = db.scalars(
+                select(Run.id)
+                .where(
+                    Run.status == "RUNNING",
+                    Run.cancelled.is_(False),
+                    Run.deadline > time.time(),
+                    Run.execution["next"].as_string() == "F01",
+                )
+                .order_by(Run.created_at)
+                .limit(max(0, 48 - len(self.tasks)))
+            ).all()
+        for run_id in queued:
+            self.schedule(run_id)
+        for owner, run_id in expired:
+            self.terminate(owner, run_id, "FAILED", error="DEADLINE")
+
     async def recover(self):
         while True:
-            with self.sessions() as db:
-                expired = db.execute(
-                    select(Run.owner_id, Run.id)
-                    .where(Run.status == "RUNNING", Run.deadline <= time.time())
-                    .limit(100)
-                ).all()
-            for owner, run_id in expired:
-                self.terminate(owner, run_id, "FAILED", error="DEADLINE")
+            try:
+                self.recover_once()
+            except (OperationalError, InterfaceError, PoolTimeout) as exc:
+                # Start the next scan in a fresh session. Claims and deadlines
+                # remain in the database, including any that already committed.
+                logger.warning("chat_recovery_deferred error_class=%s", type(exc).__name__)
             await asyncio.sleep(0.5)
 
     def terminate(self, owner, run_id, status, **kwargs):
@@ -523,6 +556,93 @@ class ChatRuntime:
             run = self.owned_run(db, owner, run_id)
             if run.status == "RUNNING":
                 self.finish(db, run, status, **kwargs)
+
+    def _authorize_reply_trial(
+        self, db, run, thread, profile, source, reply, receipts, unconfirmed_write
+    ):
+        if not (isinstance(reply, GeminiReply) and reply.try_alternative is not None):
+            return "COMPLETED", None, None, None
+        source_id, choices = self.research.latest_trials(db, run.owner_id, thread, profile)
+        try:
+            if not source_id or reply._source_job != source_id or receipts or unconfirmed_write:
+                raise ValueError("stale or mixed trial")
+            reply.authorize_trial(source_id, choices, source.text)
+            trial = (source_id, reply.try_alternative - 1)
+            trial_inputs = self.research.trial_inputs(
+                self.research.owned(db, run.owner_id, source_id),
+                profile,
+                reply.try_alternative - 1,
+            )
+            return "COMPLETED", None, trial, trial_inputs
+        except (ValueError, ResearchError):
+            return "FAILED", "TRIAL_STALE", None, None
+
+    @staticmethod
+    def _interrupted_reply_text(status, error, receipts) -> str:
+        messages = {
+            "TRIAL_STALE": "Phương án không còn hiệu lực. Mình chưa bắt đầu tìm.",
+            "MODEL_UNAVAILABLE": "Dịch vụ xử lý hội thoại đang bận. Bạn có thể gửi lại tin nhắn.",
+            "MODEL_DEADLINE": "Lượt xử lý hội thoại đã hết thời gian chờ. Bạn có thể gửi lại tin nhắn.",
+        }
+        default = "Đã dừng lượt chat." if status == "CANCELLED" else "Lượt chat đã gián đoạn."
+        base = messages.get(error, default)
+        return base + (" " + recap(receipts) if receipts else "")
+
+    def _dispatch_search_handoff(
+        self, db, run, snapshot, completion, trial_inputs, trial, receipts, answer_text
+    ):
+        try:
+            admission = self.coordinator.handoff(
+                db,
+                run,
+                snapshot,
+                origin=completion.search_origin,
+                trial_inputs=trial_inputs,
+                trial=trial,
+            )
+        except ResearchError as exc:
+            # Profile receipts already committed via MCP remain authoritative.
+            text = " ".join(
+                filter(None, [recap(receipts), str(exc), "Mình chưa bắt đầu lượt tìm mới."])
+            )
+            return None, exc.code, text
+        if admission["status"] not in ACTIVE:
+            state_text = {
+                "CANCELLED": "Lượt tìm này đã hủy.",
+                "COMPLETED": "Lượt tìm này đã hoàn tất.",
+                "STALE": "Hồ sơ đã thay đổi từ lượt tìm này.",
+                "EXPIRED": "Lượt tìm này đã hết hạn.",
+            }.get(admission["status"], "Lượt tìm này đã kết thúc.")
+            return admission, None, " ".join(filter(None, [recap(receipts), state_text]))
+        return admission, None, answer_text
+
+    @staticmethod
+    def _unresolved_fields(profile: dict, state: dict) -> list[str]:
+        unresolved = missing(profile, state)
+        items = profile["profile"]["items"]
+        if items.get(COST_SCOPE, {}).get("state") != "INDIFFERENT" and any(
+            items.get(key, {}).get("state") == "KNOWN" and budget_basis(items, key) is None
+            for key in BUDGET_AMOUNTS
+        ):
+            unresolved.append(COST_SCOPE)
+        return unresolved
+
+    def _emit_terminal_events(self, db, run, status: str, answer: Message) -> None:
+        if status == "COMPLETED":
+            self.event(db, run, "message.delta", {"text": answer.text})
+            self.event(
+                db,
+                run,
+                "message.completed",
+                {"message_id": answer.id, "text": answer.text, "result": run.result},
+            )
+            return
+        self.event(
+            db,
+            run,
+            "run.cancelled" if status == "CANCELLED" else "run.failed",
+            {"result": run.result},
+        )
 
     def finish(
         self, db, run, status, *, reply=None, counters=None, error=None, unconfirmed_write=False
@@ -543,26 +663,15 @@ class ChatRuntime:
         if status == "COMPLETED" and time.time() >= run.deadline:
             status, error = "FAILED", "DEADLINE"
             counters["fallback"] = True
+
+        trial_inputs = trial = None
+        if status == "COMPLETED":
+            status, error, trial, trial_inputs = self._authorize_reply_trial(
+                db, run, thread, profile, source, reply, receipts, unconfirmed_write
+            )
+
         answer = Message(id=uid(), thread_id=thread.id, run_id=run.id, role="assistant")
         completion = None
-        trial_inputs = None
-        if (
-            status == "COMPLETED"
-            and isinstance(reply, GeminiReply)
-            and reply.try_alternative is not None
-        ):
-            source_id, choices = self.research.latest_trials(db, run.owner_id, thread, profile)
-            try:
-                if not source_id or reply._source_job != source_id or receipts or unconfirmed_write:
-                    raise ValueError("stale or mixed trial")
-                reply.authorize_trial(source_id, choices, source.text)
-                trial_inputs = self.research.trial_inputs(
-                    self.research.owned(db, run.owner_id, source_id),
-                    profile,
-                    reply.try_alternative - 1,
-                )
-            except (ValueError, ResearchError):
-                status, error = "FAILED", "TRIAL_STALE"
         if status == "COMPLETED":
             completion = complete_turn(
                 state=begin_turn_state(thread.state),
@@ -585,14 +694,14 @@ class ChatRuntime:
             state = thread.state or fresh_state()
             if state.get("pending_search"):
                 thread.state = interrupt_search(state)
-            base = "Đã dừng lượt chat." if status == "CANCELLED" else "Lượt chat đã gián đoạn."
-            if error == "TRIAL_STALE":
-                base = "Phương án không còn hiệu lực. Mình chưa bắt đầu tìm."
-            if error == "MODEL_UNAVAILABLE":
-                base = "Dịch vụ xử lý hội thoại đang bận. Bạn có thể gửi lại tin nhắn."
-            if error == "MODEL_DEADLINE":
-                base = "Lượt xử lý hội thoại đã hết thời gian chờ. Bạn có thể gửi lại tin nhắn."
-            answer.text = base + (" " + recap(receipts) if receipts else "")
+            answer.text = self._interrupted_reply_text(status, error, receipts)
+
+        admission = blocked = None
+        if completion and completion.search_origin is not None:
+            admission, blocked, answer.text = self._dispatch_search_handoff(
+                db, run, snapshot, completion, trial_inputs, trial, receipts, answer.text
+            )
+
         db.add(answer)
         self.memory.enqueue_turn(
             db,
@@ -605,63 +714,62 @@ class ChatRuntime:
         run.status = status
         run.counters = counters
         search_origin = completion.search_origin if completion else None
-        unresolved = missing(profile, state)
-        items = profile["profile"]["items"]
-        if items.get(COST_SCOPE, {}).get("state") != "INDIFFERENT" and any(
-            items.get(key, {}).get("state") == "KNOWN" and budget_basis(items, key) is None
-            for key in BUDGET_AMOUNTS
-        ):
-            unresolved.append(COST_SCOPE)
-        run.result = {
+        result = {
             "status": status,
             "text": answer.text,
             "profile_snapshot_ref": snapshot.id,
             "versions": profile["versions"],
-            "unresolved_fields": unresolved,
+            "unresolved_fields": self._unresolved_fields(profile, state),
             "handoff_requested": search_origin is not None,
             "committed_operation_ids": [r["operation_id"] for r in receipts],
             "receipts": receipts,
         }
         if completion and completion.blocked_handoff:
-            run.result = dict(run.result, handoff_blocked_reason="UNCONFIRMED_PROFILE_WRITE")
-        if run.result["handoff_requested"]:
-            self.research_a2a.enqueue_chat(db, run, snapshot, trial_inputs=trial_inputs)
-            run.result = dict(
-                run.result, search_request_run_id=search_origin, research_job_id=run.id
-            )
+            result["handoff_blocked_reason"] = "UNCONFIRMED_PROFILE_WRITE"
+        if blocked:
+            result["handoff_requested"] = False
+            result["handoff_blocked_reason"] = blocked
+        if admission:
+            result["search_request_run_id"] = search_origin
+            result["research_job_id"] = admission["id"]
         if error:
-            run.result = dict(run.result, error=error)
-        if status == "COMPLETED":
-            self.event(db, run, "message.delta", {"text": answer.text})
-            self.event(
-                db,
-                run,
-                "message.completed",
-                {"message_id": answer.id, "text": answer.text, "result": run.result},
-            )
-        else:
-            self.event(
-                db,
-                run,
-                "run.cancelled" if status == "CANCELLED" else "run.failed",
-                {"result": run.result},
-            )
+            result["error"] = error
+        run.result = result
+        run.execution = {
+            "next": "CLOSED",
+            "versions": profile["versions"],
+            "operations": result["committed_operation_ids"],
+            "task_id": result.get("research_job_id"),
+        }
+        self._emit_terminal_events(db, run, status, answer)
 
     async def execute(self, run_id):
         with self.sessions() as db:
             run = db.get(Run, run_id)
-            thread = self.owned_thread(db, run.owner_id, run.thread_id)
-            source = db.scalar(
-                select(Message).where(Message.run_id == run_id, Message.role == "user")
-            )
+            if not run or run.status != "RUNNING" or run.execution.get("next") != "F01":
+                return
         turn = None
         try:
             async with (
                 asyncio.timeout(max(0, run.deadline - time.time() - FINAL_RESERVE)),
                 self.capacity,
             ):
+                with self.sessions.begin() as db:
+                    if not self.coordinator.claim_turn(db, run_id):
+                        return
+                    run = db.get(Run, run_id)
+                    thread = self.owned_thread(db, run.owner_id, run.thread_id)
+                    source = db.scalar(
+                        select(Message).where(Message.run_id == run_id, Message.role == "user")
+                    )
                 turn = Turn(self, run, source, thread, None)
                 turn.counters["queue_delay_ms"] = round((time.time() - run.created_at) * 1000, 2)
+                # A queued turn belongs to the mode that accepted it. A restarted
+                # process must never send fixture data to a provider or substitute
+                # scripted answers for an unavailable live client.
+                mode = turn.counters.get("model_mode")
+                if mode != self.settings.model_mode or (mode != "fixture" and self.model is None):
+                    raise ModelUnavailable("accepted model mode is unavailable")
                 baseline = self.settings.benchmark_profile_tool
 
                 if baseline:

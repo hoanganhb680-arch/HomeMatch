@@ -440,3 +440,14 @@ def test_interrupted_reads_are_charged_but_never_shown_as_finished(clients):
             assert [a["status"] for a in job.report[name]] == ["INTERRUPTED"]
         assert job.report["activity"]["attempted"] == 1
         assert job.report["activity"]["completed"] == 0
+
+
+def test_region_options_dont_guess_or_create_work(clients):
+    alice, _, _ = clients
+    search = create_conversation(alice, "Region")["search_id"]
+    path = "/v1/localities/regions"
+    regions = alice.post(path, json={"area": "Tây Hồ"}).json()["regions"]
+    assert "Hà Nội" in regions and len(regions) > 1 and regions == sorted(set(regions))
+    assert alice.post(path, json={"area": "Tây Hồ, Hà Nội"}).json() == {"regions": []}
+    assert alice.post(path, json={"area": "x" * 161}).status_code == 422
+    assert not alice.get("/v1/research/jobs", params={"search_id": search}).json()["jobs"]

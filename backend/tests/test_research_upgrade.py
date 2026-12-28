@@ -3,6 +3,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import MetaData, Table
 from sqlalchemy.orm import Session
 
 from app.db import Account, ResearchJob, Run, Search, Snapshot, Thread, build_engine
@@ -31,14 +32,19 @@ def test_upgrade_moves_recent_reports_and_retires_expired_source_text(tmp_path, 
                 )
             )
             db.flush()
+            # Insert against the old schema without fields added by later migrations.
+            runs = Table("agent_runs", MetaData(), autoload_with=db.connection())
             for name, age in (("recent", 1), ("old", 25)):
                 checked = datetime.now(UTC) - timedelta(hours=age)
-                db.add(
-                    Run(
+                db.execute(
+                    runs.insert().values(
+                        cancelled=False,
+                        memory_consent_revision=None,
+                        counters={},
                         id=name,
                         owner_id="an",
                         thread_id="chat",
-                        request_id=name,
+                        request_id="client-" + name,
                         status="COMPLETED",
                         fingerprint="fixture",
                         deadline=0,
@@ -56,7 +62,18 @@ def test_upgrade_moves_recent_reports_and_retires_expired_source_text(tmp_path, 
                     )
                 )
         command.upgrade(config, "0004_research_jobs")
+        command.upgrade(config, "head")
         with Session(engine) as db:
+            from app.coordinator import HomeMatchCoordinator, SearchIntent
+
+            coordinator = HomeMatchCoordinator(None)
+            assert (
+                coordinator.existing(
+                    db, "an", "client-recent", "search", versions, SearchIntent("FORM", {})
+                ).id
+                == "recent"
+            )
+            assert db.get(ResearchJob, "recent").execution == {}
             assert db.get(ResearchJob, "recent").report["leads"] == [{"title": "recent"}]
             assert db.get(ResearchJob, "old").status == "EXPIRED"
             assert db.get(ResearchJob, "old").report == {}

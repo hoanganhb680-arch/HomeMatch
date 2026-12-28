@@ -187,6 +187,16 @@ class FieldPolicy:
     maximum: int | float | None = None
 
 
+# Canonical option identities and display names in the Vietnamese housing catalog.
+HOUSING_TYPES = {
+    "ROOM": "Phòng trọ",
+    "STUDIO": "Studio",
+    "APARTMENT": "Căn hộ",
+    "HOUSE": "Nhà nguyên căn",
+    "SHARED_ROOM": "Ở ghép",
+}
+
+
 FIELD_POLICIES: dict[str, FieldPolicy] = {
     "property_type": FieldPolicy(
         "Loại nhà",
@@ -196,7 +206,7 @@ FIELD_POLICIES: dict[str, FieldPolicy] = {
         "HIGH",
         examples=("Phòng trọ hay studio đều được",),
         negative_examples=("Studio là gì?",),
-        options=("ROOM", "STUDIO", "APARTMENT", "HOUSE", "SHARED_ROOM"),
+        options=tuple(HOUSING_TYPES),
     ),
     "budget.target": FieldPolicy(
         "Ngân sách mong muốn",

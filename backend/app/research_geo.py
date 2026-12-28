@@ -224,14 +224,16 @@ def mount_geo(app: FastAPI, principal):
 
     from .research_matrix import MatrixRequest, measure_many
 
-    @app.post("/v1/research/map/matrix")
-    async def matrix(body: MatrixRequest, owner: str = Depends(principal)):
+    @app.post("/v1/research/map/matrix", dependencies=[Depends(principal)])
+    async def matrix(body: MatrixRequest):
         return await run("local_matrix", measure_many, body)
 
-    @app.post("/v1/research/map/places", response_model=list[Place])
-    async def places(body: PlaceQuery, owner: str = Depends(principal)):
+    @app.post(
+        "/v1/research/map/places", response_model=list[Place], dependencies=[Depends(principal)]
+    )
+    async def places(body: PlaceQuery):
         return await run("photon", lookup_places, body)
 
-    @app.post("/v1/research/map/route", response_model=Journey)
-    async def route(body: RouteQuery, owner: str = Depends(principal)):
+    @app.post("/v1/research/map/route", response_model=Journey, dependencies=[Depends(principal)])
+    async def route(body: RouteQuery):
         return await run("valhalla", measure_route, body)

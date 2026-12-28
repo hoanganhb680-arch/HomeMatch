@@ -1,0 +1,86 @@
+[
+  {
+    "id": "continue",
+    "turns": [
+      {
+        "text": "Tìm giúp mình phòng thuê ở Đống Đa. Hỏi mình mức tiền thuê tối đa rồi hãy tìm nhé.",
+        "state": "WAITING",
+        "jobs": 0,
+        "changes": [
+          [
+            "CURRENT_SEARCH",
+            "location.area",
+            "Đống Đa"
+          ],
+          [
+            "CURRENT_SEARCH",
+            "budget.cost_scope",
+            "RENT_ONLY"
+          ]
+        ]
+      },
+      {
+        "text": "4 triệu nhé",
+        "state": "DISPATCHED",
+        "jobs": 1,
+        "changes": [
+          [
+            "CURRENT_SEARCH",
+            "budget.max",
+            4000000
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "postpone",
+    "turns": [
+      {
+        "text": "Mình muốn xem tin phòng thuê ở Đống Đa, chờ mình chốt trần tiền thuê rồi hãy tìm.",
+        "state": "WAITING",
+        "jobs": 0,
+        "changes": [
+          [
+            "CURRENT_SEARCH",
+            "location.area",
+            "Đống Đa"
+          ],
+          [
+            "CURRENT_SEARCH",
+            "budget.cost_scope",
+            "RENT_ONLY"
+          ]
+        ]
+      },
+      {
+        "text": "để mai tìm",
+        "state": "IDLE",
+        "jobs": 0,
+        "changes": []
+      }
+    ]
+  },
+  {
+    "id": "scopes",
+    "turns": [
+      {
+        "text": "Lưu làm mặc định cho các đợt sau là phòng mình thuê phải có nhà vệ sinh riêng. Riêng lần này mình cần phòng có máy giặt. Mình chỉ cập nhật nhu cầu thôi.",
+        "state": "IDLE",
+        "jobs": 0,
+        "changes": [
+          [
+            "PERSISTENT",
+            "amenities.private_bathroom",
+            true
+          ],
+          [
+            "CURRENT_SEARCH",
+            "amenities.washing_machine",
+            true
+          ]
+        ]
+      }
+    ]
+  }
+]

@@ -12,7 +12,7 @@ from . import research_helprent as helprent
 from . import research_pilot as pilot
 from .domain import FIELD_POLICIES, open_conditions, pending_required_condition
 from .listing_evidence import Lead, hard_floor_area, lead_order, requested_types, single_title_area
-from .publisher_locality import area_key, locality_regions, region_key, split_area
+from .publisher_locality import area_key, parent_candidates, region_key, split_area
 from .research_actions import Action, execute_action
 from .research_discovery import search_phrases, web_engines
 from .research_eno import PublicationIndex, native_category
@@ -64,7 +64,7 @@ class Search:
             and document["items"].get("location.area", {}).get("state") != "KNOWN"
         )
         self.possible_regions = (
-            locality_regions(self.area)
+            parent_candidates(self.locality)
             if self.evidence and not self.city and not self.resolve_anchor
             else frozenset()
         )
@@ -79,6 +79,11 @@ class Search:
         self.pages = []
         self.web_endpoint = os.getenv("F02_WEB_SEARCH_URL")
         self.credit_owner = {"rooms": {}, "resolved": {}}
+        self.required_fields = {
+            field
+            for field, item in document["items"].items()
+            if item.get("strength") == "HARD" and item.get("state") == "KNOWN"
+        }
         self.read_priorities = {}
         self.coverage_issue = None
 
@@ -236,6 +241,10 @@ class Search:
             could_enter = any(r.key == row.key for r in best)
             useful = row.evidence != "MONTHLY_MENTION" or len(retained) < len(row.criteria_gaps)
             impact = (0, missing_hard) if could_enter and useful else (2, 0)
+            # A missing detail may be verified. A conflict between published
+            # values cannot be cleared merely by projecting an optimistic price.
+            if self.evidence and set(row.conflicting_fields).intersection(self.required_fields):
+                impact = (2, missing_hard)
             for target in targets:
                 result[target] = impact
         return result
@@ -392,6 +401,43 @@ class Search:
         sources.extend(self.locators)
         return sources
 
+    def source_audit(self, assessed, top):
+        """Count assessed offers after identity consolidation by their primary publisher."""
+
+        def empty_counts():
+            return {
+                "cards_seen": 0,
+                "observations": 0,
+                "assessed": 0,
+                "excluded": 0,
+                "matched": 0,
+                "ambiguous_region": 0,
+                "outside_top": 0,
+                "missing_by_field": Counter(),
+            }
+
+        sources = defaultdict(empty_counts)
+        for name, totals in self.totals.items():
+            sources[name]["cards_seen"] = totals["cards"]
+        for observation in self.rows.values():
+            sources[observation.source]["observations"] += 1
+        visible = {row.key for row in top}
+        for row in assessed:
+            counts = sources[row.source]
+            counts["assessed"] += 1
+            if row.match_group == "EXCLUDED":
+                counts["excluded"] += 1
+                continue
+            counts["matched"] += int(row.match_group == "MATCHES_LISTING")
+            counts["ambiguous_region"] += int(self._ambiguous_region(row))
+            counts["outside_top"] += int(row.key not in visible)
+            counts["missing_by_field"].update(
+                f.field
+                for f in row.criteria_findings
+                if f.strength == "HARD" and f.status in {"UNKNOWN", "CONFLICT"}
+            )
+        return dict(sources)
+
     def snapshot(self):
         assessed = self._assess_inventory()
         minimum = hard_floor_area(self.document)
@@ -425,6 +471,10 @@ class Search:
         if self.verified or self.federated:
             eligible = [r for r in assessed if r.match_group != "EXCLUDED"]
             report["audit"] = {
+                "region_options": sorted(self.possible_regions)
+                if len(self.possible_regions) > 1
+                else [],
+                "by_source": self.source_audit(assessed, top),
                 **(
                     {"reader_outcomes": dict(Counter(self.model.outcomes.values()))}
                     if self.normalized
@@ -701,138 +751,131 @@ class Search:
                 self.unfinished.pop(key)
         return True
 
-    async def run(self, reads, on_source):
-        if self.normalized:
-            self.evidence_queue = EvidenceQueue()
-            if self.hooks:
-                self.model.events, self.model.receipts = self.hooks.previous_model_work()
-        self.seed()
-        while a := self.choose(reads.remaining):
-            if a.op == "eno_detail":
-                card = self.rows[a.target]
-                if self.publications.disputed(card.publication_id, card.url):
-                    continue
-            reads.branch = a.branch
-            before = len(reads.actions)
-            key = a.checkpoint_key()
-            cached = self.hooks.cached(key) if self.hooks else None
-            try:
-                reread = cached and cached.get("pending")
-                outcome = cached if cached and not reread else await self.execute(a, reads)
-                if self.model:
-                    self.model.outcomes.update(outcome.get("decisions", {}))
-                failures = [
-                    entry["status"]
-                    for entry in reads.actions[before:]
-                    if not isinstance(entry["status"], int) or entry["status"] >= 400
-                ]
-                status = outcome["locator"]["status"] if outcome.get("locator") else "OK"
-                if outcome.get("issues") or outcome.get("coverage_issue") == "INVALID_CARD":
-                    status = "PARTIAL"
-                if page := outcome.get("publisher_page"):
-                    self.publications.observe(page.get("observations", []))
-                    if self.publications.conflicts or page.get("invalid_card"):
-                        status = "PARTIAL"
-                if failures and not (a.kind == "detail" and all(x in (404, 410) for x in failures)):
-                    status = "RATE_LIMITED" if 429 in failures else "UNAVAILABLE"
-                    # Batch adapters can return valid observations even if some
-                    # sibling details failed. Keep the failures in the read log.
-                    if outcome["count"] and len(failures) < len(reads.actions) - before:
-                        status = "PARTIAL"
-                if self.hooks and (not cached or reread) and status == "OK":
-                    self.checkpoint_observation(key, outcome)
-                for spec in outcome["actions"]:
-                    queued = Action(**spec)
-                    if self.enqueue(queued) and queued.verify_area and queued.op == "portal_detail":
-                        self.unscoped_cards.add(queued.target)
-                for raw in outcome["rows"]:
-                    row = Lead.model_validate(raw)
-                    if (
-                        a.op == "hausto" or (self.city and a.op == "eno")
-                    ) and row.url not in self.rows:
-                        self.unscoped_cards.add(row.url)
-                    if a.op == "eno_detail":
-                        self.unscoped_cards.discard(row.url)
-                    if a.kind == "detail" and a.verify_area:
-                        if not pilot.portal_area_evidenced(row, a.verify_area):
-                            self.rows.pop(row.url, None)
-                            continue
-                        self.unscoped_cards.discard(row.url)
-                    if row.key not in self.rows or a.kind == "detail":
-                        self.rows[row.key] = row
-                for url in outcome["remove"]:
-                    self.rows.pop(url, None)
-                self.pages.extend(outcome["pages"])
-                if outcome["locator"]:
-                    self.locators.append(outcome["locator"])
-                self.coverage_issue = outcome.get("coverage_issue") or self.coverage_issue
-                count = outcome["count"]
-            except (ValueError, KeyError, TypeError):
-                status, count = "PARSE_ERROR", 0
-            except httpx.HTTPError as error:
-                status = (
-                    "RATE_LIMITED"
-                    if isinstance(error, httpx.HTTPStatusError)
-                    and error.response.status_code == 429
-                    else "UNAVAILABLE"
-                )
-                count = 0
-            if a.op == "resolve":
-                self.city = outcome.get("city") if status == "OK" else None
-                self.locality = "" if self.city else self.area
-                self.seed_sources()
-            if a.op not in {"region", "web", "directory", "resolve"}:
-                totals = self.totals[a.source]
-                if status in {"OK", "PARTIAL"}:
-                    totals["ok"] += 1
-                    totals["cards"] += count
-                if status != "OK":
-                    totals["error"] += 1
-                    totals["last_error"] = status
-            report, rooms, claims = self.snapshot()
-            gained, resolved = self.update_credit(a.branch, rooms, claims)
-            stats = self.stats[a.branch]
-            stats.update(turns=1, cost=max(1, len(reads.actions) - before))
-            stats[a.kind] += 1
-            stats["last"] = len(self.steps) + 1
-            self.steps.append(
-                {
-                    "branch": a.branch,
-                    "source": a.source,
-                    "operation": a.op,
-                    "scope": a.target,
-                    **({"offset": a.offset} if a.offset else {}),
-                    **({"preferred_type": a.preferred_type} if a.preferred_type else {}),
-                    "status": status,
-                    **(
-                        {"issues": outcome["issues"]}
-                        if status == "PARTIAL" and outcome.get("issues")
-                        else {}
-                    ),
-                    "wire_attempts": len(reads.actions) - before,
-                    "new_qualified_rooms": gained,
-                    "resolved_hard": resolved,
-                    "replay": bool(cached),
-                }
-            )
-            if on_source and a.op in {"page", "eno", "feed", "helprent", "local_catalog", "hausto"}:
-                for source in report["sources"]:
-                    if source["name"] == a.source:
-                        on_source(source)
-            if self.hooks:
-                self.hooks.partial(report)
-            if (
-                self.adaptive
-                and not reads.remaining["detail"]
-                and await self.verify_pending(opportunistic=True)
+    def _evaluate_action_status(self, action, outcome: dict, reads, before: int) -> str:
+        failures = [
+            entry["status"]
+            for entry in reads.actions[before:]
+            if not isinstance(entry["status"], int) or entry["status"] >= 400
+        ]
+        status = outcome["locator"]["status"] if outcome.get("locator") else "OK"
+        if outcome.get("issues") or outcome.get("coverage_issue") == "INVALID_CARD":
+            status = "PARTIAL"
+        if page := outcome.get("publisher_page"):
+            self.publications.observe(page.get("observations", []))
+            if self.publications.conflicts or page.get("invalid_card"):
+                status = "PARTIAL"
+        if failures and not (action.kind == "detail" and all(x in (404, 410) for x in failures)):
+            status = "RATE_LIMITED" if 429 in failures else "UNAVAILABLE"
+            # Batch adapters can return valid observations even if some
+            # sibling details failed. Keep the failures in the read log.
+            if outcome["count"] and len(failures) < len(reads.actions) - before:
+                status = "PARTIAL"
+        return status
+
+    def _merge_action_outcome(self, action, outcome: dict) -> None:
+        for spec in outcome["actions"]:
+            queued = Action(**spec)
+            if self.enqueue(queued) and queued.verify_area and queued.op == "portal_detail":
+                self.unscoped_cards.add(queued.target)
+        for raw in outcome["rows"]:
+            row = Lead.model_validate(raw)
+            if (action.op == "hausto" or (self.city and action.op == "eno")) and (
+                row.url not in self.rows
             ):
-                report, rooms, claims = self.snapshot()
-                gained, resolved = self.update_credit(a.branch, rooms, claims)
-                self.steps[-1]["new_qualified_rooms"] += gained
-                self.steps[-1]["resolved_hard"] += resolved
-                if self.hooks:
-                    self.hooks.partial(report)
-            await self.replan(report, reads.remaining)
+                self.unscoped_cards.add(row.url)
+            if action.op == "eno_detail":
+                self.unscoped_cards.discard(row.url)
+            if action.kind == "detail" and action.verify_area:
+                if not pilot.portal_area_evidenced(row, action.verify_area):
+                    self.rows.pop(row.url, None)
+                    continue
+                self.unscoped_cards.discard(row.url)
+            if row.key not in self.rows or action.kind == "detail":
+                self.rows[row.key] = row
+        for url in outcome["remove"]:
+            self.rows.pop(url, None)
+        self.pages.extend(outcome["pages"])
+        if outcome["locator"]:
+            self.locators.append(outcome["locator"])
+        self.coverage_issue = outcome.get("coverage_issue") or self.coverage_issue
+
+    async def _execute_step(self, action, reads, before: int, key: str, cached):
+        outcome = {}
+        try:
+            reread = cached and cached.get("pending")
+            outcome = cached if cached and not reread else await self.execute(action, reads)
+            if self.model:
+                self.model.outcomes.update(outcome.get("decisions", {}))
+            status = self._evaluate_action_status(action, outcome, reads, before)
+            if self.hooks and (not cached or reread) and status == "OK":
+                self.checkpoint_observation(key, outcome)
+            self._merge_action_outcome(action, outcome)
+            return outcome, status, outcome["count"]
+        except (ValueError, KeyError, TypeError):
+            return outcome, "PARSE_ERROR", 0
+        except httpx.HTTPError as error:
+            status = (
+                "RATE_LIMITED"
+                if isinstance(error, httpx.HTTPStatusError) and error.response.status_code == 429
+                else "UNAVAILABLE"
+            )
+            return outcome, status, 0
+
+    def _record_step(self, action, outcome, status, count, reads, before, cached, on_source):
+        if action.op == "resolve":
+            self.city = outcome.get("city") if status == "OK" else None
+            self.locality = "" if self.city else self.area
+            self.seed_sources()
+        if action.op not in {"region", "web", "directory", "resolve"}:
+            totals = self.totals[action.source]
+            if status in {"OK", "PARTIAL"}:
+                totals["ok"] += 1
+                totals["cards"] += count
+            if status != "OK":
+                totals["error"] += 1
+                totals["last_error"] = status
+        report, rooms, claims = self.snapshot()
+        gained, resolved = self.update_credit(action.branch, rooms, claims)
+        stats = self.stats[action.branch]
+        stats.update(turns=1, cost=max(1, len(reads.actions) - before))
+        stats[action.kind] += 1
+        stats["last"] = len(self.steps) + 1
+        self.steps.append(
+            {
+                "branch": action.branch,
+                "source": action.source,
+                "operation": action.op,
+                "scope": action.target,
+                **({"offset": action.offset} if action.offset else {}),
+                **({"preferred_type": action.preferred_type} if action.preferred_type else {}),
+                "status": status,
+                **(
+                    {"issues": outcome["issues"]}
+                    if status == "PARTIAL" and outcome.get("issues")
+                    else {}
+                ),
+                "wire_attempts": len(reads.actions) - before,
+                "new_qualified_rooms": gained,
+                "resolved_hard": resolved,
+                "replay": bool(cached),
+            }
+        )
+        if on_source and action.op in {
+            "page",
+            "eno",
+            "feed",
+            "helprent",
+            "local_catalog",
+            "hausto",
+        }:
+            for source in report["sources"]:
+                if source["name"] == action.source:
+                    on_source(source)
+        if self.hooks:
+            self.hooks.partial(report)
+        return report
+
+    async def _finalize_report(self, reads):
         if await self.verify_pending(opportunistic=False) and self.hooks:
             self.hooks.partial(self.snapshot()[0])
         report, _, _ = self.snapshot()
@@ -865,6 +908,37 @@ class Search:
             scheduler={"engine": self.engine, "steps": self.steps, "stop_reason": stop},
             **({"model_actions": self.model.events} if self.model else {}),
         )
+
+    async def run(self, reads, on_source):
+        if self.normalized:
+            self.evidence_queue = EvidenceQueue()
+            if self.hooks:
+                self.model.events, self.model.receipts = self.hooks.previous_model_work()
+        self.seed()
+        while a := self.choose(reads.remaining):
+            if a.op == "eno_detail":
+                card = self.rows[a.target]
+                if self.publications.disputed(card.publication_id, card.url):
+                    continue
+            reads.branch = a.branch
+            before = len(reads.actions)
+            key = a.checkpoint_key()
+            cached = self.hooks.cached(key) if self.hooks else None
+            outcome, status, count = await self._execute_step(a, reads, before, key, cached)
+            report = self._record_step(a, outcome, status, count, reads, before, cached, on_source)
+            if (
+                self.adaptive
+                and not reads.remaining["detail"]
+                and await self.verify_pending(opportunistic=True)
+            ):
+                report, rooms, claims = self.snapshot()
+                gained, resolved = self.update_credit(a.branch, rooms, claims)
+                self.steps[-1]["new_qualified_rooms"] += gained
+                self.steps[-1]["resolved_hard"] += resolved
+                if self.hooks:
+                    self.hooks.partial(report)
+            await self.replan(report, reads.remaining)
+        return await self._finalize_report(reads)
 
 
 async def scheduled_search(ceiling, area, document, on_source, engine, hooks, ablate):

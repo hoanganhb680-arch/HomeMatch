@@ -106,6 +106,34 @@ class Loopback:
         finally:
             _metrics.reset(token)
 
+    async def wait_for_retry_slot(self) -> bool:
+        """Client cancellation can precede the server releasing its inference slot."""
+        pool = _pool.get()
+
+        async def available(client):
+            # Only inspect status. Slot metadata may contain another request.
+            async with client.stream("GET", self.base_url + "/slots?fail_on_no_slot=1") as res:
+                if res.status_code == 503:
+                    return False
+                res.raise_for_status()
+                return True
+
+        async def wait(client):
+            delay = 0.1
+            while not await available(client):
+                await asyncio.sleep(delay)
+                delay = min(1.0, delay * 2)
+            return True
+
+        try:
+            async with asyncio.timeout(MODEL_ATTEMPT_SECONDS):
+                if pool:
+                    return await wait(pool.client)
+                async with local_client() as client:
+                    return await wait(client)
+        except (TimeoutError, httpx.HTTPError):
+            return False
+
     async def __call__(self, task, data, schema):
         from .research_linked import AUDITS, REVIEWS
         from .research_runtime import decision_reader

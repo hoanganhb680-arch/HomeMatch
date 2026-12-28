@@ -16,13 +16,20 @@ def area_key(text: str) -> str:
 
 # Versioned data, not source routing rules. See vn_places.LICENSE and the
 # source URL for each edition. Province names can outlive a boundary change.
+def _spelling(name):
+    return " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFC", name.casefold())))
+
+
 def _index():
     regions = {}
     districts = defaultdict(set)
     ward_names = defaultdict(set)
     parents = defaultdict(set)
+    spellings = defaultdict(set)
+    initials = defaultdict(set)
     for edition in json.loads(Path(__file__).with_name("vn_places.json").read_text("utf8")):
         for _, name, full, en, old_districts, wards in edition["regions"]:
+            initials["".join(part[0] for part in area_key(name).split("-"))].add(name)
             for label in (name, full, en):
                 regions.setdefault(area_key(label), name)
             ward_names[name].update(area_key(ward) for ward in wards)
@@ -30,15 +37,18 @@ def _index():
                 districts[name].add(area_key(district))
             for part in old_districts + wards:
                 parents[area_key(part)].add(name)
+                spellings[_spelling(part)].add(name)
     return (
         regions,
         districts,
         parents,
+        spellings,
+        initials,
         {name: names & ward_names[name] for name, names in districts.items()},
     )
 
 
-_REGIONS, _DISTRICTS, _PARENTS, _SHARED_NAMES = _index()
+_REGIONS, _DISTRICTS, _PARENTS, _SPELLINGS, _INITIALS, _SHARED_NAMES = _index()
 
 
 def region_name(text):
@@ -50,13 +60,62 @@ def region_key(text):
     return area_key(region_name(text) or text or "")
 
 
+def parent_candidates(name):
+    """Prefer an exact accented registry spelling; retain all ties for unaccented input."""
+    possible = locality_regions(name)
+    if not possible:
+        return possible
+    label = re.sub(r"^(?:quận|huyện|thị xã|phường|xã|thành phố|tp) ", "", _spelling(name))
+    if not label.isascii() and label in _SPELLINGS:
+        return possible.intersection(_SPELLINGS[label])
+    return possible
+
+
+def _abbreviated_parent(label, local):
+    # Initials alone often identify several provinces across the registry editions.
+    # Require either an administrative prefix or a compatible registered locality.
+    key = area_key(label)
+    prefixed = key.startswith(("tp-", "tinh-")) or (key.startswith("tp") and len(key) > 3)
+    if not prefixed and (not local or not label.strip().isupper()):
+        return None
+    code = re.sub(r"^(?:tp-?|tinh-)", "", key) if prefixed else key
+    names = _INITIALS.get(code, set())
+    if local:
+        names = names.intersection(parent_candidates(local))
+    return next(iter(names)) if len(names) == 1 else None
+
+
 def split_area(area):
-    local, _, outer = (area or "").rpartition(",")
-    city = region_name(outer)
+    text = (area or "").strip()
+    text = re.sub(r"^q\.\s*(?=\w)", "Quận ", text, flags=re.IGNORECASE)
+    local, _, outer = text.rpartition(",")
+    city = region_name(outer) or _abbreviated_parent(outer, local)
     if city:
         return local.strip(), city
-    cities = locality_regions(outer)
-    return (area or "").strip(), next(iter(cities)) if len(cities) == 1 else None
+    if local:
+        prefix = region_name(local) or _abbreviated_parent(local, outer)
+        if prefix and prefix in parent_candidates(outer):
+            return outer.strip(), prefix
+    cities = parent_candidates(outer)
+    if not cities and not local:
+        # Without a comma require both labels to agree with the registry.
+        # A street or landmark ending in a province name is not sufficient.
+        for boundary in re.finditer(r"\s*[-–—]\s*|\s+", text):
+            head = text[: boundary.start()]
+            tail = text[boundary.end() :]
+            city = region_name(tail) or _abbreviated_parent(tail, head)
+            if city and head and city in parent_candidates(head):
+                return head, city
+    return text, next(iter(cities)) if len(cities) == 1 else None
+
+
+def region_options(area: str) -> list[str]:
+    """Suggest explicit parents only when the submitted locality is ambiguous."""
+    locality, city = split_area(area)
+    if city:
+        return []
+    parents = parent_candidates(locality)
+    return sorted(parents) if len(parents) > 1 else []
 
 
 def locality_regions(name):

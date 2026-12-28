@@ -11,13 +11,16 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sqlalchemy import or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from .auth import COOKIE_NAME, PRIMARY_DEMO_ACCOUNT, SESSION_SECONDS, authenticate, login, logout
+from .auth import COOKIE_NAME, PRIMARY_DEMO_ACCOUNT, authenticate, logout
 from .chat import ChatError, ChatRuntime
 from .chat_research import ACTIVE, ResearchError
 from .db import Message, Run, Search, Thread, build_engine, lock_account, make_session_factory
 from .domain import Mutation, Versions, catalog
 from .memory import MemoryConflict, MemoryService
+from .offer_questions import mount_questions
+from .personal_access import describe, mount_access
 from .preferences import PreferenceService, RestorePreview, Result
+from .publisher_locality import region_options
 from .research_a2a import mount_a2a
 from .research_assessment import Assessment, AssessmentRequest, assess_listing
 from .research_geo import mount_geo
@@ -44,11 +47,6 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-class LoginInput(Input):
-    account: str = Field(min_length=1, max_length=60)
-    password: str = Field(min_length=1, max_length=200, repr=False)
-
-
 class ConversationInput(Input):
     title: str = Field(default="Cuộc trò chuyện mới", min_length=1, max_length=160)
     search_id: UUID | None = None
@@ -64,6 +62,10 @@ class RestoreInput(Input):
     revision_id: UUID
     operation_id: UUID
     expected_versions: Versions
+
+
+class RegionRequest(Input):
+    area: str = Field(min_length=1, max_length=160)
 
 
 class ResearchRequest(HanoiSearchRequest):
@@ -102,28 +104,7 @@ def result_response(result: Result):
     return JSONResponse(result.model_dump(mode="json"), status_code=STATUS_CODES[result.status])
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    settings = settings or Settings()
-    engine = build_engine(settings.database_url)
-    sessions = make_session_factory(engine)
-    preferences = PreferenceService(sessions)
-    memory = MemoryService(sessions, engine, settings)
-    chat = ChatRuntime(sessions, preferences, memory, settings)
-
-    @asynccontextmanager
-    async def lifespan(_):
-        try:
-            async with chat.lifespan():
-                yield
-        finally:
-            engine.dispose()
-
-    app = FastAPI(title="HomeMatch F01", version="1.1", lifespan=lifespan)
-    app.state.sessions = sessions
-    app.state.chat = chat
-    app.state.memory = memory
-    chat.mount_mcp(app)
-
+def _register_middleware_and_errors(app: FastAPI, settings: Settings) -> None:
     @app.middleware("http")
     async def check_origin(request: Request, call_next):
         origin = request.headers.get("origin")
@@ -134,7 +115,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             and origin.rstrip("/") != settings.auth_origin.rstrip("/")
         ):
             return JSONResponse({"status": "FORBIDDEN"}, status_code=403)
-        return await call_next(request)
+        response = await call_next(request)
+        if request.url.path.startswith("/v1/auth/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def invalid_input(_, error: RequestValidationError):
@@ -171,6 +155,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
         return JSONResponse({"status": status}, status_code=503)
 
+
+def _make_principal(sessions, settings: Settings):
     def principal(request: Request) -> str:
         owner_id = authenticate(sessions, request.cookies.get(COOKIE_NAME))
         if not owner_id or (settings.demo_username and owner_id != PRIMARY_DEMO_ACCOUNT):
@@ -180,35 +166,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise ChatError(409, "AUTH_SESSION_CHANGED", "Phiên đăng nhập đã đổi.")
         return owner_id
 
-    mount_a2a(app, chat.research_a2a, principal, settings.auth_origin)
+    return principal
 
-    @app.get("/healthz")
-    def health():
-        with engine.connect() as db:
-            db.execute(text("SELECT 1"))
-        return {"status": "ok"}
 
-    @app.post("/v1/auth/login")
-    def auth_login(body: LoginInput, response: Response):
-        owner = body.account
-        if settings.demo_username is not None:
-            owner = PRIMARY_DEMO_ACCOUNT if body.account == settings.demo_username else None
-        token = login(sessions, owner, body.password)
-        if not token or owner is None:
-            raise HTTPException(401, "Tài khoản hoặc mật khẩu không đúng.")
-        response.set_cookie(
-            COOKIE_NAME,
-            token,
-            max_age=SESSION_SECONDS,
-            httponly=True,
-            secure=settings.secure_cookie,
-            samesite="strict",
-        )
-        account = {"account": owner}
-        if settings.demo_username is not None:
-            account["display_name"] = settings.demo_username
-        return account
-
+def _mount_auth(app: FastAPI, sessions, settings: Settings, principal) -> None:
     @app.post("/v1/auth/logout")
     def auth_logout(request: Request, response: Response):
         if "x-homematch-account" in request.headers:
@@ -221,15 +182,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/v1/auth/session")
     def auth_session(owner: str = Depends(principal)):
-        session = {"account": owner, "model_mode": settings.model_mode}
-        if settings.demo_username is not None:
-            session["display_name"] = settings.demo_username
-        return session
+        return describe(sessions, settings, owner)
 
-    @app.get("/v1/preferences/catalog")
-    def field_catalog(owner: str = Depends(principal)):
-        return {"fields": catalog()}
 
+def _mount_conversations(
+    app: FastAPI, sessions, preferences: PreferenceService, chat: ChatRuntime, principal
+) -> None:
     @app.get("/v1/conversations")
     def conversations(owner: str = Depends(principal), q: str = Query(default="", max_length=120)):
         owned_messages = (
@@ -306,6 +264,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def run_cancel(run_id: UUID, owner: str = Depends(principal)):
         return await chat.cancel(owner, str(run_id))
 
+
+def _mount_preferences(app: FastAPI, preferences: PreferenceService, principal) -> None:
+    @app.get("/v1/preferences/catalog", dependencies=[Depends(principal)])
+    def field_catalog():
+        return {"fields": catalog()}
+
     @app.get("/v1/preferences")
     def profile(search_id: UUID, scope: READ_SCOPE = "effective", owner: str = Depends(principal)):
         value = preferences.read(owner, str(search_id), scope.upper())
@@ -345,8 +309,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
         )
 
-    mount_geo(app, principal)
 
+def _mount_research(
+    app: FastAPI, preferences: PreferenceService, chat: ChatRuntime, principal
+) -> None:
     @app.post("/v1/research/assessments:preview", response_model=Assessment)
     def preview_listing(body: AssessmentRequest, search_id: UUID, owner: str = Depends(principal)):
         profile = preferences.read(owner, str(search_id))
@@ -357,6 +323,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi. Hãy tải lại trước khi đối chiếu."
             )
         return assess_listing(profile, body.listing)
+
+    @app.post("/v1/localities/regions", dependencies=[Depends(principal)])
+    def research_regions(body: RegionRequest):
+        return {"regions": region_options(body.area.strip())}
 
     @app.post("/v1/research/jobs", status_code=202)
     def submit_job(body: ResearchRequest, search_id: UUID, owner: str = Depends(principal)):
@@ -385,6 +355,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ):
         return chat.research.history(owner, str(search_id), before=str(before) if before else None)
 
+    @app.get("/v1/research/jobs/by-request/{request_id}")
+    def reconcile_research(request_id: UUID, search_id: UUID, owner: str = Depends(principal)):
+        return chat.research.by_request(owner, str(search_id), str(request_id))
+
     @app.get("/v1/research/jobs/{job_id}")
     def research_status(job_id: UUID, owner: str = Depends(principal)):
         return chat.research.get(owner, str(job_id))
@@ -401,19 +375,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def refresh_research(job_id: UUID, body: RefreshRequest, owner: str = Depends(principal)):
         return chat.research.submit(
             owner, str(body.request_id), body.expected_versions.model_dump(), refresh=str(job_id)
-        )
-
-    @app.post("/v1/research/pilots/ptit-ha-dong", deprecated=True)
-    async def pilot(body: PilotRequest, search_id: UUID, owner: str = Depends(principal)):
-        return await search_owned_listings(body, search_id, owner, None)
-
-    @app.post("/v1/research/hanoi", deprecated=True)
-    @app.post("/v1/research/listings")
-    async def rental_listings(
-        body: HanoiSearchRequest, search_id: UUID, owner: str = Depends(principal)
-    ):
-        return await search_owned_listings(
-            body, search_id, owner, body.area.strip() if body.area is not None else None
         )
 
     async def search_owned_listings(body, search_id, owner, area):
@@ -436,12 +397,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return report | {"versions": job["versions"]}
         raise ResearchError(503, "SOURCE_UNAVAILABLE", "Chưa đọc được nguồn tin thuê.")
 
+    @app.post("/v1/research/pilots/ptit-ha-dong", deprecated=True)
+    async def pilot(body: PilotRequest, search_id: UUID, owner: str = Depends(principal)):
+        return await search_owned_listings(body, search_id, owner, None)
+
+    @app.post("/v1/research/hanoi", deprecated=True)
+    @app.post("/v1/research/listings")
+    async def rental_listings(
+        body: HanoiSearchRequest, search_id: UUID, owner: str = Depends(principal)
+    ):
+        return await search_owned_listings(
+            body, search_id, owner, body.area.strip() if body.area is not None else None
+        )
+
+
+def _mount_privacy(
+    app: FastAPI, sessions, settings: Settings, memory: MemoryService, principal
+) -> None:
     @app.get("/v1/privacy")
     def get_privacy(owner: str = Depends(principal)):
         return memory.status(owner)
 
     @app.patch("/v1/privacy")
     def patch_privacy(body: PrivacyInput, owner: str = Depends(principal)):
+        if body.memory_enabled and describe(sessions, settings, owner).get("guest"):
+            raise HTTPException(403, "Tạo tài khoản để có thể quản lý bộ nhớ sau khi hết phiên.")
         return memory.set_enabled(owner, body.memory_enabled)
 
     @app.delete("/v1/memory/long-term", status_code=202)
@@ -452,6 +432,46 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def deletion_status(owner: str = Depends(principal)):
         return memory.status(owner)["deletion"]
 
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or Settings()
+    engine = build_engine(settings.database_url)
+    sessions = make_session_factory(engine)
+    preferences = PreferenceService(sessions)
+    memory = MemoryService(sessions, engine, settings)
+    chat = ChatRuntime(sessions, preferences, memory, settings)
+
+    @asynccontextmanager
+    async def lifespan(_):
+        try:
+            async with chat.lifespan():
+                yield
+        finally:
+            engine.dispose()
+
+    app = FastAPI(title="HomeMatch F01", version="1.1", lifespan=lifespan)
+    app.state.sessions = sessions
+    app.state.chat = chat
+    app.state.memory = memory
+    chat.mount_mcp(app)
+    _register_middleware_and_errors(app, settings)
+    principal = _make_principal(sessions, settings)
+
+    @app.get("/healthz")
+    def health():
+        with engine.connect() as db:
+            db.execute(text("SELECT 1"))
+        return {"status": "ok"}
+
+    mount_a2a(app, chat.research_a2a, principal, settings.auth_origin)
+    mount_access(app, sessions, settings, principal)
+    mount_questions(app, chat.research, principal, settings)
+    _mount_auth(app, sessions, settings, principal)
+    _mount_conversations(app, sessions, preferences, chat, principal)
+    _mount_preferences(app, preferences, principal)
+    mount_geo(app, principal)
+    _mount_research(app, preferences, chat, principal)
+    _mount_privacy(app, sessions, settings, memory, principal)
     return app
 
 

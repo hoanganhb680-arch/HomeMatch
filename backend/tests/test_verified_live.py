@@ -13,6 +13,20 @@ pytestmark = [
 ]
 
 
+def assert_one_successful_decision(model, task):
+    # Every wire attempt is billable. A retry is permitted only after the
+    # original request expired before receiving response headers.
+    *failures, final = model.events
+    assert len(failures) <= 1
+    assert final["task"] == task and final["status"] == "OK", model.events
+    for event in failures:
+        assert event["task"] == task and event["status"] == "UNAVAILABLE"
+        assert event["failure"] in {"ReadTimeout", "TimeoutError"}
+        assert event["phase"] == "receive_response_headers"
+        assert "receive_response_headers_ms" not in event
+        assert event["key"] != final["key"]
+
+
 async def test_live_reader():
     model = ResearchModel(None, sources={"synthetic"})
     row = Lead(
@@ -29,8 +43,9 @@ async def test_live_reader():
         "Giá thuê nguyên căn 4,6 triệu/tháng. Phí dịch vụ bắt buộc 120 nghìn/người/tháng. Đặt cọc một tháng.",
     )
     print("reader", model.events)
+    assert_one_successful_decision(model, "read")
     assert len(rows) == 1 and rows[0].evidence == "UNCERTAIN_DETAIL"
-    assert "4,6" in rows[0].detail_price_quote
+    assert rows[0].detail_price_quote and "4,6" in rows[0].detail_price_quote
     assert rows[0].suggested_person_fee_vnd == 120000 and not rows[0].person_fee_vnd
 
 
@@ -45,4 +60,4 @@ async def test_live_planner():
         }
     )
     print("planner", model.events[-1], bool(plan))
-    assert len(model.events) == 1 and model.events[-1]["status"] == "OK"
+    assert_one_successful_decision(model, "plan")

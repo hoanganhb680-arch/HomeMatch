@@ -157,7 +157,7 @@ def interpret(row: Lead, body: str, claims: list[dict]) -> list[Lead]:
     results = []
     for subject, values in sorted(groups.items()):
         facts = defaultdict(dict)
-        for (kind, value, quote), fact in values.items():
+        for (kind, value, _quote), fact in values.items():
             facts[kind][value] = fact
         if facts["unavailable"]:
             continue

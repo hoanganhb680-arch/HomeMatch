@@ -218,6 +218,10 @@ def grade(case, run, events, snapshots, history):
             for k in (
                 "model_decisions",
                 "model_http_trace",
+                "header_wait_timeouts",
+                "quote_case_aligned",
+                "quote_rejection_reasons",
+                "search_review_failure_reason",
                 "logical_tool_calls",
                 "update_preferences",
                 "fallback",

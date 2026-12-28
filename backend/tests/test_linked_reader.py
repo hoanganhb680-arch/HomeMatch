@@ -3,6 +3,7 @@
 import asyncio
 import json
 
+import httpx
 import pytest
 from test_batch_binding import typed
 from test_source_scope import example
@@ -140,6 +141,40 @@ async def test_incomplete_or_contradictory_evidence_does_not_publish(monkeypatch
     await search.verify_pending(opportunistic=False)
     assert not search.snapshot()[0]["leads"]
     assert len(search.model.events) <= 3
+
+
+@pytest.mark.parametrize("available", [True, False])
+async def test_cancelled_provider_must_release_slot_before_retry(monkeypatch, available):
+    from app import research_local
+
+    actions = []
+
+    async def infer(self, task, data, schema):
+        actions.append("infer")
+        if len(actions) == 1:
+            raise TimeoutError
+        return {"ad1": {"actor": "CO_TENANT", "terms": "RESTRICTED"}}, {}
+
+    async def probe(request):
+        assert request.method == "GET" and request.url.path == "/slots"
+        assert request.url.params["fail_on_no_slot"] == "1" and not request.content
+        assert len(model.events) == 1
+        actions.append("probe")
+        if actions.count("probe") == 1:
+            return httpx.Response(503)
+        return httpx.Response(200 if available else 403)
+
+    monkeypatch.setattr(Loopback, "__call__", infer)
+    client = httpx.AsyncClient(transport=httpx.MockTransport(probe))
+    monkeypatch.setattr(research_local, "local_client", lambda: client)
+    model = ResearchModel(None, local=Loopback(1))
+    args = ("local_disposition", {"ad1": "text"}, disposition_schema(("ad1",)), lambda x: x)
+    async with local_pool():
+        assert await model.call(*args) is None
+        result = await model.call(*args, retry_transport=True)
+    assert actions == ["infer", "probe", "probe"] + (["infer"] if available else [])
+    assert (result is not None) == available
+    assert len(model.events) == (2 if available else 1)
 
 
 async def test_shared_slot_cancellation_no_attempt_or_lease_leak(monkeypatch):

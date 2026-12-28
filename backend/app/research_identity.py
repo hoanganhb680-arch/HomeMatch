@@ -31,7 +31,7 @@ def consolidate(rows: Iterable[Lead]) -> list[Lead]:
         )
         groups[key].append(row)
     results = []
-    for key, editions in groups.items():
+    for editions in groups.values():
         row = max(
             editions,
             key=lambda r: (

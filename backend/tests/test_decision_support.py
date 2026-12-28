@@ -21,6 +21,94 @@ def profile(cap=4_000_000, people=2):
     return {"items": items}
 
 
+@pytest.mark.parametrize(
+    "title,subject,kind,noun,wanted,accepted",
+    [
+        ("Phòng có gác", "Phòng có lối riêng", "ROOM", "Phòng", "ROOM", True),
+        ("Studio nội thất", "Studio cho thuê", "HOME", "Studio", "STUDIO", True),
+        ("Căn hộ mới", "Căn hộ thoáng", "HOME", "Căn hộ", "APARTMENT", True),
+        ("Căn hộ mới", "Phòng có lối riêng", "ROOM", "Phòng", "ROOM", False),
+        ("Phòng có gác", "Phòng có lối riêng", "HOME", "Phòng", "ROOM", False),
+        ("Phòng có gác", "Phòng có lối riêng", "ROOM", "Căn", "ROOM", False),
+        ("Phòng có gác", "Nhà có phòng ngủ", "ROOM", "phòng", "ROOM", False),
+        ("Phòng ngủ", "Phòng ngủ của căn hộ", "ROOM", "Phòng", "ROOM", False),
+        ("Phòng trọ ở ghép", "Phòng trọ ở ghép", "ROOM", "Phòng", "ROOM", False),
+        ("Phòng trọ studio", "Phòng trọ studio", "ROOM", "Phòng", "ROOM", False),
+        ("Căn hộ mới", "Căn hộ thoáng", "HOME", "Căn", "APARTMENT", False),
+        ("Studio mới", "Studio cho thuê", "HOME", "Studio", "APARTMENT", False),
+    ],
+)
+async def test_private_lease_needs_corroborated_catalog_type(
+    title, subject, kind, noun, wanted, accepted, monkeypatch
+):
+    from test_linked_reader import audit
+    from test_source_scope import example
+
+    monkeypatch.setenv("F02_READER_POLICY", "linked")
+    s = example()
+    s.document["items"]["property_type"] = known([wanted], strength="HARD")
+    row = lead(title=title, floor_area_m2=29)
+    body = f"{subject}. Giá thuê 3.500.000 đồng/tháng."
+    (read,) = await s.read_document(row, body)
+    s.rows[row.key] = read
+
+    async def infer(task, data, schema):
+        if task == "local_lease_audit":
+            return audit(data, line=1), {}
+        if task == "local_offer_state":
+            return {k: {"state": "PRIVATE", "dwelling": noun} for k in data}, {}
+        assert task == "local_entitlement"
+        return {k: {"kind": kind, "billing": "REGULAR", "dwelling": noun} for k in data}, {}
+
+    s.model.local = infer
+    await s.verify_pending(opportunistic=False)
+    (result,) = s._assess_inventory()
+    assert (result.match_group == "MATCHES_LISTING") is accepted
+    if accepted:
+        finding = next(f for f in result.criteria_findings if f.field == "property_type")
+        assert finding.observed == wanted and finding.excerpt in body
+    else:
+        assert result.published_property_type != wanted
+
+
+async def test_single_refinement_reserves_decisions_for_validation(monkeypatch):
+    monkeypatch.setenv("F02_READER_POLICY", "linked")
+    s = Search(
+        None,
+        "Huế",
+        {"items": {"property_type": known(["ROOM"], strength="HARD")}},
+        "normalized",
+        None,
+        None,
+    )
+    s.steps = [{"operation": "eno", "status": "OK"}]
+
+    async def infer(*args):
+        pytest.fail("no choice needs a model")
+
+    s.model.local = infer
+    await s.replan(s.snapshot()[0], {"detail": 4, "discovery": 2})
+    assert len(s.queue["refine"]) == 1 and not s.model.events
+
+
+def test_limited_review_prioritizes_affordable_over_shorter_overage(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.research_linked import select_packet
+
+    s = Search(4_000_000, "", {"items": {}}, "normalized", None, None)
+    monkeypatch.setattr(s, "verification_impact", lambda urls: {})
+
+    def check(rent, length):
+        doc = SimpleNamespace(row=lead(rent_vnd=rent))
+        return SimpleNamespace(
+            other_rates=(), entry=SimpleNamespace(doc=doc, full_text="x" * length)
+        )
+
+    candidates = {"1": check(4_800_000, 45), "2": check(3_900_000, 70)}
+    assert list(select_packet(candidates, s, s.model, 75)) == ["2"]
+
+
 def unit(key="a", **kwargs):
     values = {
         "url": f"https://example.org/{key}",

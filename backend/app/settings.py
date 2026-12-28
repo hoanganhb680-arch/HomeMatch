@@ -30,6 +30,9 @@ class Settings:
     )
     openai_strategy: str = field(default_factory=lambda: os.getenv("OPENAI_STRATEGY", "provider"))
     prompt_variant: str = field(default_factory=lambda: os.getenv("F01_PROMPT_VARIANT", "examples"))
+    narrow_deferred_review: bool = field(
+        default_factory=lambda: os.getenv("F01_NARROW_DEFERRED_REVIEW") == "1"
+    )
     mcp_internal_key: str = field(
         default_factory=lambda: os.getenv(
             "MCP_INTERNAL_KEY", "homematch-compose-local-development"

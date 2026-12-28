@@ -1,0 +1,223 @@
+"""Personal accounts keep their original guest owner, including all search bindings."""
+
+import secrets
+import time
+from uuid import uuid4
+
+from fastapi import Depends, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import delete, select, update
+from sqlalchemy.exc import IntegrityError
+
+from .auth import (
+    COOKIE_NAME,
+    DEMO_ACCOUNTS,
+    PRIMARY_DEMO_ACCOUNT,
+    SESSION_SECONDS,
+    authenticate,
+    hash_password,
+    login,
+    logout,
+    new_session,
+    password_matches,
+    token_hash,
+)
+from .db import Account, LoginSession, PersonalAccess, Privacy, lock_account
+
+
+class Credentials(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    account: str = Field(min_length=1, max_length=60)
+    password: str = Field(min_length=1, max_length=200, repr=False)
+
+
+class Registration(Credentials):
+    account: str = Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9._-]{2,59}$")
+    password: str = Field(min_length=15, max_length=200, repr=False)
+
+    @field_validator("account")
+    @classmethod
+    def canonical_name(cls, value):
+        return value.lower()
+
+
+class Recovery(Registration):
+    code: str = Field(min_length=1, max_length=128, repr=False)
+
+
+class Confirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    password: str = Field(min_length=1, max_length=200, repr=False)
+
+
+def describe(sessions, settings, owner):
+    info = {"account": owner, "model_mode": settings.model_mode}
+    with sessions() as db:
+        access = db.get(PersonalAccess, owner)
+        if access:
+            info.update(
+                display_name=access.username or "Khách", personal=True, guest=not access.username
+            )
+        elif settings.demo_username:
+            info["display_name"] = settings.demo_username
+    return info
+
+
+def issue_code(access):
+    code = secrets.token_urlsafe(32)
+    access.recovery_hash = token_hash(code)
+    return code
+
+
+def mount_access(app, sessions, settings, principal):
+    def issue_cookie(response, token):
+        response.set_cookie(
+            COOKIE_NAME,
+            token,
+            max_age=SESSION_SECONDS,
+            httponly=True,
+            secure=settings.secure_cookie,
+            samesite="strict",
+        )
+
+    def anonymous(request):
+        if settings.demo_username:
+            raise HTTPException(403, "Chế độ thử nghiệm riêng.")
+        if authenticate(sessions, request.cookies.get(COOKIE_NAME)):
+            raise HTTPException(409, "Hãy thoát phiên hiện tại trước.")
+
+    def current(db, owner, request):
+        # Recheck after locking so a reset cannot race an already authenticated write.
+        account = lock_account(db, owner)
+        key = token_hash(request.cookies[COOKIE_NAME])
+        active = db.get(LoginSession, key)
+        if (
+            not account
+            or not active
+            or active.owner_id != owner
+            or active.expires_at <= time.time()
+        ):
+            raise HTTPException(401)
+        return account, key
+
+    @app.post("/v1/auth/login")
+    def sign_in(body: Credentials, request: Request, response: Response):
+        handle = body.account
+        if settings.demo_username is not None:
+            handle = PRIMARY_DEMO_ACCOUNT if handle == settings.demo_username else None
+        result = login(sessions, handle, body.password)
+        if not result:
+            raise HTTPException(401, "Tài khoản hoặc mật khẩu không đúng.")
+        owner, token = result
+        logout(sessions, request.cookies.get(COOKIE_NAME))
+        issue_cookie(response, token)
+        return describe(sessions, settings, owner)
+
+    @app.post("/v1/auth/guest")
+    def guest(request: Request, response: Response):
+        anonymous(request)
+        owner = str(uuid4())
+        with sessions.begin() as db:
+            db.add(Account(id=owner, password_hash=hash_password(secrets.token_urlsafe(32))))
+            db.flush()
+            db.add(Privacy(owner_id=owner))
+            db.add(PersonalAccess(owner_id=owner))
+            token = new_session(db, owner)
+        issue_cookie(response, token)
+        return describe(sessions, settings, owner)
+
+    @app.post("/v1/auth/register")
+    def register(
+        body: Registration, request: Request, response: Response, owner: str = Depends(principal)
+    ):
+        if settings.demo_username or body.account in DEMO_ACCOUNTS:
+            raise HTTPException(409, "Tên tài khoản không khả dụng.")
+        digest = hash_password(body.password)
+        try:
+            with sessions.begin() as db:
+                account, _ = current(db, owner, request)
+                access = db.get(PersonalAccess, owner)
+                if not access or access.username is not None:
+                    raise HTTPException(403)
+                access.username = body.account
+                account.password_hash = digest
+                code = issue_code(access)
+                db.execute(delete(LoginSession).where(LoginSession.owner_id == owner))
+                token = new_session(db, owner)
+        except IntegrityError as error:
+            raise HTTPException(409, "Tên tài khoản không khả dụng.") from error
+        issue_cookie(response, token)
+        return {"recovery_code": code, "session": describe(sessions, settings, owner)}
+
+    @app.post("/v1/auth/recovery-code")
+    def regenerate(body: Confirmation, request: Request, owner: str = Depends(principal)):
+        with sessions.begin() as db:
+            account, _ = current(db, owner, request)
+            access = db.get(PersonalAccess, owner)
+            if (
+                not access
+                or not access.username
+                or not password_matches(body.password, account.password_hash)
+            ):
+                raise HTTPException(403)
+            return {"recovery_code": issue_code(access)}
+
+    @app.post("/v1/auth/recover")
+    def recover(body: Recovery, request: Request):
+        anonymous(request)
+        with sessions.begin() as db:
+            owner = db.scalar(
+                select(PersonalAccess.owner_id).where(PersonalAccess.username == body.account)
+            )
+            account = lock_account(db, owner) if owner else None
+            # Consuming a code and invalidating sessions are one conditional write.
+            if (
+                not account
+                or db.execute(
+                    update(PersonalAccess)
+                    .where(
+                        PersonalAccess.owner_id == owner,
+                        PersonalAccess.recovery_hash == token_hash(body.code),
+                    )
+                    .values(recovery_hash=None)
+                ).rowcount
+                != 1
+            ):
+                raise HTTPException(400, "Tên tài khoản hoặc mã khôi phục không đúng.")
+            account.password_hash = hash_password(body.password)
+            db.execute(delete(LoginSession).where(LoginSession.owner_id == owner))
+        return {"status": "SUCCESS"}
+
+    @app.get("/v1/auth/sessions")
+    def active_sessions(request: Request, owner: str = Depends(principal)):
+        with sessions() as db:
+            key = token_hash(request.cookies[COOKIE_NAME])
+            rows = db.scalars(
+                select(LoginSession)
+                .where(LoginSession.owner_id == owner, LoginSession.expires_at > time.time())
+                .order_by(LoginSession.expires_at.desc())
+            )
+            return {
+                "sessions": [
+                    {
+                        "id": token_hash(s.token_hash),
+                        "current": s.token_hash == key,
+                        "expires_at": s.expires_at,
+                    }
+                    for s in rows
+                ]
+            }
+
+    @app.delete("/v1/auth/sessions/{reference}")
+    def revoke(reference: str, request: Request, owner: str = Depends(principal)):
+        with sessions.begin() as db:
+            _, key = current(db, owner, request)
+            rows = db.scalars(
+                select(LoginSession).where(
+                    LoginSession.owner_id == owner, LoginSession.token_hash != key
+                )
+            )
+            for row in rows:
+                if reference == "others" or token_hash(row.token_hash) == reference:
+                    db.delete(row)
+        return {"status": "SUCCESS"}

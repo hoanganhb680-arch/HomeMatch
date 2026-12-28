@@ -13,6 +13,7 @@ def test_no_new_reader_call_when_past_timings_exceed_remaining_deadline(monkeypa
     from app.research_runtime import JobResearchHooks
 
     job = SimpleNamespace(
+        execution={},
         deadline=time.time() + 15,
         report={
             "read_until": time.time() + 1,
@@ -28,6 +29,7 @@ def test_no_new_reader_call_when_past_timings_exceed_remaining_deadline(monkeypa
     job.report["read_until"] = time.time() + 10
     assert hooks.reserve_model("local_screen", "b")
     assert not hooks.reserve_model("local_screen", "b")
+    assert job.execution["spent"]["model"] == 2
 
 
 async def test_reader_budget_stops_at_parent_and_records_failed_screen(monkeypatch):
@@ -44,7 +46,9 @@ async def test_reader_budget_stops_at_parent_and_records_failed_screen(monkeypat
         await asyncio.sleep(1)
         raise AssertionError("the parent window elapsed before this response")
 
-    job = SimpleNamespace(deadline=time.time() + 1, report={"read_until": time.time() + 0.15})
+    job = SimpleNamespace(
+        execution={}, deadline=time.time() + 1, report={"read_until": time.time() + 0.15}
+    )
     hooks = JobResearchHooks(None, None, None, None)
     monkeypatch.setattr(hooks, "locked", lambda: nullcontext(job))
     reader = ResearchModel(hooks, local=slow)
@@ -72,6 +76,7 @@ async def test_late_provider_response_is_charged_but_never_replayed(monkeypatch)
             return {"1": {"kind": "UNIT", "quote": "Apartment"}}, {}
 
     job = SimpleNamespace(
+        execution={},
         deadline=time.time() + 10,
         report={"read_until": time.time() + JOURNAL_RESERVE_SECONDS + 0.1},
     )

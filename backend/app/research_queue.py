@@ -31,7 +31,7 @@ class Scope(Strict):
 @lru_cache(maxsize=32)
 def scope_schema(indices: tuple[str, ...]):
     """Constrain the response to exactly the documents that fit this call."""
-    return create_model("Screening", __base__=Strict, **{i: (Scope, ...) for i in indices})
+    return create_model("Screening", __base__=Strict, **dict.fromkeys(indices, (Scope, ...)))
 
 
 # Reserve space for one quoted result per item inside the local decoder's token cap.
@@ -117,7 +117,7 @@ class Recovery(Strict):
 
 @lru_cache(maxsize=32)
 def recovery_schema(keys):
-    return create_model("OfferReview", __base__=Strict, **{k: (Recovery, ...) for k in keys})
+    return create_model("OfferReview", __base__=Strict, **dict.fromkeys(keys, (Recovery, ...)))
 
 
 @lru_cache(maxsize=32)
@@ -125,7 +125,7 @@ def price_review_schema(keys):
     return create_model(
         "PriceReview",
         __base__=Strict,
-        **{k: (Literal["FIXED", "NONE", "REJECT"], ...) for k in keys},
+        **dict.fromkeys(keys, (Literal["FIXED", "NONE", "REJECT"], ...)),
     )
 
 
@@ -145,13 +145,13 @@ def tariff_schema(keys):
     return create_model(
         "TariffReview",
         __base__=Strict,
-        **{
-            k: (
+        **dict.fromkeys(
+            keys,
+            (
                 Literal["WANTED", "WITHDRAWN", "SHARE", "RESTRICTED", "OTHER", "FIXED", "NONE"],
                 ...,
-            )
-            for k in keys
-        },
+            ),
+        ),
     )
 
 
@@ -160,7 +160,7 @@ def vacancy_schema(keys):
     return create_model(
         "VacancyReview",
         __base__=Strict,
-        **{k: (Literal["BLOCKED", "UNSTATED", "OPEN"], ...) for k in keys},
+        **dict.fromkeys(keys, (Literal["BLOCKED", "UNSTATED", "OPEN"], ...)),
     )
 
 
@@ -169,7 +169,9 @@ def tenure_schema(keys):
     return create_model(
         "TenureReview",
         __base__=Strict,
-        **{k: (Literal["DWELLING", "SHARED", "TERMS", "UNAVAILABLE", "OTHER"], ...) for k in keys},
+        **dict.fromkeys(
+            keys, (Literal["DWELLING", "SHARED", "TERMS", "UNAVAILABLE", "OTHER"], ...)
+        ),
     )
 
 
@@ -178,7 +180,7 @@ def catalog_schema(keys):
     return create_model(
         "CatalogReview",
         __base__=Strict,
-        **{k: (Literal["NONE", "AMOUNT", "CONFLICT", "UNCLEAR"], ...) for k in keys},
+        **dict.fromkeys(keys, (Literal["NONE", "AMOUNT", "CONFLICT", "UNCLEAR"], ...)),
     )
 
 

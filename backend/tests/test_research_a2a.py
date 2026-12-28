@@ -134,6 +134,10 @@ def test_p01_commits_same_task_replayed_by_a2a_and_worker_returns_artifact(clien
         assert task["id"] == run_id == result["research_job_id"]
         assert task["status"]["state"] == "TASK_STATE_COMPLETED"
         assert task["artifacts"][0]["parts"][0]["data"]["sources"][0]["name"] == "fixture"
+        ref = {"id": run_id}
+        assert rpc(chat, "CancelTask", ref)["error"]["code"] == -32002
+        assert rpc(chat, "GetTask", ref)["result"] == task
+        assert rpc(chat, "SendMessage", args)["result"]["task"] == task
         assert len(observed) == 1
         with alice.app.state.sessions() as db:
             assert db.scalar(select(func.count()).select_from(ResearchJob)) == 1

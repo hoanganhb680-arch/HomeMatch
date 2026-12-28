@@ -8,10 +8,19 @@ from datetime import UTC, datetime
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import and_, func, or_, select, text, update
 
+from .coordinator import (
+    ACTIVE,
+    HomeMatchCoordinator,
+    ResearchError,
+    SearchIntent,
+    check_path,
+    snapshot_digest,
+)
 from .db import ResearchJob, Run, Snapshot, lock_account, uid
 from .domain import budget_basis
 from .elicitation import Update
 from .preferences import fingerprint
+from .research_a2a import ResearchA2A
 from .research_local import local_pool
 from .research_pilot import discover
 from .research_plan import compile_search
@@ -19,24 +28,15 @@ from .research_reassessment import eligible_report, reassess
 from .research_runtime import (
     JobResearchHooks,
     activity,
-    configured_engine,
     decision_support,
     evidence_version,
 )
 
 logger = logging.getLogger(__name__)
 REPORT_TTL = 24 * 3600
-JOB_DEADLINE = 120
 READ_TIMEOUT = 45
 MAX_READERS = 2
-ACTIVE = {"QUEUED", "READING"}
 _ADVANCE_QUEUE = object()
-
-
-class ResearchError(Exception):
-    def __init__(self, status, code, message):
-        super().__init__(message)
-        self.http_status, self.code = status, code
 
 
 PUBLIC_REPORT_FIELDS = frozenset(
@@ -84,7 +84,11 @@ def visible_research(job, current_versions):
         engine = job.report.get("engine", "baseline")
         return {"status": status} if engine == "baseline" else {"status": status, "engine": engine}
     visible = job.report if status in {"COMPLETED", "FAILED"} else {}
-    return {**{k: v for k, v in visible.items() if k in PUBLIC_REPORT_FIELDS}, "status": status}
+    view = {k: v for k, v in visible.items() if k in PUBLIC_REPORT_FIELDS}
+    options = visible.get("audit", {}).get("region_options")
+    if status == "COMPLETED" and options:
+        view["region_options"] = options
+    return dict(view, status=status)
 
 
 def search_inputs(profile):
@@ -170,6 +174,8 @@ class ChatResearch:
     def __init__(self, sessions, preferences):
         self.sessions = sessions
         self.preferences = preferences
+        self.coordinator = HomeMatchCoordinator(self)
+        self.a2a = ResearchA2A(self)
 
     def profile(self, db, owner, search_id):
         return self.preferences.snapshot(self.preferences.rows(db, owner, search_id))
@@ -249,44 +255,30 @@ class ChatResearch:
         return None, []
 
     def submit_snapshot(
-        self, db, owner, request_id, snapshot, expected, *, run_id=None, trial_inputs=None
+        self,
+        db,
+        owner,
+        request_id,
+        snapshot,
+        expected,
+        *,
+        run_id=None,
+        trial_inputs=None,
+        operation_id=None,
+        intent=None,
     ):
-        versions = self.profile(db, owner, snapshot.search_id)["versions"]
-        existing = db.scalar(
-            select(ResearchJob).where(
-                ResearchJob.owner_id == owner, ResearchJob.request_id == request_id
-            )
-        )
-        if existing:
-            if (
-                existing.origin not in {"CHAT", "A2A"}
-                or existing.snapshot_id != snapshot.id
-                or existing.inputs != (trial_inputs or {})
-                or existing.versions != expected
-            ):
-                raise ResearchError(409, "REQUEST_CONFLICT", "Mã yêu cầu đã được sử dụng.")
-            return self.receipt(existing, versions)
-        if expected != snapshot.document["versions"] or expected != versions:
-            raise ResearchError(409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi trước khi tìm.")
-        if run_id is None:
-            self.check_capacity(db, owner)
-        job = ResearchJob(
-            id=run_id or uid(),
-            owner_id=owner,
-            search_id=snapshot.search_id,
+        if intent is None and (run_id or trial_inputs):
+            intent = SearchIntent("CHAT" if run_id else "A2A", trial_inputs or {})
+        return self.coordinator.accept(
+            db,
+            owner,
+            request_id,
+            snapshot,
+            expected,
             run_id=run_id,
-            snapshot_id=snapshot.id,
-            versions=expected,
-            request_id=request_id,
-            inputs=trial_inputs or {},
-            fingerprint=fingerprint(["A2A", snapshot.id, expected, trial_inputs or {}]),
-            origin="CHAT" if run_id else "A2A",
-            report={"engine": configured_engine()},
-            deadline=time.time() + JOB_DEADLINE,
+            operation_id=operation_id,
+            intent=intent,
         )
-        db.add(job)
-        db.flush()
-        return self.receipt(job, versions)
 
     def receipt(self, job, current_versions, *, details=True):
         view = visible_research(job, current_versions)
@@ -324,58 +316,55 @@ class ChatResearch:
     ):
         with self.sessions.begin() as db:
             lock_account(db, owner)
-            if trial:
-                previous = self.owned(db, owner, trial[0])
-                search_id, origin = previous.search_id, "TRIAL"
-            if refresh:
-                previous = self.owned(db, owner, refresh)
-                search_id, inputs = previous.search_id, previous.inputs
-                origin = previous.origin if previous.origin != "CHAT" else "REFRESH"
-                # The one-off request belongs only to its original snapshot. Even
-                # its form overrides may refer to a now superseded cost basis.
-                if "trial_changes" in inputs:
-                    origin, inputs = "REFRESH", {}
-            if not self.preferences.owned_search(db, owner, search_id):
-                raise ResearchError(403, "FORBIDDEN", "Không có quyền đọc hồ sơ.")
-            signature = fingerprint([search_id, origin, inputs, expected, trial or refresh])
-            previous = db.scalar(
-                select(ResearchJob).where(
-                    ResearchJob.owner_id == owner, ResearchJob.request_id == request_id
-                )
-            )
-            profile = self.profile(db, owner, search_id)
-            if previous:
-                if previous.fingerprint != signature:
-                    raise ResearchError(
-                        409, "REQUEST_CONFLICT", "Mã yêu cầu đã được dùng cho lượt tìm khác."
-                    )
-                return self.receipt(previous, profile["versions"])
-            if expected is not None and expected != profile["versions"]:
-                raise ResearchError(409, "VERSION_CONFLICT", "Hồ sơ đã thay đổi trước khi tìm.")
-            if trial:
-                source = self.owned(db, owner, trial[0])
-                inputs = self.trial_inputs(source, profile, trial[1])
-            self.check_capacity(db, owner)
-            snapshot = Snapshot(id=uid(), owner_id=owner, search_id=search_id, document=profile)
-            db.add(snapshot)
-            db.flush()
-            job = ResearchJob(
-                owner_id=owner,
+            return self.coordinator.submit(
+                db,
+                owner,
+                request_id,
+                expected,
                 search_id=search_id,
-                snapshot_id=snapshot.id,
-                request_id=request_id,
-                fingerprint=signature,
+                inputs=inputs,
                 origin=origin,
-                inputs=inputs or {},
-                report={"engine": configured_engine()},
-                versions=profile["versions"],
-                deadline=time.time() + JOB_DEADLINE,
+                refresh=refresh,
+                trial=trial,
             )
-            db.add(job)
-            db.flush()
-            return self.receipt(job, profile["versions"])
+
+    def waiting(self, owner, job_id):
+        # Only a hint to keep waiting. Always recheck under the account lock
+        # before publishing a result, cancellation or a terminal transition.
+        with self.sessions() as db:
+            row = db.execute(
+                select(ResearchJob.search_id, ResearchJob.versions).where(
+                    ResearchJob.owner_id == owner,
+                    ResearchJob.id == job_id,
+                    ResearchJob.status.in_(ACTIVE),
+                    ResearchJob.deadline > time.time(),
+                )
+            ).first()
+            return (
+                row is not None
+                and self.profile(db, owner, row.search_id)["versions"] == row.versions
+            )
+
+    def by_request(self, owner, search_id, request_id):
+        with self.sessions.begin() as db:
+            lock_account(db, owner)
+            job = self.coordinator.by_root(db, owner, request_id)
+            if (
+                job is None
+                or job.search_id != search_id
+                or not self.preferences.owned_search(db, owner, search_id)
+            ):
+                raise ResearchError(404, "NOT_FOUND", "Chưa tìm thấy lượt tìm này.")
+            versions = self.profile(db, owner, search_id)["versions"]
+            return self.reconciled_receipt(job, versions)
+
+    def reconciled_receipt(self, job, versions):
+        """The account lock is held by the caller, including on redelivery."""
+        self.close_if_invalid(job, versions)
+        return self.receipt(job, versions)
 
     def get(self, owner, job_id, *, cancel=False, require_active=False):
+        error = None
         with self.sessions.begin() as db:
             lock_account(db, owner)
             job = self.owned(db, owner, job_id)
@@ -384,12 +373,15 @@ class ChatResearch:
             if require_active:
                 visible = visible_research(job, versions)["status"]
                 if visible in {"STALE", "EXPIRED"}:
-                    raise ResearchError(404, "FORBIDDEN", "Task not found")
-                if visible not in ACTIVE:
-                    raise ResearchError(409, "NOT_CANCELABLE", "Task is no longer cancelable")
+                    error = ResearchError(404, "FORBIDDEN", "Task not found")
+                elif visible not in ACTIVE:
+                    error = ResearchError(409, "NOT_CANCELABLE", "Task is no longer cancelable")
             if cancel and job.status in ACTIVE:
                 self.finish(job, "CANCELLED")
-            return self.receipt(job, versions)
+            if not error:
+                return self.receipt(job, versions)
+        # An unsuccessful cancellation must not roll back deadline reconciliation.
+        raise error
 
     def reassess(self, owner, job_id, expected):
         with self.sessions.begin() as db:
@@ -434,7 +426,58 @@ class ChatResearch:
             }
 
     @staticmethod
+    def valid_snapshot(db, job):
+        snapshot = db.get(Snapshot, job.snapshot_id)
+        expected = job.execution.get("snapshot_digest")
+        if expected:
+            try:
+                check_path(job.execution.get("path"))
+            except ResearchError:
+                return False
+            if job.execution.get("next") != ("READ" if job.status == "READING" else "CLAIM"):
+                return False
+        return bool(
+            snapshot
+            and snapshot.owner_id == job.owner_id
+            and snapshot.search_id == job.search_id
+            and snapshot.document.get("versions") == job.versions
+            and (not expected or expected == snapshot_digest(snapshot, job.inputs))
+        )
+
+    @staticmethod
+    def interrupt_attempts(job):
+        report = dict(job.report)
+        for key in ("publisher_actions", "model_actions"):
+            if key in report:
+                report[key] = [
+                    dict(a, status="INTERRUPTED") if a["status"] == "STARTED" else a
+                    for a in report[key]
+                ]
+        job.report = report
+        job.execution = dict(
+            job.execution,
+            interrupted=sum(
+                a["status"] == "INTERRUPTED"
+                for key in ("publisher_actions", "model_actions")
+                for a in report.get(key, ())
+            ),
+        )
+
+    @staticmethod
     def finish(job, status, report=None, expires_at=None):
+        if job.status not in ACTIVE:
+            return
+        ChatResearch.interrupt_attempts(job)
+        job.execution = dict(
+            job.execution,
+            next="CLOSED",
+            receipt={
+                "status": status,
+                "job_id": job.id,
+                "versions": job.versions,
+                "complete": status == "COMPLETED" and not (report or {}).get("incomplete", False),
+            },
+        )
         if report is None and job.report.get("publisher_actions"):
             # Keep only aggregate spend after cancellation or invalidation.
             report = {
@@ -543,12 +586,7 @@ class ChatResearch:
             now = time.time()
             discarded = _ADVANCE_QUEUE if job_id is None else None
             snapshot = db.get(Snapshot, job.snapshot_id)
-            if (
-                not snapshot
-                or snapshot.owner_id != owner
-                or snapshot.search_id != job.search_id
-                or snapshot.document.get("versions") != job.versions
-            ):
+            if not self.valid_snapshot(db, job) or job.execution.get("next") == "CLOSED":
                 self.finish(job, "FAILED")
                 return discarded
             if self.close_if_invalid(job, self.profile(db, owner, job.search_id)["versions"]):
@@ -556,10 +594,17 @@ class ChatResearch:
             plan = compile_search(snapshot.document, job.origin, job.inputs)
             area, ceiling, document = plan.query, plan.ceiling, plan.document
             engine = job.report.get("engine", "baseline")
-            until = min(job.deadline, job.report.get("read_until", now + READ_TIMEOUT))
+            until = min(
+                job.deadline,
+                job.report.get("read_until", now + READ_TIMEOUT),
+                job.execution.get("read_until", job.deadline),
+            )
             if until <= now or job.attempts >= 2:
                 self.finish_interrupted(job, reason="DEADLINE" if until <= now else "RETRY_LIMIT")
                 return discarded
+            if job.attempts:
+                self.interrupt_attempts(job)
+            job.execution = dict(job.execution, next="READ", read_until=until)
             job.status, job.lease = "READING", uid()
             job.lease_until = now + 8
             job.report = dict(
@@ -594,14 +639,11 @@ class ChatResearch:
         hooks = JobResearchHooks(self, job_id, owner, token, read_deadline=deadline)
 
         def source_finished(source):
-            with self.sessions.begin() as db:
-                lock_account(db, owner)
-                job = self.owned(db, owner, job_id)
-                if job.lease == token:
-                    progress = [
-                        s for s in job.report.get("progress", []) if s["name"] != source["name"]
-                    ]
-                    job.report = dict(job.report, progress=[*progress, source])
+            with hooks.locked() as job:
+                progress = [
+                    s for s in job.report.get("progress", []) if s["name"] != source["name"]
+                ]
+                job.report = dict(job.report, progress=[*progress, source])
 
         read = asyncio.create_task(
             discover(
@@ -655,7 +697,11 @@ class ChatResearch:
             if job.lease == token and job.lease_until > time.time():
                 if self.close_if_invalid(job, self.profile(db, owner, job.search_id)["versions"]):
                     return True
-                if expires is not None and expires <= time.time():
+                if not self.valid_snapshot(db, job):
+                    self.finish(job, "FAILED")
+                elif time.time() >= deadline:
+                    self.finish_interrupted(job, reason="DEADLINE")
+                elif expires is not None and expires <= time.time():
                     self.finish(job, "EXPIRED")
                 else:
                     actions = job.report.get("publisher_actions", [])

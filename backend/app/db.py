@@ -42,6 +42,14 @@ class Account(Base):
     password_hash: Mapped[str] = mapped_column(String(256))
 
 
+class PersonalAccess(Base):
+    __tablename__ = "personal_access"
+
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), primary_key=True)
+    username: Mapped[str | None] = mapped_column(String(60), unique=True)
+    recovery_hash: Mapped[str | None] = mapped_column(String(64))
+
+
 class LoginSession(Base):
     __tablename__ = "login_sessions"
 
@@ -127,6 +135,7 @@ class Run(Base):
     memory_consent_revision: Mapped[int | None] = mapped_column(Integer)
     result: Mapped[dict] = mapped_column(Json, default=dict)
     counters: Mapped[dict] = mapped_column(Json, default=dict)
+    execution: Mapped[dict] = mapped_column(Json, default=dict, server_default="{}")
     created_at: Mapped[float] = mapped_column(Float, default=time.time)
 
 
@@ -194,8 +203,22 @@ class ResearchJob(Base):
     lease: Mapped[str | None] = mapped_column(String(36))
     lease_until: Mapped[float | None] = mapped_column(Float)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
+    execution: Mapped[dict] = mapped_column(Json, default=dict, server_default="{}")
     report: Mapped[dict] = mapped_column(Json, default=dict)
     expires_at: Mapped[float | None] = mapped_column(Float, index=True)
+
+
+class ResearchBinding(Base):
+    """A wire message can be replayed but never redirected to another effect."""
+
+    __tablename__ = "research_bindings"
+    owner_id: Mapped[str] = mapped_column(ForeignKey("accounts.id"), primary_key=True)
+    message_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    is_root: Mapped[bool] = mapped_column(default=False)
+    job_id: Mapped[str] = mapped_column(
+        ForeignKey("research_jobs.id", ondelete="CASCADE"), index=True
+    )
+    snapshot_id: Mapped[str] = mapped_column(ForeignKey("profile_snapshots.id"))
 
 
 class Privacy(Base):

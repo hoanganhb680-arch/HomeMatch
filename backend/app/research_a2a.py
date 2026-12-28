@@ -10,7 +10,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr, ValidationError
 
 from .auth import COOKIE_NAME
-from .chat_research import ACTIVE, ResearchError
+from .coordinator import ACTIVE, ResearchError, SearchIntent
 from .db import Snapshot, lock_account
 from .domain import Versions
 
@@ -24,6 +24,7 @@ class WireModel(BaseModel):
 
 class SnapshotRequest(WireModel):
     profile_snapshot_ref: UUID
+    operation_id: UUID | None = None
     versions: Versions
 
 
@@ -91,7 +92,7 @@ def agent_card(url):
                 "name": "Tìm tin thuê nhà",
                 "description": (
                     "Send one JSON data part with profile_snapshot_ref (UUID) and versions "
-                    "(current_search and persistent). Use a UUID messageId to replay a request."
+                    "(current_search and persistent). Replay with the same UUID messageId. Supply a stable UUID operation_id to correlate new deliveries."
                 ),
                 "tags": ["housing", "research"],
             }
@@ -139,17 +140,28 @@ class ResearchA2A:
     def __init__(self, research):
         self.research = research
 
-    def enqueue_chat(self, db, run, snapshot, *, trial_inputs=None):
+    def enqueue_chat(self, db, run, snapshot, *, root, trial_inputs=None, trial=None):
+        return self.enqueue(
+            db,
+            run.owner_id,
+            root,
+            snapshot,
+            run_id=run.id,
+            intent=SearchIntent("CHAT", trial_inputs or {}, trial),
+        )
+
+    def enqueue(self, db, owner, root, snapshot, *, intent, run_id=None):
         params = SendMessage.model_validate(
             {
                 "message": {
-                    "messageId": run.id,
+                    "messageId": run_id or root,
                     "role": "ROLE_USER",
                     "contextId": snapshot.search_id,
                     "parts": [
                         {
                             "data": {
                                 "profile_snapshot_ref": snapshot.id,
+                                "operation_id": root,
                                 "versions": snapshot.document["versions"],
                             }
                         }
@@ -159,9 +171,9 @@ class ResearchA2A:
             }
         )
         db.flush()
-        return self.accept(db, run.owner_id, params, run_id=run.id, trial_inputs=trial_inputs)
+        return self.accept(db, owner, params, run_id=run_id, intent=intent)
 
-    def accept(self, db, owner, params, *, run_id=None, trial_inputs=None):
+    def accept(self, db, owner, params, *, run_id=None, intent=None):
         """The caller holds the account lock until both snapshot and acceptance commit."""
         message = params.message
         request = message.parts[0].data
@@ -177,7 +189,8 @@ class ResearchA2A:
             snapshot,
             request.versions.model_dump(),
             run_id=run_id,
-            trial_inputs=trial_inputs,
+            intent=intent,
+            operation_id=str(request.operation_id) if request.operation_id else None,
         )
 
     def submit(self, owner, params):
@@ -194,7 +207,8 @@ class ResearchA2A:
             receipt = await run_in_threadpool(self.submit, owner, request)
             while not request.configuration.returnImmediately and receipt["status"] in ACTIVE:
                 await asyncio.sleep(0.25)
-                receipt = await run_in_threadpool(self.research.get, owner, receipt["id"])
+                if not await run_in_threadpool(self.research.waiting, owner, receipt["id"]):
+                    receipt = await run_in_threadpool(self.research.get, owner, receipt["id"])
             return {"task": task_view(receipt)}
         if method == "GetTask":
             ref = GetTask.model_validate(params)

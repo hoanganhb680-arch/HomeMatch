@@ -1,0 +1,194 @@
+[
+  {
+    "name": "GeminiReply",
+    "args": {
+      "information_answer": [],
+      "reply_text": "Chào bạn, mình đã ghi nhận nhu cầu tìm phòng trọ tại Cầu Giấy. Để tìm được căn phù hợp nhất, bạn cho mình biết mức tiền thuê tối đa bạn có thể chi trả là bao nhiêu?",
+      "search_decision": "WAIT_FOR_CLARIFICATION",
+      "questions": [
+        {
+          "text": "Bạn muốn chi tối đa bao nhiêu tiền thuê mỗi tháng cho phòng trọ này?",
+          "field": "budget.max",
+          "expense": {
+            "component": "mức tiền thuê tối đa",
+            "basis": "RENT_ONLY"
+          },
+          "kind": "CORE"
+        }
+      ],
+      "rental_context": {
+        "noun": "phòng",
+        "action": "tìm"
+      },
+      "preference_patch": [
+        {
+          "basis": "STATED",
+          "field": "property_type",
+          "value": [
+            "ROOM"
+          ],
+          "op": "SET",
+          "evidence_text": "phòng trọ ở Cầu Giấy",
+          "scope": "CURRENT_SEARCH",
+          "strength": "HARD"
+        },
+        {
+          "value": "Cầu Giấy",
+          "op": "SET",
+          "field": "location.area",
+          "basis": "STATED",
+          "evidence_text": "Cầu Giấy",
+          "scope": "CURRENT_SEARCH",
+          "strength": "HARD"
+        }
+      ],
+      "housing_choices": [
+        {
+          "option": "ROOM",
+          "detail": "phòng trọ"
+        }
+      ],
+      "listing_request_quote": {
+        "turn": "CURRENT",
+        "instruction": "Hỏi mình mức tiền thuê tối đa rồi hãy tìm nhé."
+      }
+    }
+  },
+  {
+    "name": "GeminiReply",
+    "args": {
+      "reply_text": "",
+      "information_answer": [],
+      "housing_choices": [
+        {
+          "detail": "ở ghép",
+          "option": "SHARED_ROOM"
+        }
+      ],
+      "search_decision": "REQUEST_LISTINGS_NOW",
+      "preference_patch": [
+        {
+          "value": [
+            "SHARED_ROOM"
+          ],
+          "field": "property_type",
+          "strength": "HARD",
+          "scope": "CURRENT_SEARCH",
+          "op": "SET",
+          "basis": "STATED",
+          "evidence_text": "Mình đổi sang ở ghép thay cho phòng trọ"
+        },
+        {
+          "op": "SET",
+          "value": 4000000,
+          "evidence_text": "tiền thuê tối đa 4 triệu",
+          "field": "budget.max",
+          "strength": "HARD",
+          "basis": "STATED",
+          "scope": "CURRENT_SEARCH"
+        }
+      ],
+      "listing_request_quote": {
+        "turn": "CURRENT",
+        "instruction": "Tìm ngay theo tiêu chí vừa sửa."
+      },
+      "rental_context": {
+        "noun": "",
+        "action": "tìm"
+      }
+    }
+  },
+  {
+    "name": "GeminiReply",
+    "args": {
+      "claims_profile_write": false,
+      "reply_text": "Chào bạn, mình đã ghi nhận nhu cầu tìm chỗ ở ghép tại Hà Đông. Bạn vui lòng cho biết mức trần tiền thuê tối đa để mình hỗ trợ tìm kiếm phù hợp nhé?",
+      "listing_request_quote": {
+        "turn": "CURRENT",
+        "instruction": "Hỏi mình trần tiền thuê trước khi tìm nhé."
+      },
+      "questions": [
+        {
+          "expense": {
+            "basis": "RENT_ONLY",
+            "component": "trần tiền thuê"
+          },
+          "field": "budget.max",
+          "text": "Bạn muốn thuê với trần tiền thuê tối đa là bao nhiêu một tháng?",
+          "kind": "CORE"
+        }
+      ],
+      "information_answer": [],
+      "preference_patch": [
+        {
+          "value": "Hà Đông",
+          "op": "SET",
+          "field": "location.area",
+          "evidence_text": "ở ghép tại Hà Đông",
+          "basis": "STATED",
+          "strength": "HARD",
+          "scope": "CURRENT_SEARCH"
+        },
+        {
+          "field": "property_type",
+          "strength": "HARD",
+          "evidence_text": "ở ghép",
+          "op": "SET",
+          "basis": "STATED",
+          "scope": "CURRENT_SEARCH",
+          "value": [
+            "SHARED_ROOM"
+          ]
+        }
+      ],
+      "housing_choices": [
+        {
+          "option": "SHARED_ROOM",
+          "detail": "chỗ ở ghép"
+        }
+      ],
+      "rental_context": {
+        "action": "tìm",
+        "noun": "chỗ ở ghép"
+      },
+      "deferred_fields": [],
+      "search_decision": "WAIT_FOR_CLARIFICATION"
+    }
+  },
+  {
+    "name": "GeminiReply",
+    "args": {
+      "preference_patch": [
+        {
+          "scope": "CURRENT_SEARCH",
+          "op": "SET",
+          "value": [
+            "APARTMENT"
+          ],
+          "strength": "HARD",
+          "evidence_text": "lần này mình muốn thuê căn hộ thay vì ở ghép",
+          "field": "property_type",
+          "basis": "STATED"
+        }
+      ],
+      "reply_text": "Được rồi, mình đã cập nhật yêu cầu sang căn hộ và tạm hoãn tìm kiếm theo ý bạn. Khi nào cần, bạn chỉ cần nhắn mình nhé.",
+      "listing_request_quote": {
+        "turn": "CURRENT",
+        "instruction": "Khoan tìm, để hôm khác"
+      },
+      "search_decision": "POSTPONE",
+      "information_answer": [],
+      "housing_choices": [
+        {
+          "option": "APARTMENT",
+          "detail": "căn hộ"
+        }
+      ],
+      "rental_context": {
+        "action": "thuê",
+        "noun": "căn hộ"
+      },
+      "questions": []
+    }
+  }
+]

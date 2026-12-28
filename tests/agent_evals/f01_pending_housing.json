@@ -1,0 +1,49 @@
+[
+  {
+    "id": "change-to-shared",
+    "turns": [
+      {
+        "text": "Tìm giúp mình phòng trọ ở Cầu Giấy. Hỏi mình mức tiền thuê tối đa rồi hãy tìm nhé.",
+        "state": "WAITING",
+        "jobs": 0,
+        "changes": [
+          ["CURRENT_SEARCH", "location.area", "Cầu Giấy"],
+          ["CURRENT_SEARCH", "budget.cost_scope", "RENT_ONLY"],
+          ["CURRENT_SEARCH", "property_type", ["ROOM"]]
+        ]
+      },
+      {
+        "text": "Mình đổi sang ở ghép thay cho phòng trọ, tiền thuê tối đa 4 triệu. Tìm ngay theo tiêu chí vừa sửa.",
+        "state": "DISPATCHED",
+        "jobs": 1,
+        "changes": [
+          ["CURRENT_SEARCH", "property_type", ["SHARED_ROOM"]],
+          ["CURRENT_SEARCH", "budget.max", 4000000]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "change-and-wait",
+    "turns": [
+      {
+        "text": "Mình muốn tìm chỗ ở ghép tại Hà Đông. Hỏi mình trần tiền thuê trước khi tìm nhé.",
+        "state": "WAITING",
+        "jobs": 0,
+        "changes": [
+          ["CURRENT_SEARCH", "location.area", "Hà Đông"],
+          ["CURRENT_SEARCH", "budget.cost_scope", "RENT_ONLY"],
+          ["CURRENT_SEARCH", "property_type", ["SHARED_ROOM"]]
+        ]
+      },
+      {
+        "text": "Đổi ý rồi, lần này mình muốn thuê căn hộ thay vì ở ghép. Khoan tìm, để hôm khác.",
+        "state": "IDLE",
+        "jobs": 0,
+        "changes": [
+          ["CURRENT_SEARCH", "property_type", ["APARTMENT"]]
+        ]
+      }
+    ]
+  }
+]

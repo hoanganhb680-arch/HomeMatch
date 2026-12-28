@@ -394,3 +394,74 @@ async def test_request_specific_non_numeric_clauses_are_cited_without_claiming_h
     assert "value" not in seen[0]
     assert result[0].reader_notes[0]["quote"] == clause
     assert not result[0].amenity_facts
+
+
+async def test_gemini_read_transport_uses_the_reserved_model_window(monkeypatch):
+    import httpx
+
+    from app import research_intelligence as intelligence
+
+    # A job can reserve a different window. The outer guard remains the
+    # authority for smaller remaining deadlines, including slow responses.
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    monkeypatch.setattr(intelligence, "MODEL_ATTEMPT_SECONDS", 6.75)
+    observed = []
+    client = httpx.AsyncClient
+
+    def respond(request):
+        observed.append(request.extensions["timeout"]["read"])
+        part = {"text": "{}"}
+        return httpx.Response(
+            200, json={"candidates": [{"finishReason": "STOP", "content": {"parts": [part]}}]}
+        )
+
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kwargs: client(transport=httpx.MockTransport(respond), **kwargs),
+    )
+    await intelligence.gemini("read", {}, intelligence.Reading)
+    assert observed == [intelligence.MODEL_ATTEMPT_SECONDS]
+
+
+@pytest.mark.parametrize("fault", ["headers", "body", "invalid", "rate", "repeated"])
+async def test_remote_timeout_is_metered_once_and_only_before_headers(monkeypatch, fault):
+    import httpx
+
+    from app import research_intelligence as intelligence
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    client = httpx.AsyncClient
+    payloads = []
+
+    async def respond(request):
+        payloads.append(request.content)
+        if fault == "rate":
+            return httpx.Response(429)
+        if (len(payloads) == 1 or fault == "repeated") and fault != "invalid":
+            trace = request.extensions["trace"]
+            await trace("http11.send_request_body.complete", {})
+            await trace(
+                "http11.receive_response_"
+                + ("body" if fault == "body" else "headers")
+                + ".started",
+                {},
+            )
+            raise httpx.ReadTimeout("not for logging")
+        text = "invalid" if fault == "invalid" else '{"terms":"studio"}'
+        return httpx.Response(
+            200,
+            json={"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": text}]}}]},
+        )
+
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(respond), **kw)
+    )
+    model = intelligence.ResearchModel(None, planner=True)
+    request = {"area": "Alpha"}
+    assert await model.plan(request) == ("studio" if fault == "headers" else None)
+    assert await model.plan(request) is None
+    assert len(payloads) == len(model.events) == (2 if fault in {"headers", "repeated"} else 1)
+    assert len(set(payloads)) == 1
+    assert len({e["key"] for e in model.events}) == len(model.events)
+    assert "not for logging" not in str(model.events)

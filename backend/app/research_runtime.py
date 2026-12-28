@@ -15,7 +15,7 @@ LIMITS = {"discovery": 8, "detail": 20}
 MODEL_LIMIT = 3
 MODEL_ATTEMPT_SECONDS = 7.0
 LOCAL_INFERENCE_SECONDS = MODEL_LIMIT * 6.0
-DECISION_REVISION = "decision-7"
+DECISION_REVISION = "decision-8"
 ENGINES = {"baseline", "round_robin", "adaptive", "verified", "federated", "evidence", "normalized"}
 
 
@@ -138,13 +138,25 @@ class JobResearchHooks:
                 or self.service.profile(db, self.owner, job.search_id)["versions"] != job.versions
             ):
                 raise ResearchStopped("job no longer owns this read")
+            if not self.service.valid_snapshot(db, job):
+                raise ResearchStopped("snapshot changed")
             yield job
+
+    @staticmethod
+    def charge(job, kind, observed, limit):
+        execution = job.execution or {}
+        spent = execution.get("spent", {})
+        used = max(observed, spent.get(kind, 0))
+        if used >= min(limit, execution.get("limits", {}).get(kind, limit)):
+            return False
+        job.execution = dict(execution, spent={**spent, kind: used + 1})
+        return True
 
     def reserve(self, action):
         kind = action["kind"]
         with self.locked() as job:
             actions = job.report.get("publisher_actions", [])
-            if sum(a["kind"] == kind for a in actions) >= LIMITS[kind]:
+            if not self.charge(job, kind, sum(a["kind"] == kind for a in actions), LIMITS[kind]):
                 raise httpx.RequestError("job read budget exhausted")
             number = len(actions) + 1
             actions = [
@@ -157,7 +169,17 @@ class JobResearchHooks:
     def complete(self, action, token):
         with self.locked() as job:
             actions = list(job.report["publisher_actions"])
+            if type(token) is not int or not 1 <= token <= len(actions):
+                raise ResearchStopped("unknown attempt")
             entry = actions[token - 1]
+            if (
+                entry["status"] != "STARTED"
+                or action.get("status") in {None, "STARTED"}
+                or any(
+                    k in action and action[k] != entry.get(k) for k in ("kind", "operation", "url")
+                )
+            ):
+                raise ResearchStopped("attempt already closed or mismatched")
             actions[token - 1] = dict(
                 entry, status=action["status"], elapsed_ms=action.get("elapsed_ms")
             )
@@ -175,7 +197,9 @@ class JobResearchHooks:
             ]
             deadline = min(job.report["read_until"], job.deadline) - JOURNAL_RESERVE_SECONDS
             remaining = deadline - time.time()
-            if remaining * 1000 <= max(previous, default=0):
+            if remaining * 1000 <= max(previous, default=0) or not self.charge(
+                job, "model", len(events), MODEL_LIMIT
+            ):
                 return False
             job.report = dict(
                 job.report, model_actions=[*events, {"task": task, "key": key, "status": "STARTED"}]
@@ -184,6 +208,16 @@ class JobResearchHooks:
 
     def complete_model(self, event, receipt=None):
         with self.locked() as job:
+            if not any(
+                e["status"] == "STARTED"
+                and e["key"] == event["key"]
+                and e["task"] == event.get("task")
+                for e in job.report.get("model_actions", ())
+            ):
+                raise ResearchStopped("model attempt is not active")
+            if event.get("status") == "STARTED":
+                event = dict(event, status="INTERRUPTED")
+                receipt = None
             job.report = dict(
                 job.report,
                 model_receipts={

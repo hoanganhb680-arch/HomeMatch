@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from .chat_research import interrupt_search, resolve_search_turn
+from .domain import BUDGET_AMOUNTS, COST_SCOPE, contains_quote
 from .elicitation import (
     SEARCH_QUESTION_DIRECTIVES,
     Envelope,
@@ -36,6 +37,31 @@ def _current_envelope(provider_reply: GeminiReply, text: str, profile: dict) -> 
     return reply
 
 
+def _bind_budget_question(pending, reply, provider_reply, profile, text):
+    """Defer the basis of a shown question without reinterpreting an existing default."""
+    pending.pop("budget_answer", None)
+    field = pending.get("waiting_for")
+    items = profile["profile"]["items"]
+    if (
+        not provider_reply
+        or field not in BUDGET_AMOUNTS
+        or field not in reply.question_fields
+        or items.get(field, {}).get("scope") != "PERSISTENT"
+        or any(
+            items.get(k, {}).get("scope") == "CURRENT_SEARCH" for k in BUDGET_AMOUNTS | {COST_SCOPE}
+        )
+    ):
+        return
+    expenses = [q.expense for q in provider_reply.questions if q.field == field]
+    if (
+        len(expenses) == 1
+        and (expense := expenses[0])
+        and expense.basis != "UNSPECIFIED"
+        and contains_quote(text, expense.component)
+    ):
+        pending["budget_answer"] = {"basis": expense.basis, "versions": profile["versions"]}
+
+
 def _pause_invalid(state, text, reply, profile, run_id):
     state = interrupt_search(state)
     directive = reply.user_directive if reply is not None else None
@@ -56,6 +82,30 @@ def _pause_invalid(state, text, reply, profile, run_id):
     return state
 
 
+def _verified_answer_at_commit(binding, receipts, profile):
+    """An independent timing decision cannot authorise a stale snapshot."""
+    field, value, before = binding
+    if len(receipts) != 1:
+        return False
+    receipt = receipts[0]
+    item = profile["profile"]["items"].get(field, {})
+    after = dict(before)
+    if receipt["status"] == "SUCCESS":
+        after["current_search"] += 1
+        if not any(
+            change["field"] == field and change["scope"] == "CURRENT_SEARCH"
+            for change in receipt["committed_changes"]
+        ):
+            return False
+    elif receipt["status"] != "NO_CHANGE":
+        return False
+    return (
+        receipt["versions"] == after == profile["versions"]
+        and item.get("value") == value
+        and item.get("scope") == "CURRENT_SEARCH"
+    )
+
+
 def complete_turn(
     *,
     state: dict,
@@ -73,12 +123,17 @@ def complete_turn(
     phase = "provider_envelope"
     question_proposed = False
     unresolved_search = False
+    provider_reply = None
     try:
         if isinstance(reply, GeminiReply):
             provider_reply, reply = reply, None
             question_proposed = bool(provider_reply.questions or provider_reply.rejected_questions)
             reply = _current_envelope(provider_reply, text, profile)
             unresolved_search = provider_reply.unresolved_search(reply)
+            if binding := provider_reply._reviewed_answer:
+                matches = _verified_answer_at_commit(binding, receipts, profile)
+                counters["search_trace"]["version_match"] = matches
+                unconfirmed_write = unconfirmed_write or not matches
         if reply is None:
             raise ValueError("missing or invalid structured reply")
         phase = "directive"
@@ -123,12 +178,44 @@ def complete_turn(
             reply, pending, dispatch = resolve_search_turn(
                 state, reply, profile, run_id, question_proposed=question_proposed
             )
+            if (
+                pending
+                and reply.user_directive
+                and reply.user_directive.kind in SEARCH_QUESTION_DIRECTIVES
+            ):
+                _bind_budget_question(pending, reply, provider_reply, profile, text)
         if "search_trace" in counters:
             counters["search_trace"] = dict(
                 counters["search_trace"],
                 directive=reply.user_directive.kind if reply.user_directive else None,
                 pending_before=bool(state.get("pending_search")),
                 pending_after=bool(pending),
+                waiting_field=(state.get("pending_search") or {}).get("waiting_for"),
+                proposed_fields=[q.field for q in provider_reply.questions]
+                if provider_reply
+                else [],
+                written_fields=sorted(
+                    {change["field"] for r in receipts for change in r["committed_changes"]}
+                ),
+                pending_active=bool(pending and not pending.get("interrupted")),
+                transition=(
+                    "DISPATCH"
+                    if dispatch
+                    else "INTERRUPTED"
+                    if pending and pending.get("interrupted")
+                    else "WAIT"
+                    if pending
+                    else "DEFER"
+                    if reply.user_directive and reply.user_directive.kind == "DEFER_SEARCH"
+                    else "IDLE"
+                ),
+                suppression=(
+                    "REJECTED"
+                    if provider_reply and provider_reply.rejected_questions
+                    else "RESOLVED"
+                    if question_proposed and not reply.questions
+                    else None
+                ),
                 dispatch=bool(dispatch),
                 shown=len(reply.questions),
             )
@@ -138,6 +225,14 @@ def complete_turn(
         phase = "dialogue_policy"
         state = advance(state, text, profile, reply, run_id, answer_id)
         if pending:
+            # Bind only a question that survived policy and will be shown.
+            # This establishes which answer was requested, never its cost basis.
+            if reply.user_directive and reply.user_directive.kind in SEARCH_QUESTION_DIRECTIVES:
+                for question in state["pending_questions"]:
+                    if question["field"] in BUDGET_AMOUNTS and question["field"] == pending.get(
+                        "waiting_for"
+                    ):
+                        question["versions"] = dict(profile["versions"])
             state["pending_search"] = pending
         else:
             state.pop("pending_search", None)

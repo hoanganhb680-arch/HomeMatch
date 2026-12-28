@@ -478,3 +478,114 @@ async def test_untethered_monthly_number_is_not_a_whole_unit_citation():
         )
     )[0]
     assert row.evidence == "UNCERTAIN_DETAIL"
+
+
+def test_funnel_by_source_keeps_ambiguous_region_separate_from_price():
+    search = Search(
+        None,
+        "Tây Hồ",
+        {"items": {"location.area": known("Tây Hồ", strength="HARD")}},
+        "normalized",
+        None,
+        None,
+    )
+    search.seed_sources()
+    for idx, source in enumerate(["test one", "test two"]):
+        row = lead(
+            source=source,
+            url=f"https://example.com/{idx}",
+            published_region="Hà Nội",
+            published_district="Tây Hồ",
+        )
+        search.rows[row.key] = row
+    search.totals["discovery only"].update(ok=1, cards=4)
+    report = search.snapshot()[0]
+    audit = report["audit"]
+    seen = audit["by_source"]["discovery only"]
+    assert seen["cards_seen"] == 4 and seen["observations"] == seen["assessed"] == 0
+    assert len(audit["region_options"]) > 1 and "Hà Nội" in audit["region_options"]
+    assert audit["hard_offers"] == report["summary"]["matched"] == 0
+    for source in ("test one", "test two"):
+        counts = audit["by_source"][source]
+        assert counts["assessed"] == counts["ambiguous_region"] == 1
+        assert counts["excluded"] == counts["matched"] == 0
+        assert counts["missing_by_field"]["location.area"] == 1
+    assert "example.com" not in str(audit)
+
+
+@pytest.mark.parametrize("ablate,winner", [(None, "/1"), ("schedule", "/0")])
+def test_priority_does_not_spend_last_detail_on_known_conflict(ablate, winner):
+    from app.listing_evidence import Lead
+
+    search = Search(
+        None,
+        "",
+        {"items": {"floor_area.min": known(24, strength="HARD")}},
+        "normalized",
+        None,
+        ablate,
+    )
+    for idx, conflicts in enumerate([["floor_area.min"], []]):
+        url = f"https://example.com/{idx}"
+        card = Lead(
+            source="test",
+            title="Studio",
+            url=url,
+            price_quote="3 triệu",
+            rent_vnd=3000000,
+            evidence="CARD_ONLY",
+            conflicting_fields=conflicts,
+        )
+        search.rows[url] = card
+        search.enqueue(Action("portal_detail", "area", url, "test", "detail"))
+    search.snapshot()
+    assert search.choose({"detail": 1, "discovery": 0}).target.endswith(winner)
+    assert all(row.evidence == "CARD_ONLY" for row in search.rows.values())
+
+
+async def test_frozen_observations_match_after_restarting_scheduler():
+    from app.research_actions import _Result
+    from app.research_reads import PublisherReads
+
+    rows = [lead(url=f"https://example.org/room/{i}") for i in range(2)]
+    cache = {}
+    requests = []
+    hooks = SimpleNamespace(
+        previous_model_work=lambda: ([], {}),
+        checkpoint=cache.__setitem__,
+        cached=cache.get,
+        partial=lambda report: None,
+    )
+
+    async def run(*, interrupt=False):
+        search = Search(None, "", {"items": {}}, "normalized", hooks, None)
+        actions = [Action("portal_detail", "area", r.url, r.source, "detail") for r in rows]
+
+        async def execute(action, reads):
+            if interrupt and action == actions[1]:
+                raise InterruptedError
+            requests.append(action.target)
+            reads.remaining["detail"] -= 1
+            reads.actions.append({"kind": "detail", "status": 200})
+            return _Result(rows=[rows[actions.index(action)]]).checkpoint(action.op)
+
+        def seed():
+            for a in actions:
+                search.enqueue(a)
+
+        search.seed = seed
+        search.execute = execute
+        return await search.run(PublisherReads(None, discovery_budget=0, detail_budget=2), None)
+
+    normal = await run()
+    cache.clear()
+    requests.clear()
+    with pytest.raises(InterruptedError):
+        await run(interrupt=True)
+    assert len(cache) == 1
+    restored = await run()
+    assert [s["replay"] for s in restored["scheduler"]["steps"]] == [True, False]
+    assert requests == [r.url for r in rows]
+    assert restored["audit"]["assessed"] == 2
+    for name in ("audit", "summary", "leads", "uncertain", "stop_reason"):
+        assert restored[name] == normal[name]
