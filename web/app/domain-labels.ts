@@ -49,6 +49,30 @@ export const missingCostItemLabels: Record<string, string> = {
   rent_vnd: "Tiền thuê",
 };
 
+export const parsedFieldLabels: Record<string, string> = {
+  title: "Tiêu đề",
+  address: "Địa chỉ",
+  rent_vnd: "Tiền thuê",
+  floor_area_m2: "Diện tích",
+  room_fee_vnd: "Phí cố định phòng",
+  person_fee_vnd: "Phí theo đầu người",
+  property_type: "Loại nhà",
+};
+
+export function isHttpUrl(url: string | null | undefined): url is string {
+  return Boolean(url && /^https?:\/\//i.test(url));
+}
+
+export function formatObservedTime(epochSeconds: number | null | undefined): string {
+  if (!epochSeconds) return "Chưa đồng bộ";
+  const diffMin = Math.max(0, Math.floor((Date.now() / 1000 - epochSeconds) / 60));
+  if (diffMin < 1) return "Vừa cập nhật";
+  if (diffMin < 60) return `${diffMin} phút trước`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours} giờ trước`;
+  return new Date(epochSeconds * 1000).toLocaleDateString("vi-VN");
+}
+
 export function formatVnd(value: number | null | undefined): string {
   return value == null ? "Chưa rõ" : value.toLocaleString("vi-VN") + " ₫";
 }

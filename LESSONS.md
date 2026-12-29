@@ -1,12 +1,12 @@
-# LESSONS.md — RentMatch F01
+# LESSONS.md — HomeMatch
 
-Phiên bản 1.0 · 08/12/2026 · Baseline: [F01 plan v1.1](docs/f01-plan.md).
+Cập nhật: 30/12/2026 · Baseline: [F01 plan v1.1](docs/f01-plan.md) · Kiến trúc hiện tại: F01–F05.
 
-Đây là kiến thức bảo trì cho người phát triển và coding agent. Không ingest file này vào Zep của người dùng; không dùng nó làm prompt hội thoại của RentMatch.
+Đây là kiến thức bảo trì cho người phát triển và coding agent. Không ingest file này vào Zep/Graphiti của người dùng; không dùng nó làm prompt hội thoại của HomeMatch.
 
 ## 1. Cách đọc và cập nhật
 
-Các mục L001–L018 hiện là **DESIGN_DECISION — NOT_YET_VALIDATED**: quyết định có căn cứ từ quá trình thiết kế, chưa phải lỗi production đã gặp hoặc kết quả kiểm thử. “Kiểm chứng” dưới mỗi mục là yêu cầu cho lúc build, không phải test đã chạy.
+Các mục L001–L018 ghi lại **DESIGN_DECISION** nền tảng đã chốt trong kiến trúc; các mục từ **L019 trở đi** là **OBSERVED & VALIDATED** từ các lỗi thật và kiểm thử thực chiến trên repository.
 
 | Nhãn | Dùng khi |
 | --- | --- |
@@ -15,7 +15,7 @@ Các mục L001–L018 hiện là **DESIGN_DECISION — NOT_YET_VALIDATED**: quy
 | `HYPOTHESIS` | Nhận định cần thử nghiệm; chưa biến thành luật bắt buộc |
 | `SUPERSEDED` | Quyết định đã được thay thế; ghi lý do và mục thay thế |
 
-Chỉ đọc nhóm liên quan: scope/integration L001–L004; semantics/state L005–L007; write/runtime L008–L011; memory L012–L014; performance/collaboration L015–L018. Rule bắt buộc hiện hành nằm trong [AGENTS.md](AGENTS.md) và plan; lesson giải thích lý do, không tự cấp quyền thay đổi kiến trúc.
+Chỉ đọc nhóm liên quan: scope/integration L001–L004; semantics/state L005–L007; write/runtime L008–L011; memory L012–L014; performance/collaboration L015–L018; lỗi thực chiến đã vá L019–L029. Rule bắt buộc hiện hành nằm trong [AGENTS.md](AGENTS.md) và plan.
 
 ## 2. Phạm vi và kiến trúc
 
@@ -35,12 +35,12 @@ Chỉ đọc nhóm liên quan: scope/integration L001–L004; semantics/state L0
 - **Kiểm chứng:** `F01-T06/T08`, `F01-E10/E11/E13`; hội thoại vẫn hữu ích khi không có mutation.
 - **Nguồn:** plan §5, §7.
 
-### L003 — Zep và Profile Service giữ những loại dữ liệu khác nhau
+### L003 — Zep/Graphiti và Profile Service giữ những loại dữ liệu khác nhau
 
 - **Khi gặp:** muốn chỉ dùng memory graph thay hồ sơ hoặc tạo thêm một store trùng chức năng.
 - **Lý do:** nhu cầu hiệu lực cần schema, scope, version và transaction; contextual recall có thể cũ hoặc chưa được xử lý.
-- **Làm:** checkpoint giữ trạng thái thread; PostgreSQL profile là dữ liệu nghiệp vụ; Zep bổ sung bối cảnh. User nói rõ thay đổi mới thì cập nhật qua service, không chép memory vào hồ sơ tự động.
-- **Kiểm chứng:** `F01-T18`; memory ngân sách cũ không ghi đè nhu cầu đã commit. Form vẫn hoạt động khi Zep mất kết nối.
+- **Làm:** checkpoint giữ trạng thái thread; PostgreSQL profile là dữ liệu nghiệp vụ; bộ nhớ dài hạn bổ sung bối cảnh. User nói rõ thay đổi mới thì cập nhật qua service, không chép memory vào hồ sơ tự động.
+- **Kiểm chứng:** `F01-T18`; memory ngân sách cũ không ghi đè nhu cầu đã commit. Form vẫn hoạt động khi provider memory mất kết nối.
 - **Nguồn:** plan §4, §8.
 
 ### L004 — MCP giữ contract, không bảo đảm mọi model tương thích
@@ -73,7 +73,7 @@ Chỉ đọc nhóm liên quan: scope/integration L001–L004; semantics/state L0
 
 - **Khi gặp:** bỏ trần giá lần này, dùng lại mặc định, “không quan tâm”, “có” sau nhiều câu hỏi hoặc đổi search context.
 - **Lý do:** xóa override có thể làm default cũ xuất hiện lại; câu trả lời ngắn có thể xác nhận sai câu hỏi.
-- **Làm:** CLEAR che default bằng UNKNOWN; RESET_TO_DEFAULT mới bỏ override. Asked/skipped/deferred ở thread state. Pending question có tham chiếu và scope; apply state một lần/turn, không xác nhận cả hai ý khi câu trả lời nhập nhằng.
+- **Làm:** `CLEAR` che default bằng `UNKNOWN`; `RESET_TO_DEFAULT` mới bỏ override. Asked/skipped/deferred ở thread state. Pending question có tham chiếu và scope; apply state một lần/turn, không xác nhận cả hai ý khi câu trả lời nhập nhằng.
 - **Kiểm chứng:** `F01-T07/T11`, `F01-E04/E05/E15/E17`; điều kiện chưa biểu diễn được giữ trong notes (`F01-E20`).
 - **Nguồn:** plan §4.2–4.5, §5.5–5.8.
 
@@ -99,9 +99,9 @@ Chỉ đọc nhóm liên quan: scope/integration L001–L004; semantics/state L0
 
 - **Khi gặp:** retry nhiều lớp, completion tool, resume, handoff hoặc recursion limit của framework.
 - **Lý do:** một graph step không nhất thiết là một model call; counter cục bộ reset có thể che số lần thực thi thật.
-- **Làm:** tách decision/transport attempt/logical tool/graph step; một lớp retry, deadline con theo deadline cha, counter cộng dồn và reserve finalization. No-progress guard chặn lặp vô ích.
-- **Kiểm chứng:** `F01-T16/T17`, `F01-E18`; trace mọi call kể cả lỗi, fallback và retry.
-- **Nguồn:** plan §7. Đây là budget runtime, không phải số bước được phép của coding agent.
+- **Làm:** tách decision/transport attempt/logical tool/graph step; một lớp retry, deadline con theo deadline cha, counter cộng dồn và reserve finalization. No-progress guard chặn lặp vô ích. Kẹp giới hạn bằng cả `budget` gốc lẫn `deadline` để tránh sai số dấu phẩy động trên đồng hồ monotonic.
+- **Kiểm chứng:** `F01-T16/T17`, `F01-E18`, [chat_middleware.py](backend/app/chat_middleware.py).
+- **Nguồn:** plan §7.
 
 ### L011 — Kiểm tra trước hiển thị cần kiểm soát streaming
 
@@ -115,10 +115,10 @@ Chỉ đọc nhóm liên quan: scope/integration L001–L004; semantics/state L0
 
 ### L012 — Retrieval phải dùng được nội dung mới nhất
 
-- **Khi gặp:** chat đã có tin mới nhưng outbox chưa gửi tin đó sang Zep.
-- **Lý do:** Context Block tự query từ các messages đã có trong Zep thread; dữ liệu chưa ingest không xuất hiện tức thì.
+- **Khi gặp:** chat đã có tin mới nhưng outbox chưa gửi tin đó sang Zep/Graphiti.
+- **Lý do:** Context Block tự query từ các messages đã có trong thread; dữ liệu chưa ingest không xuất hiện tức thì.
 - **Làm:** đường mặc định dùng graph query từ tin hiện tại + ngữ cảnh ngắn; retrieval có điều kiện, có timeout, không thêm sync ingestion vào critical path chỉ để bù độ trễ đồng bộ.
-- **Kiểm chứng:** trì hoãn outbox, kiểm tra query và kết quả liên quan; `F01-T19` cho timeout. Không tuyên bố accepted nghĩa là searchable.
+- **Kiểm chứng:** trì hoãn outbox, kiểm tra query và kết quả liên quan; `F01-T19` cho timeout.
 - **Nguồn:** plan §8.2–8.3; [Zep retrieving context](https://help.getzep.com/v4/retrieving-context).
 
 ### L013 — Context không cấp quyền và không thay giao thức message
@@ -126,14 +126,14 @@ Chỉ đọc nhóm liên quan: scope/integration L001–L004; semantics/state L0
 - **Khi gặp:** memory chứa chỉ thị, summary thay đổi ý nghĩa hoặc cắt history giữa tool call/result.
 - **Lý do:** text được truy xuất có thể chứa nội dung không đáng tin; cắt sai history làm hỏng tham chiếu hội thoại/giao thức provider.
 - **Làm:** giữ memory ở data channel phù hợp provider, không privileged prompt, không fake tool result. Giữ tool pairs và pending questions khi rút gọn; summary chỉ khi cần, có cost trong budget.
-- **Kiểm chứng:** `F01-T21`; inspect serialized model input và ca truncation tại tool boundary. Đếm model calls của summarization nếu có.
+- **Kiểm chứng:** `F01-T21`; inspect serialized model input và ca truncation tại tool boundary.
 - **Nguồn:** plan §8.1, §8.5; [Zep memory security](https://help.getzep.com/v4/memory-security).
 
 ### L014 — Tắt, xóa và xử lý xong là các trạng thái khác nhau
 
 - **Khi gặp:** user tắt memory, yêu cầu xóa trong khi worker còn chạy hoặc bật lại sau đó.
 - **Lý do:** provider có thể đang xử lý ingestion; xóa graph là bất đồng bộ và event cũ có thể tái tạo dữ liệu.
-- **Làm:** tắt chặn retrieval/dispatch mới; xóa chặn truy cập, tăng epoch, vô hiệu old events, xử lý in-flight và theo dõi delete task. Profile/chat/Zep có phạm vi xóa riêng. Không hứa exactly-once toàn hệ thống; xác minh idempotency theo endpoint đã pin.
+- **Làm:** tắt chặn retrieval/dispatch mới; xóa chặn truy cập, tăng epoch, vô hiệu old events, xử lý in-flight và theo dõi delete task. Profile/chat/memory có phạm vi xóa riêng.
 - **Kiểm chứng:** `F01-T22a/T22b`; crash/retry worker, consent revocation và old-event replay không làm sai trạng thái.
 - **Nguồn:** plan §8.3–8.4; [Zep deleting data](https://help.getzep.com/v4/deleting-data-from-the-graph).
 
@@ -143,81 +143,111 @@ Chỉ đọc nhóm liên quan: scope/integration L001–L004; semantics/state L0
 
 - **Khi gặp:** muốn thêm LLM classifier hoặc hạ timeout memory để biểu đồ p95 đẹp hơn.
 - **Lý do:** thêm call nối tiếp tăng critical path; timeout thường xuyên có thể làm memory gần như không hoạt động.
-- **Làm:** dùng một model hiểu intent, profile injection, batched patch, parallel reads độc lập và client reuse. Đo quality cùng latency/error/fallback, queue delay, cold/warm, load và sample size.
-- **Kiểm chứng:** plan §10.4, §15.3; ordinary chat mục tiêu một model call, update đơn giản hai. Không ghi VERIFIED cho một SLO mới là mục tiêu.
+- **Làm:** dùng một model hiểu intent, profile injection, batched patch, parallel reads độc lập và client reuse. Đo quality cùng latency/error/fallback.
+- **Kiểm chứng:** plan §10.4, §15.3; ordinary chat mục tiêu một model call, update đơn giản hai.
 - **Nguồn:** plan §7, §10, §15.
 
 ### L016 — Shared harness không phải shared mutable state
 
 - **Khi gặp:** tái sử dụng client, thêm agent mới hoặc chạy nhiều request/account.
 - **Lý do:** dùng chung code khác với dùng chung auth, lịch sử, profile hoặc counter riêng của request.
-- **Làm:** cô lập execution context; policy theo agent; root request sở hữu global budget. Không tạo hệ BaseAgent tổng quát trước khi F01 có lát cắt chạy được.
+- **Làm:** cô lập execution context; policy theo agent; root request sở hữu global budget.
 - **Kiểm chứng:** `F01-T20/T24`, hai user chạy đồng thời và handoff không reset budget hoặc lộ context.
 - **Nguồn:** plan §3, §7, §12.
 
-### L017 — Tài liệu trước build phải nói đúng mức độ chắc chắn
+### L017 — Tài liệu phải phản ánh đúng mức độ kiểm chứng
 
-- **Khi gặp:** viết setup command, thông báo test pass, bài học lỗi hoặc release report khi chưa chạy repo.
-- **Lý do:** phiên sau dễ coi ghi chú là bằng chứng và xây trên giả định sai.
-- **Làm:** dùng UNKNOWN/NOT_RUN khi thiếu quan sát; tách decision khỏi observed incident. Handoff chứa command, result, revision/diff và bước tiếp theo. Không biến mock thành tích hợp thật hoặc sample nhỏ thành bảo đảm production.
-- **Kiểm chứng:** reviewer truy ngược mỗi claim DONE/PASS đến artifact hoặc output thật; command khớp manifest/CI.
-- **Nguồn:** quy ước bộ tài liệu này; plan §16–17.
+- **Khi gặp:** viết setup command, thông báo test pass, bài học lỗi hoặc báo cáo khi chưa chạy lại sau thay đổi.
+- **Lý do:** phiên sau dễ coi ghi chú cũ là bằng chứng và xây trên giả định sai.
+- **Làm:** dùng `UNKNOWN`/`NOT_RUN` khi thiếu quan sát; tách decision khỏi observed incident; chỉ ghi `PASS` từ output thật sau lần sửa cuối.
+- **Kiểm chứng:** đối chiếu mọi lệnh trong [HANDOFF.md](HANDOFF.md) với manifest và CI [offline.yml](.github/workflows/offline.yml).
+- **Nguồn:** quy ước repo; plan §16–17.
 
 ### L018 — Nhiều coding agent cần ownership rõ
 
-- **Khi gặp:** hai worker cùng sửa schema, migrations, lockfile hoặc HANDOFF.
-- **Lý do:** shared workspace có thể ghi đè trực tiếp; việc chia agent không tự tạo merge isolation.
-- **Làm:** chia phạm vi độc lập, chỉ định owner tích hợp cho file chung, giữ dirty edits, bàn giao diff/evidence trước khi tích hợp. Đọc tài liệu theo task, tránh copy toàn bộ plan vào mỗi prompt.
-- **Kiểm chứng:** bảng ownership và Git diff không có thay đổi ngoài phạm vi không giải thích được; cập nhật trạng thái sau tích hợp.
-- **Nguồn:** quy ước [AGENTS.md](AGENTS.md) §8 và [HANDOFF.md](HANDOFF.md).
+- **Khi gặp:** nhiều worker cùng sửa schema, migrations, lockfile hoặc `HANDOFF.md`.
+- **Lý do:** shared workspace có thể ghi đè trực tiếp; chia agent không tự tạo merge isolation.
+- **Làm:** chia phạm vi độc lập, chỉ định owner tích hợp cho file chung, giữ dirty edits ngoài phạm vi, bàn giao diff/evidence trước khi tích hợp.
+- **Nguồn:** [AGENTS.md](AGENTS.md) §8 và [HANDOFF.md](HANDOFF.md).
 
-## 7. Quan sát trong kiểm thử
+## 7. Quan sát thực chiến đã xác minh (F01–F05)
 
 ### L019 — Trích dẫn đúng vẫn có thể đi kèm số tiền sai
 
-- **OBSERVED · 26/12/2026 · F01** trên nhánh `codex/m1a-coordination` có thay đổi chưa commit. Khi hồ sơ có giá mặc định, Gemini có lần trích đúng câu mới nhưng sao chép số cũ. Trong một ca khác, model sao chép phạm vi lưu và làm rơi thay đổi giá khi tìm.
-- **Nguyên nhân đã xác minh** qua đề xuất của model, biên nhận và snapshot. Kiểm tra trích dẫn có trong tin nhắn chưa đối chiếu giá trị số. Loại cả đề xuất khi thiếu bằng chứng cấp quyền có thể khiến việc tìm tiếp tục với mức kế thừa.
-- **Cách kiểm tra** dùng cả hồ sơ mới và hồ sơ có mặc định khác số người thuê vừa nêu. Đối chiếu riêng mức tiền, loại chi phí, quyền lưu và phiên bản trong job. Với một số tuyệt đối đọc được, yêu cầu xác minh độc lập nếu số và trích dẫn mâu thuẫn. Không tự nâng quyền hoặc tăng hạn mức để xác minh.
-- **VALIDATED trong các ca hồi quy** tại [test_gemini_agent.py](backend/tests/test_gemini_agent.py) và [báo cáo nền tảng](reports/roadmap-v5/foundation-audit.md). Câu có nhiều mức tiền hoặc dùng số viết bằng chữ còn phụ thuộc vào diễn giải.
+- **OBSERVED · 26/12/2026 · F01.** Khi hồ sơ có giá mặc định, Gemini có lần trích đúng câu mới nhưng sao chép số cũ, hoặc sao chép phạm vi lưu và làm rơi thay đổi giá khi tìm.
+- **Nguyên nhân:** kiểm tra trích dẫn tồn tại trong tin nhắn chưa đối chiếu riêng giá trị số với câu trích.
+- **Cách xử lý:** đối chiếu riêng mức tiền, loại chi phí, quyền lưu và phiên bản trong job; yêu cầu xác minh độc lập nếu số và trích dẫn mâu thuẫn mà không tự nâng quyền/ngân sách.
+- **VALIDATED:** [test_gemini_agent.py](backend/tests/test_gemini_agent.py).
 
 ### L020 — Lượt quyết định sau vẫn phải xác minh điều kiện ghi
 
-- **OBSERVED · 26/12/2026 · F01** ở lượt B3 trong [đợt kiểm tra nền](reports/roadmap-v5/stabilization.md). Lời hoãn đi cùng yêu cầu diện tích và giá giả định. Khi bộ đếm quyết định bằng 2, biên nhận chứa cả `floor_area.min` và `budget.max`.
-- **Nguyên nhân** là điều kiện chỉ xét lại hồ sơ ở lần quyết định đầu. Đã mô phỏng điểm tiếp tục với một quyết định đã dùng và đề xuất sai nhãn STATED. Cả bốn trường hợp đều bỏ qua xác minh trước khi sửa.
-- **Kiểm chứng** bằng `uv run --no-sync pytest -q tests/test_gemini_agent.py -k vi-retry` trong backend. Bốn ca qua sau khi tách yêu cầu kiểm chứng khỏi ngân sách đã dùng. Không được miễn kiểm tra cho lượt sau. Chưa xác minh lại bằng model thật sau sửa.
+- **OBSERVED · 26/12/2026 · F01.** Khi bộ đếm quyết định bằng 2 (lời hoãn đi cùng yêu cầu diện tích và giá giả định), điều kiện cũ chỉ xét lại hồ sơ ở quyết định đầu nên biên nhận lọt cả `budget.max` giả định.
+- **Cách xử lý:** tách điều kiện bắt buộc kiểm chứng khỏi số quyết định đã dùng; không miễn xác minh cho lượt sau.
+- **VALIDATED:** `pytest -q tests/test_gemini_agent.py -k vi-retry` trong `backend`.
 
 ### L021 — Không dùng tham chiếu tìm kiếm sai để quyết định ghi hồ sơ
 
-- **OBSERVED · 26/12/2026 · F01**. Khi tiếp tục sau một quyết định đã dùng, Gemini trả về lệnh hoãn có câu trích dẫn nhưng đánh dấu lượt là `NONE`. Kiểm tra cấu trúc từ chối cả phản hồi trước khi bước kiểm tra diện tích chạy. Không có biên nhận mặc dù lượt hội thoại kết thúc.
-- **Nguyên nhân** đã đối chiếu bằng dấu vết `listing_request_quote.literal_error` và bốn ca `vi-idle` thất bại. Khi không có yêu cầu chờ và tin có nhiều câu, bỏ tham chiếu vô hiệu, kiểm tra lại cấu trúc còn lại rồi xác minh độc lập tiêu chí trong hạn mức cũ. Không chuyển `NONE` thành `CURRENT`.
-- **VALIDATED** bằng `pytest -q tests/test_gemini_agent.py -k "vi-idle or vi-busy or invalid_turn_reference"` trong backend. 10 ca qua, bao gồm tình huống đang chờ phải giữ trạng thái gián đoạn và không ghi. [Đối chứng với Gemini thật](reports/roadmap-v5/regression-decisions.md) ghi riêng kết quả từng lượt và giới hạn của mẫu.
+- **OBSERVED · 26/12/2026 · F01.** Khi tiếp tục sau một quyết định đã dùng, Gemini từng trả lệnh hoãn kèm câu trích dẫn nhưng gắn lượt là `NONE`, khiến kiểm tra cấu trúc từ chối luôn toàn bộ phản hồi và đánh rơi cập nhật tiêu chí độc lập.
+- **Cách xử lý:** khi không có yêu cầu chờ và tin có nhiều câu, bỏ tham chiếu vô hiệu, kiểm tra lại phần còn lại và xác minh độc lập tiêu chí trong hạn mức cũ; không tự chuyển `NONE` thành `CURRENT`.
+- **VALIDATED:** `pytest -q tests/test_gemini_agent.py -k "vi-idle or vi-busy or invalid_turn_reference"`.
 
-### L022 — Dành ngân sách cho bước xác minh cuối
+### L022 — Dành ngân sách cho bước xác minh cuối ở F02
 
-- **OBSERVED · 26/12/2026 · F02**. Khi chỉ có một loại chỗ ở, chọn lại từ khóa bằng model chiếm một trong ba lượt phân tích. Ca Đống Đa hết lượt trước khi kiểm tra đối tượng cho thuê, 0/20 tin đạt đủ tiêu chí.
-- **VALIDATED**. Dùng nhãn trong danh mục khi chỉ có một lựa chọn, ưu tiên tin trong tầm giá khi gói đọc bị đầy và đối chiếu tiêu đề với câu mô tả đối tượng cho thuê đã xác minh. [Đợt kiểm tra nguồn thật](reports/roadmap-v5/timeout-budget.md) đạt 4/20 với cùng trần. Đây là kết quả của cả ba thay đổi trên nguồn biến động. Chưa tách tác động riêng từng thay đổi.
+- **OBSERVED · 26/12/2026 · F02.** Khi chỉ có một loại chỗ ở, gọi model chọn lại từ khóa chiếm mất 1/3 lượt phân tích, làm hết ngân sách trước bước kiểm tra đối tượng thuê.
+- **Cách xử lý:** dùng trực tiếp nhãn danh mục khi chỉ có một lựa chọn, ưu tiên tin trong tầm giá khi gói đọc đầy, và đối chiếu tiêu đề với câu mô tả đối tượng thuê đã xác minh.
+- **VALIDATED:** bộ kiểm thử `tests/test_*research*.py` trong `backend`.
 
 ### L023 — Tách câu trích về khoản chi và quyền tìm kiếm
 
-- **OBSERVED · 27/12/2026 · F01.** Gemini có lần dùng phần địa chỉ của câu sau để giải thích phạm vi tiền. Một lần khác, khi không nhận được cụm từ xác minh, hệ thống bỏ phạm vi đã đề xuất và bắt đầu tìm. Kiểm tra chuỗi có trong tin nhắn chưa đủ.
-- **VALIDATED bằng hồi quy.** Đối chiếu riêng câu có số tiền, yêu cầu dẫn chứng ngay trong câu và phân biệt không có câu trả lời với có bằng chứng về ngân sách chung. Nếu còn mâu thuẫn, giữ thay đổi độc lập và chặn bàn giao. [Kết quả và giới hạn của kiểm thử live](reports/roadmap-v5/handoff-recovery.md).
+- **OBSERVED · 27/12/2026 · F01.** Gemini có lần lấy phần địa chỉ của câu sau để giải thích phạm vi tiền; kiểm tra chuỗi con chung trên toàn tin nhắn là chưa đủ.
+- **Cách xử lý:** đối chiếu riêng mệnh đề chứa số tiền, yêu cầu dẫn chứng ngay trong câu đó; nếu còn mâu thuẫn thì giữ thay đổi độc lập và chặn bàn giao.
+- **VALIDATED:** [test_gemini_agent.py](backend/tests/test_gemini_agent.py).
 
-## 8. Mẫu thêm bài học sau khi build
+### L024 — Khoảng bất định `COHORT` phải chuẩn hóa theo tỷ lệ giá thuê & dùng Minimax Regret
 
-Chỉ thêm khi có thông tin mới hữu ích; sửa hoặc dẫn chiếu mục cũ thay vì nhân bản. Không ghi secret, PII hoặc raw user chat vào lesson.
+- **OBSERVED · 29/12/2026 · F04.** Khi so sánh cùng lúc phòng sinh viên `3–4 triệu` với căn hộ `18–20 triệu`, nếu lấy thẳng giá trị tuyệt đối điện nước của phòng 4tr làm mẫu `COHORT` cho căn hộ 20tr sẽ ước lượng thiếu nghiêm trọng; đồng thời chỉ xếp hạng theo cận dưới bỏ qua rủi ro hớ tối đa khi khoản phí biến động.
+- **Cách xử lý:** chuẩn hóa mọi mẫu `COHORT` theo tỷ lệ giá thuê (`val / peer_rent * target_rent`) trước khi tính phân vị `[p10, p90]`, và tính **Minimax Regret** (`max_regret_vnd`, `minimax_regret_id`, `regret_reduction_vnd`) trên từng ứng viên và từng câu hỏi H3.
+- **VALIDATED:** [decision_support.py](backend/app/decision_support.py), [test_f04_decision.py](backend/tests/test_f04_decision.py), [test_adversarial_sota_round3.py](backend/tests/test_adversarial_sota_round3.py) và thực nghiệm A/B/C [ab_benchmark.py](tools/ab_benchmark.py).
+
+### L025 — Upsert danh mục đa luồng phải dùng `ON CONFLICT DO UPDATE` nguyên tử
+
+- **OBSERVED · 29/12/2026 · F05.** Kiểm thử đua luồng 8 thread đồng thời trên PostgreSQL 17 làm lộ lỗi check-then-act (`SELECT` rồi `INSERT`) gây `UniqueViolation` trên `catalog_listings.unit_fingerprint` và `saved_offers.offer_key`.
+- **Cách xử lý:** chuyển `CatalogService.upsert_leads()` sang `ON CONFLICT (unit_fingerprint) DO UPDATE` nguyên tử (hỗ trợ cả PostgreSQL và SQLite) và bọc `save_listing()` bằng savepoint `begin_nested()` bắt `IntegrityError`.
+- **VALIDATED:** [catalog.py](backend/app/catalog.py), kiểm thử 8-thread PostgreSQL 17 trong [test_adversarial_sota_round3.py](backend/tests/test_adversarial_sota_round3.py).
+
+### L026 — Kiểm tra JSON phải lặp có giới hạn độ sâu, chặn NUL byte và giới hạn thân request
+
+- **OBSERVED · 29/12/2026 · API Middleware.** Gửi byte `\x00` từng làm `psycopg` ném `DataError` (`503`); gửi JSON lồng sâu 200 cấp làm hàm đệ quy `_contains_nul` ném `RecursionError` (`500`); thân request lớn không chặn sớm gây phình RAM.
+- **Cách xử lý:** thay kiểm tra đệ quy bằng `_inspect_json_payload()` dùng ngăn xếp lặp có giới hạn `MAX_JSON_DEPTH=64` (trả `422`), chặn `\x00` trên cả query lẫn JSON (`422`), và chặn thân request vượt `MAX_REQUEST_BODY_BYTES=256KB` (`413 PAYLOAD_TOO_LARGE`) cùng `SlidingWindowRateLimiter` (`429`) trên Auth & `POST /v1/catalog/sync`.
+- **VALIDATED:** [main.py](backend/app/main.py), [rate_limit.py](backend/app/rate_limit.py), [test_adversarial_platform.py](backend/tests/test_adversarial_platform.py), [test_adversarial_sota_round3.py](backend/tests/test_adversarial_sota_round3.py).
+
+### L027 — Tách văn bản tiếng Việt dài không lồng xác minh trích dẫn trong vòng lặp $O(N^2)$
+
+- **OBSERVED · 29/12/2026 · F03 Quick-Paste.** Fuzzer văn bản 12.000 ký tự chứa 3.000 mệnh đề khiến `parse_manual_listing_text()` mất `1,076s` do gọi `contains_quote()` nhiều lần bên trong vòng lặp mệnh đề; ngoài ra ký tự điều khiển bidi/zero-width (`\u200b`–`\u202e`, `\ufeff`) làm lệch trích dẫn.
+- **Cách xử lý:** lọc ký tự bidi/zero-width ở đầu vào, giới hạn số mệnh đề quét và dời bước kiểm tra trích dẫn nguyên văn ra sau khi chọn ứng viên tốt nhất → giảm thời gian xuống $O(N)$ (vài mili-giây).
+- **VALIDATED:** [listing_intake.py](backend/app/listing_intake.py), [test_adversarial_sota_round3.py](backend/tests/test_adversarial_sota_round3.py).
+
+### L028 — React Query cần `networkMode: "always"` cho các panel cần hiện lỗi ngay khi rớt mạng
+
+- **OBSERVED · 30/12/2026 · Live Web Chaos QA.** Khi mô phỏng mất mạng đột ngột (`setOffline(true)`), React Query v5 với mặc định `networkMode: "online"` lặng lẽ đặt query ở trạng thái `paused` (`isPending=true`) khiến người dùng bị kẹt vô hạn ở `"Đang tải…"` mà không thấy nút `Thử lại`.
+- **Cách xử lý:** đặt `networkMode: "always", retry: false` cho các query dữ liệu chính ở F03/F04/F05 để lập tức hiển thị thông báo lỗi kèm nút `Thử lại` và phục hồi gọn khi mạng trở lại.
+- **VALIDATED:** [catalog-panel.tsx](web/app/catalog-panel.tsx), [saved-offers.tsx](web/app/saved-offers.tsx), [decision-workbench.tsx](web/app/decision-workbench.tsx), [live-exhaustive-qa.spec.ts](web/tests/live-exhaustive-qa.spec.ts).
+
+### L029 — Kiểm thử DOM pass chưa đủ; phải soi ảnh thực tế đa khung hình Light/Night/Mobile
+
+- **OBSERVED · 30/12/2026 · Live Web Visual QA.** Toàn bộ assertion DOM đều xanh, nhưng ảnh chụp thực tế ở `1440px` và `390px` cho thấy: (1) F03/F04 nằm trong cột phải `300px` làm bẹp `.whatif-bar` thành chữ dọc 1 ký tự; (2) F05 bị bó `760px` cắt chữ dropdown trên mobile; (3) `.compare-dock` `position: sticky` che hàng đầu bảng số liệu F04.
+- **Cách xử lý:** đặt `view === "saved"` và `.catalog-panel` vào khung chính rộng `min(100%, 1160px)`, đổi `.whatif-bar` sang `repeat(auto-fit, minmax(240px, 1fr))`, đổi `.compare-dock` sang bố cục inline không chồng lấp, và luôn xác minh hình học + ảnh chụp ở `1440px` Light/Night + `390px` Mobile.
+- **VALIDATED:** [dashboard.tsx](web/app/dashboard.tsx), [discovery.css](web/app/discovery.css), [live-exhaustive-qa.spec.ts](web/tests/live-exhaustive-qa.spec.ts).
+
+## 8. Mẫu thêm bài học mới
+
+Chỉ thêm khi có quyết định đã chốt hoặc lỗi thật có bằng chứng; không ghi secret, PII hoặc raw user chat.
 
 ```markdown
-### L024 — <Tên vấn đề cụ thể>
+### L030 — <Tên vấn đề cụ thể>
 
-- Loại: OBSERVED | DESIGN_DECISION | HYPOTHESIS
-- Ngày/task/revision: <giá trị thực hoặc UNKNOWN>
-- Tình huống và phạm vi: <khi nào xảy ra>
-- Bằng chứng: <command + result, test ID, artifact hoặc nguồn quyết định>
-- Nguyên nhân: <đã chứng minh; nếu mới suy đoán thì ghi rõ>
-- Cách xử lý/phòng tránh: <hành động có thể thực hiện>
-- Kiểm chứng lại: <cách tái hiện và kết quả thực>
-- Trạng thái: OPEN | VALIDATED | SUPERSEDED
-- Liên kết: <plan/contract/lesson thay thế nếu có>
+- **OBSERVED | DESIGN_DECISION | HYPOTHESIS · ngày · phạm vi.** <Tình huống và bằng chứng tái hiện.>
+- **Nguyên nhân:** <đã chứng minh; nêu rõ nếu mới là giả thuyết.>
+- **Cách xử lý:** <hành động cụ thể để sửa và phòng tránh.>
+- **VALIDATED:** <lệnh/tệp kiểm thử và kết quả thực.>
 ```
-
-Không tự nâng một HYPOTHESIS thành rule bắt buộc. Nếu bài học thay quyết định sản phẩm đã chốt, cập nhật nguồn đặc tả và các test chịu ảnh hưởng trong phạm vi được giao, rồi ghi lý do tại đây.

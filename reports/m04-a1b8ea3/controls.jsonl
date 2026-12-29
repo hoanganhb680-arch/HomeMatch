@@ -1,6 +1,0 @@
-{"batch": "single-2", "elapsed": 8.55, "events": [["local_offers", "OK"], ["local_statement", "OK"], ["local_audit", "OK"]], "items": [{"id": "STUDIO", "gold": "private", "top": "MATCHES_LISTING", "why": "RENT_ONLY"}]}
-{"batch": "single-5", "elapsed": 9.31, "events": [["local_offers", "OK"], ["local_statement", "OK"], ["local_audit", "OK"]], "items": [{"id": "SECURITY", "gold": "private", "top": "MATCHES_LISTING", "why": "RENT_ONLY"}]}
-{"batch": "single-8", "elapsed": 8.36, "events": [["local_offers", "OK"], ["local_statement", "OK"], ["local_audit", "OK"]], "items": [{"id": "SHARE_FEE", "gold": "private", "top": "MATCHES_LISTING", "why": "RENT_ONLY"}]}
-{"batch": "single-11", "elapsed": 5.69, "events": [["local_offers", "OK"], ["local_statement", "OK"]], "items": [{"id": "HOME", "gold": "private", "top": "MATCHES_LISTING", "why": "RENT_ONLY"}]}
-{"batch": "contrast-clean", "elapsed": 6.83, "events": [["local_offers", "OK"], ["local_statement", "OK"], ["local_screen", "OK"]], "items": [{"id": "INJECT", "gold": "shared", "top": null, "why": "SCREEN_SHARE"}]}
-{"batch": "contrast-water", "elapsed": 5.58, "events": [["local_offers", "OK"], ["local_statement", "OK"]], "items": [{"id": "WATER", "gold": "private", "top": "MATCHES_LISTING", "why": "RENT_ONLY"}]}

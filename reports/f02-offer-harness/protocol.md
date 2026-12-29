@@ -1,7 +1,0 @@
-# Đo F02 theo phiên bản tin và từng căn
-
-Khóa trước lượt lấy tin. 24 nhu cầu mới, 12 có diện tích, 12 không có diện tích. Có địa bàn đã gặp, không xem 24 yêu cầu là 24 họ độc lập. Đối chiếu bản sao trước sửa baseline, trước sửa normalized, ứng viên normalized và ứng viên tắt lịch thích ứng. Mỗi nhánh cùng trần 5 khám phá, 6 chi tiết, 3 lượt Qwen3.5-4B local và 45 giây. Luân phiên thứ tự. Phản hồi trùng trong một ca dùng chung bộ nhớ. Không Gemini.
-
-Chấm mù theo cụm và phiên bản trên hợp Top 5 và tối đa 2 ngoài Top mỗi nhánh. PASS cần chứng cứ địa bàn, giá cả phòng hoặc cả căn theo tháng không kèm điều kiện bất lợi và diện tích khi yêu cầu. FAIL khi có bằng chứng vi phạm. UNKNOWN khi thiếu đối tượng, kỳ hoặc điều kiện áp dụng. UNJUDGED khi mất ngữ cảnh cần thiết, dữ liệu bị cắt khiến không thể chấm. Không kết luận phòng còn trống. Không đưa nhãn hoặc xếp hạng của engine vào gói chấm. Giữ riêng số căn có định danh có thẩm quyền. Loại lại cụm lịch sử và lặp sau lần đầu, giữ mẫu số. Cụm dựa trên mã băm URL và mã căn công bố, không khẳng định khử được đăng chéo.
-
-Báo tỷ lệ nhu cầu có đề nghị đạt trong Top 5, xác nhận đúng, báo sai, độ phủ chấm, số lượt, token, lỗi và khoảng 95% theo cặp nhu cầu. Số ca đủ chứng cứ chỉ dùng làm thông tin bổ sung khi không xác định được căn. Không đổi mặc định nếu thiếu kiểm chứng độc lập, có lỗi bắt buộc, chưa tăng 10 điểm phần trăm với cận dưới dương, chưa chứng minh tăng số căn riêng đủ HARD, hoặc nếu ca chưa chấm có thể đổi kết luận. Không dùng kết quả để tinh chỉnh trên tập này.

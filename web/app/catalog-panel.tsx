@@ -7,26 +7,13 @@ import {
   type CatalogSyncResponse, type SavedOffer, type Versions,
 } from "./contracts";
 import {
-  effectiveGroupShortLabels, formatCompactVnd, formatSignedVnd, formatVnd,
+  effectiveGroupShortLabels, formatCompactVnd, formatObservedTime,
+  formatSignedVnd, formatVnd, isHttpUrl,
 } from "./domain-labels";
 import { JourneyMap } from "./listing-journey";
 import { optionLabels } from "./preference-model";
 
 type SortMode = "match" | "price_asc" | "price_desc" | "area_desc" | "newest";
-
-function isHttpUrl(url: string | null | undefined): url is string {
-  return Boolean(url && /^https?:\/\//i.test(url));
-}
-
-function formatObservedTime(epochSeconds: number | null | undefined): string {
-  if (!epochSeconds) return "Chưa đồng bộ";
-  const diffMin = Math.max(0, Math.floor((Date.now() / 1000 - epochSeconds) / 60));
-  if (diffMin < 1) return "Vừa cập nhật";
-  if (diffMin < 60) return `${diffMin} phút trước`;
-  const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `${diffHours} giờ trước`;
-  return new Date(epochSeconds * 1000).toLocaleDateString("vi-VN");
-}
 
 function matchTone(group: CatalogListingItem["match_group"]): "ok" | "warn" | "danger" | "muted" {
   if (group === "MATCHES_LISTING") return "ok";

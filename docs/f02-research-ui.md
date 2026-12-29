@@ -1,6 +1,6 @@
 # F02 · Chat, bản đồ và tiến độ tìm nhà
 
-Ngày 08/12/2026. Thiết kế phản hồi cho quá trình tìm nhà ở Hà Nội, bổ sung [kế hoạch F02](f02-plan.md) và [gate nguồn](../reports/f02-source-poc.md).
+Ngày 08/12/2026. Thiết kế phản hồi cho quá trình tìm nhà ở Hà Nội, bổ sung [kế hoạch F02](f02-plan.md) và [danh mục quyền nguồn](f02-source-permissions.md).
 
 ## Tìm tin thật từ chat và form
 

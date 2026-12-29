@@ -12,7 +12,7 @@ P01 lưu số tiền và phạm vi chi phí thành hai trường có căn cứ r
 
 Nếu mức mục tiêu và trần kế thừa hai phạm vi khác nhau, hồ sơ hiệu lực có thể mang `cost_scope` ngay trên mức tiền kế thừa. Trường này được ưu tiên hơn phạm vi chung kể cả khi null. Không so trực tiếp số tiền thuê riêng với tổng chi phí. Với trần tổng, giá thuê và phí bắt buộc đã biết chỉ cung cấp cận dưới. Cận dưới vượt trần cho phép loại tin. Còn thiếu khoản chi chưa đủ căn cứ để xác nhận tổng đạt.
 
-Reader kiểm tra loại đối tượng trước khi đọc giá ở danh mục cho thuê nhiều ngành. Tin nhà ở sai định dạng vẫn làm nguồn báo thiếu dữ liệu. Một số mô tả có thể bổ sung bằng chứng diện tích khi đúng chủ thể và số đo ở tiêu đề. Giá tháng trên metadata chưa đủ để xác nhận giá cả phòng. Cần đoạn giá đồng nhất với đúng phòng và các đơn vị, địa chỉ, số đo liên quan. Điều kiện xác minh cụ thể tùy loại cấu trúc nguồn. Lịch mặc định giữ nguyên. [Bằng chứng và giới hạn](../reports/p00-p025-2026-12-24/README.md).
+Reader kiểm tra loại đối tượng trước khi đọc giá ở danh mục cho thuê nhiều ngành. Tin nhà ở sai định dạng vẫn làm nguồn báo thiếu dữ liệu. Một số mô tả có thể bổ sung bằng chứng diện tích khi đúng chủ thể và số đo ở tiêu đề. Giá tháng trên metadata chưa đủ để xác nhận giá cả phòng. Cần đoạn giá đồng nhất với đúng phòng và các đơn vị, địa chỉ, số đo liên quan. Điều kiện xác minh cụ thể tùy loại cấu trúc nguồn. Lịch mặc định giữ nguyên. Xem tổng hợp tại [Báo cáo Kỹ thuật HomeMatch](../reports/HomeMatch-Report.md).
 
 ## Kết luận rà soát v4
 
@@ -37,7 +37,7 @@ SearXNG cần bật JSON. Cú pháp truy vấn phụ thuộc engine. Mỗi URL t
 - Bảng bên phải có `Đối chiếu tin thuê`. Trên desktop vẫn thấy chat. Mobile dùng hộp thoại hiện có. Lỗi đổi version yêu cầu đối chiếu lại và giữ dữ liệu đang nhập.
 - Sau PoC nguồn, tin đã hết hạn hoặc đã cho thuê có thể được ghi nhận bằng `listing.availability` với trạng thái và đoạn trích. Khi có bằng chứng này, API trả nhóm `LISTING_UNAVAILABLE` kể cả khi ngân sách khớp. Nếu thiếu thông tin thì hiển thị chưa xác minh. Đối chiếu vẫn chỉ đọc hồ sơ và không gọi URL.
 
-[Báo cáo PoC nguồn Hà Nội](../reports/f02-source-poc.md) ghi kết quả tìm qua API DuLieu.dev, đọc trang nguồn và nhập tay ba tin thật. CSV mở của Trọ Hà Nội chỉ cấp phép số liệu tổng hợp. PoC chưa đạt điều kiện để bật job. Ưu tiên API chính thức GiayToNha qua workspace có tin Hà Nội được cấp quyền.
+PoC nguồn Hà Nội (tổng hợp tại [Báo cáo Kỹ thuật HomeMatch](../reports/HomeMatch-Report.md)) ghi kết quả tìm qua API DuLieu.dev, đọc trang nguồn và nhập tay ba tin thật. CSV mở của Trọ Hà Nội chỉ cấp phép số liệu tổng hợp. PoC chưa đạt điều kiện để bật job. Ưu tiên API chính thức GiayToNha qua workspace có tin Hà Nội được cấp quyền.
 
 [Thiết kế chat và bản đồ](f02-research-ui.md) mô tả preview dữ liệu mô phỏng và điều kiện nối sự kiện từ job thật sau gate nguồn.
 
