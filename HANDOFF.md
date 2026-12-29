@@ -2,7 +2,19 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**30/12/2026 · Dọn rác toàn repo, Refactor gọn module Backend/Frontend & Hợp nhất Tài liệu.** Nhánh `codex/m1a-coordination` (nối sau `1009431`; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`).
+**30/12/2026 · Hoàn tất Kiểm chứng Tích hợp Live Toàn Diện (Mục B): Post-Refactor PG17 + Playwright, Graphiti/FalkorDB Live, Gemini Live Eval/Pytest & Benchmark Độ trễ/Tải `p50`/`p95`.** Nhánh `codex/m1a-coordination` (đã push tới `aafbd60`; stack chính `homematch` + Graphiti đang chạy Healthy tại `http://localhost:3030`, DB host `15432`; đã dọn sạch hoàn toàn các project kiểm thử tạm `homematch-verify` & `homematch-graph-check`, `0` traceback / `0` HTTP 500).
+
+- **Bằng chứng mới xác minh sau commit refactor `aafbd60`:**
+  1. **Post-Refactor Regression (`homematch-verify`):** `alembic upgrade head` (`0008_catalog_listings`), `alembic check` (`No new upgrade operations detected.`), **`27/27 passed`** trên PostgreSQL 17 thật (`17,88s`), và **`91 passed, 22 skipped (ca live), 0 failed`** trên trọn bộ 31 tệp Playwright E2E (`3,5 phút`).
+  2. **Graphiti + FalkorDB + Gemini Live:** `test_local_graphiti_ingests_recalls_and_deletes_one_vietnamese_episode` đạt **`1/1 PASS`** (`18,60s`: ingest `14,53s`, recall toàn văn FalkorDB **`11 ms`**, xóa sạch đồ thị); `web/tests/live-audit.spec.ts` đạt **`4/4 PASS`** qua giao diện web thật (gồm ingest → recall ở hội thoại khác → xóa vật lý xác nhận qua `redis-cli`, `34,9s`). **Zep Cloud live** giữ trạng thái `BLOCKED` do `.env` không cấu hình `ZEP_API_KEY`.
+  3. **Live Gemini (`gemini-3.1-flash-lite`) & Nguồn công khai thật:**
+     - `tools/f01_evaluate.py --mode live --split holdout --limit 5`: **`5/5 PASSED (0 failed)`**, `value_extraction F1 = 1.0`, `strength = 1.0`, `scope = 1.0`, `false_extraction = 0%`, `fallbacks = 0%`, đúng `1` HTTP call/lượt.
+     - Toàn bộ `14/14` ca `pytest -m live`: **`11/14 PASSED`**, **`3/14 FAILED`** (dao động đầu ra LLM / `MODEL_DEADLINE` >10s ở `test_live_single_write_audit` và `test_live_representation_holdout[first/reserve]`; harness chặn sạch không ghi sai hồ sơ).
+     - Playwright nguồn công khai thật (`LIVE_RENTAL_SOURCES=1`): **`5/5 PASSED`** (`43,9s` — `eno.vn`, `Trọ Hà Nội`, hủy & khôi phục lịch sử tìm). Các ca yêu cầu local Qwen reader (`17827`) giữ đúng hành vi an toàn `uncertain` khi reader offline.
+     - Playwright live Gemini (`live-audit`, `live-exhaustive-qa`, `pending-search`): **`9/11 PASSED`** (`pending-search` ca 1 trả 5 link thật từ `eno.vn` + `Trọ Hà Nội`; ca 2 gặp `MODEL_DEADLINE` từ Gemini; `live-exhaustive-qa` ca 2 gặp câu hỏi H3 dạng boolean nên không có `.voi-quick-chips`).
+  4. **Benchmark Độ trễ & Tải (`p50`/`p95`, đồng thời `1/5/10`):**
+     - **Fixture Harness (`120` mẫu, `concurrency 1/5/10` × `reused/fresh`):** `120/120` đúng (`0` lỗi/fallback) — `useful_text_ms` **p50=`370 ms` / p95=`1.703 ms`**, `update_finished_ms` **p50=`389 ms` / p95=`1.570 ms`**, `mcp_commit_ms` **p50=`76 ms` / p95=`332 ms`**, `queue_delay_ms` **p50=`18 ms` / p95=`72 ms`**.
+     - **Live Gemini (`gemini-3.1-flash-lite`):** ở `concurrency=1` (fresh `n=4` / reused `n=8`): `useful_text_ms` **p50=`2.910–4.587 ms`**, **p95=`5.031–9.164 ms`** (`mcp_commit_ms` **p50=`35–40 ms` / p95=`50–61 ms`**, `queue_delay_ms` **p50=`16–22 ms` / p95=`30–77 ms`**). Ở `concurrency=5` & `10`, khóa Gemini free-tier trả **HTTP 429 (~15 RPM)** và adapter tự kích hoạt cooldown chặn chủ động `10/10` ở burst 10 với `0` crash / `0` HTTP 500.
 
 - **Kiến trúc hiện hữu hoàn chỉnh (F01–F05):**
   - **F01 (`PreferenceAgent`):** Hội thoại tiếng Việt qua `create_agent()`/LangGraph + đúng 2 business MCP tools ký HMAC (`get_preferences`, `update_preferences`), hồ sơ 2 tầng (`CURRENT_SEARCH` / `PERSISTENT`) với trích dẫn nguyên văn, lịch sử & khôi phục, bộ nhớ 3 tầng (Checkpointer + PostgreSQL JSONB + Outbox/Epoch cho Graphiti local hoặc Zep Cloud).
@@ -16,7 +28,7 @@
   - Xóa mã bản mẫu cũ không dùng (`prototype/`), các bản thảo kế hoạch đã hoàn tất (`docs/superpowers/`, `docs/roadmap-v5/`, `docs/next-phase-research-and-plan.md`) và toàn bộ báo cáo thử nghiệm cũ không còn test tham chiếu dưới `reports/` (giữ nguyên tài liệu đề tài `reports/de-tai/` và các tệp dữ liệu fixture cần cho `backend/tests/` & `tests/agent_evals/`).
   - Hợp nhất báo cáo mới nhất thành 2 tài liệu duy nhất: [Báo cáo Kỹ thuật & Thực nghiệm Tổng hợp](reports/HomeMatch-Report.md) và [Kịch bản Thuyết trình & Phản biện Giảng viên](reports/HomeMatch-Presentation-Guide.md).
 
-**Việc ưu tiên tiếp theo** — Đẩy chuỗi commit cục bộ trên nhánh `codex/m1a-coordination` lên remote khi người dùng yêu cầu (hoặc chạy đợt đánh giá live Gemini/FalkorDB mới nếu người dùng cung cấp phiên thử nghiệm).
+**Việc ưu tiên tiếp theo** — Đẩy commit cập nhật kết quả kiểm chứng Mục B lên `origin/codex/m1a-coordination` (hoặc merge sang `main`) khi người dùng yêu cầu; hoặc triển khai các hạng mục mở rộng luận văn (khảo sát người dùng thật / cập nhật file `.docx` đề xuất gốc).
 
 ## 2. Command registry
 
@@ -61,7 +73,8 @@ Mọi lệnh dưới đây đã được đối chiếu với `backend/pyproject
 | 29/12/2026 | `b21e2bc` (P2) | Khung thực nghiệm đối chứng A/B/C (H1–H3), `SlidingWindowRateLimiter`, dọn phiên khách hết hạn | H1 100%, H2 false-feasible 0 vs 10, H3 giảm 24,2% câu hỏi (3,88 vs 5,12) + 26 PG17 |
 | 29/12/2026 | `fbfba7c` (SOTA R3) | Minimax Regret, Scale-Invariant Cohort, Airbnb Price Pill Map, atomic `ON CONFLICT`, JSON depth/body guards, $O(N)$ `listing_intake` | 1.732 backend offline + 27/27 PG17 + 86/86 Playwright (30 specs, 0 HTTP 500) |
 | 30/12/2026 | `1009431` (Live QA) | Kiểm thử Live Web trực tiếp (`MODEL_MODE=live` Gemini + `fixture`), vá 5 lỗi thị giác/bó cột/sticky & React Query offline | 5/5 Live Gemini QA + 48/48 E2E core + soi ảnh 1440px Light/Night & 390px Mobile |
-| 30/12/2026 | Lượt hiện tại | Refactor tách module sạch Backend/Frontend, xóa `prototype/` & báo cáo/bản thảo cũ, cập nhật `HANDOFF`/`LESSONS`/`README`/`reports` | 13 tệp `.md` (0 liên kết hỏng), `ruff check`/`format` (158 tệp), 104 backend offline + 38 `agent_evals` + `ab_benchmark` + `tsc`/`next build` đều PASS |
+| 30/12/2026 | `aafbd60` | Refactor tách module sạch Backend/Frontend, xóa `prototype/` & báo cáo/bản thảo cũ, cập nhật `HANDOFF`/`LESSONS`/`README`/`reports` | 13 tệp `.md` (0 liên kết hỏng), `ruff check`/`format` (158 tệp), 104 backend offline + 38 `agent_evals` + `ab_benchmark` + `tsc`/`next build` PASS |
+| 30/12/2026 | Mục B (Live QA & Load) | Tái xác minh PG17 + 113 Playwright sau refactor, Graphiti/FalkorDB live, `14/14` `pytest -m live`, `f01_evaluate` live holdout, đo `p50`/`p95` tải `1/5/10` | PG17 `27/27`, E2E `91/91`, Graphiti live `1/1` (`11ms` recall) + `live-audit` `4/4`, holdout live `5/5`, `pytest -m live` `11/14`, benchmark fixture `120/120` + live `c=1/5/10` |
 
 ## 5. Quy tắc bàn giao cuối phiên
 

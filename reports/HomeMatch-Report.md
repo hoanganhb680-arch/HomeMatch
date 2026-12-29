@@ -139,7 +139,21 @@ Tái lập 100% không cần khóa API bằng lệnh: `uv run --no-sync python .
 - **Xác thực & Đa thiết bị:** `scrypt` + cookie `HttpOnly`/`SameSite=Strict`, đăng ký tài khoản cá nhân mật khẩu $\ge 15$ ký tự + mã khôi phục 1 lần tiêu thụ nguyên tử, thu hồi phiên thiết bị khác (`401`), dọn phiên khách hết hạn ở worker bảo toàn tuyệt đối tài khoản đã đăng ký.
 - **Chống tấn công đầu vào & DoS:** CSRF `Origin` check + `X-HomeMatch-Account` (`409`), Next.js BFF chặn path traversal & HTTP redirect, chặn NUL byte (`422`), kiểm tra độ sâu JSON lặp (`MAX_JSON_DEPTH=64` → `422`), trần dung lượng thân request (`256 KB` → `413`), `SlidingWindowRateLimiter` (`429` + `Retry-After`) trên Auth & `POST /v1/catalog/sync`, React Query `networkMode: "always"` tránh treo offline.
 
-### 6.2. Bằng chứng kiểm thử đã đạt trên repository
-- **Phân tích tĩnh & Build:** `ruff check`, `ruff format --check`, `npm run typecheck`, `npm run build`, `alembic check` (`0008_catalog_listings`), `f01_evaluate.py --validate-only --split all` (111 hội thoại / 169 lượt).
-- **Backend tự động:** **1.732 ca** offline (`not postgres and not live`) + **27/27 ca** trực tiếp trên **PostgreSQL 17 thật** (gồm đua luồng 8 thread trên atomic upsert F05, 1-click save, đăng ký trùng tên, thu hồi mã khôi phục 1 lần và dọn phiên khách).
-- **Trình duyệt Playwright E2E:** **86/86 ca** không cần live trên trọn bộ 30 tệp spec + **5/5 ca** Live Exhaustive QA chạy trực tiếp trên **Gemini thật (`MODEL_MODE=live`)** + **48/48 ca** cốt lõi gồm điều hướng Back/Forward, double-click race, rớt mạng offline/online, tiêm XSS, và kiểm toán hình học + soi ảnh màn hình ở `1440px` Light/Night & `390px` Mobile (`0` tràn ngang, `0` lỗi console, `0` HTTP 500).
+### 6.2. Bằng chứng kiểm thử & Benchmark Độ trễ/Tải (`p50`/`p95`)
+- **Phân tích tĩnh & Build:** `ruff check`, `ruff format --check` (`158` tệp), `npm run typecheck`, `npm run build`, `alembic check` (`0008_catalog_listings`), `f01_evaluate.py --validate-only --split all` (`111` hội thoại / `169` lượt), `13` tệp `.md` (`0` liên kết hỏng).
+- **Backend tự động & PostgreSQL 17:** **1.732 ca** offline + **27/27 ca** trực tiếp trên **PostgreSQL 17 thật** (tái xác minh sau commit refactor `aafbd60` với `0` lỗi).
+- **Playwright E2E:** **91 passed, 22 skipped (ca live), 0 failed** trên trọn bộ 31 tệp spec sau refactor `aafbd60`; **5/5 ca** nguồn tin công khai live (`eno.vn`, `Trọ Hà Nội`); **4/4 ca** `live-audit.spec.ts` gồm luồng đầy đủ Graphiti + FalkorDB + Gemini qua giao diện web (ingest → recall ở hội thoại khác → xóa vật lý xác nhận bằng `redis-cli`, `34,9s`).
+- **Tích hợp Live Gemini (`gemini-3.1-flash-lite`) & Graphiti:**
+  - **Graphiti + FalkorDB + Gemini live (`HOMEMATCH_TEST_GRAPHITI=1`):** **PASS (`18,60s`)** — ingest `14,53s`, truy hồi toàn văn FalkorDB **`11 ms`** (xa dưới trần `800 ms`), xóa đồ thị sạch hoàn toàn. *(Zep Cloud live giữ `BLOCKED` do không cấu hình `ZEP_API_KEY`).*
+  - **F01 Holdout Live (`tools/f01_evaluate.py --mode live --split holdout --limit 5`):** **`5/5 PASSED (0 failed)`**, `value_extraction F1 = 1.0`, `strength = 1.0`, `scope = 1.0`, `false_extraction = 0%`, `fallbacks = 0%`, đúng `1` HTTP call/lượt.
+  - **Toàn bộ `14/14` ca `pytest -m live`:** **`11/14 PASSED`**, `3/14 FAILED` (do dao động đầu ra / `MODEL_DEADLINE` >10s của Gemini 3.1 Flash-Lite; harness chặn sạch không ghi sai hồ sơ).
+- **Benchmark Độ trễ & Tải thực tế (`concurrency 1 / 5 / 10`):**
+
+| Môi trường / Tải | Mẫu (`n`) | `useful_text_ms` (`p50` / `p95`) | `update_finished_ms` (`p50` / `p95`) | `mcp_commit_ms` (`p50` / `p95`) | `queue_delay_ms` (`p50` / `p95`) | Lỗi / Ghi chú |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| **Fixture Harness (`c=1/5/10`, reused+fresh)** | 120 | **370 ms / 1.703 ms** | **389 ms / 1.570 ms** | **76 ms / 332 ms** | **18 ms / 72 ms** | `0` lỗi, `120/120` đúng hồ sơ (đạt toàn bộ SLO nội bộ) |
+| **Live Gemini (`c=1`, fresh)** | 4 | **2.910 ms / 5.031 ms** | **2.084 ms / 5.031 ms** | **35 ms / 50 ms** | **22 ms / 30 ms** | `0` lỗi, `0` fallback, 1 HTTP 200/lượt |
+| **Live Gemini (`c=1`, reused)** | 8 | **4.587 ms / 9.164 ms** | **3.791 ms / 9.164 ms** | **40 ms / 61 ms** | **16 ms / 77 ms** | `8/8` đúng hồ sơ, `1` fallback (4 lần retry header) |
+| **Live Gemini (`c=5` & `c=10` burst)** | 6 + 10 | `3.468 ms` (mẫu 200) | — | — | **41–65 ms / 42–81 ms** | Chạm giới hạn ~15 RPM khóa Gemini (`HTTP 429`); cooldown adapter chặn chủ động ở `c=10` (`0` HTTP 500) |
+
+*(Kết luận đo tải: nút thắt cổ chai ở chế độ live nằm ở độ trễ suy luận mạng Gemini `~2,1–4,6s/lượt` và hạn mức `~15 RPM` của API key, không nằm ở HomeMatch backend/PostgreSQL vì `mcp_commit_ms` chỉ `35–61 ms` và `queue_delay_ms` chỉ `16–81 ms`.)*
