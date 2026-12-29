@@ -479,7 +479,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     preferences = PreferenceService(sessions)
     memory = MemoryService(sessions, engine, settings)
     chat = ChatRuntime(sessions, preferences, memory, settings)
-    saved_offers = SavedOfferService(sessions, preferences)
+    saved_offers = SavedOfferService(sessions, preferences, settings)
 
     @asynccontextmanager
     async def lifespan(_):

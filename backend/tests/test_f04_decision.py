@@ -277,3 +277,126 @@ def test_f04_api_simulation_record_answer_rank_flip_undo_and_auth(clients):
     raised_c = next(r for r in raised["ranked_offers"] if r["saved_id"] == over_cap_room["id"])
     assert raised_c["effective_group"] == "NEEDS_VERIFICATION"
     assert raised_c["cashflow"]["headroom_vnd"] == 400_000
+
+
+def test_f04_voi_v2_cohort_empirical_bounds_proportional_scaling_joint_and_pruning():
+    """Verify Data-Driven VOI v2: empirical COHORT quantiles, PROPORTIONAL scaling, joint risk, and Top-2 pruning."""
+    profile = {"versions": {"current_search": 0, "persistent": 0}, "profile": {"items": {}}}
+
+    # 1. PROPORTIONAL scaling adapts naturally from a 3M room to a 20M apartment (no hardcoded VND bounds).
+    budget_room = _offer_facts("budget-3m", "Phòng 3tr", rent_vnd=3_000_000)
+    luxury_apt = _offer_facts("lux-20m", "Căn hộ 20tr", rent_vnd=20_000_000)
+    res_budget = analyze_decision(
+        [budget_room],
+        profile,
+        DecisionScenario(occupants=1, budget_cap_vnd=3_800_000, cost_scope="TOTAL_COST"),
+    )
+    res_lux = analyze_decision(
+        [luxury_apt],
+        profile,
+        DecisionScenario(occupants=1, budget_cap_vnd=24_000_000, cost_scope="TOTAL_COST"),
+    )
+    q_budget = next(q for q in res_budget["questions"] if q["field"] == "utilities_vnd")
+    q_lux = next(q for q in res_lux["questions"] if q["field"] == "utilities_vnd")
+    assert q_budget["bounds_source"] == "PROPORTIONAL"
+    assert q_lux["bounds_source"] == "PROPORTIONAL"
+    assert q_lux["probe_bounds_vnd"][1] > q_budget["probe_bounds_vnd"][1] * 4
+
+    # 2. COHORT empirical bounds kick in automatically once >= 2 sibling rooms have recorded values.
+    obs_1 = _offer_facts(
+        "obs-1",
+        "Phòng đã biết 1",
+        rent_vnd=4_000_000,
+        recorded_answers={
+            "utilities_vnd": {
+                "field": "utilities_vnd",
+                "value": 600_000,
+                "source": "LANDLORD_REPLY",
+                "quote": "",
+                "recorded_at": 1.0,
+            },
+            "parking_fee_vnd": {
+                "field": "parking_fee_vnd",
+                "value": 150_000,
+                "source": "LANDLORD_REPLY",
+                "quote": "",
+                "recorded_at": 1.0,
+            },
+        },
+    )
+    obs_2 = _offer_facts(
+        "obs-2",
+        "Phòng đã biết 2",
+        rent_vnd=4_200_000,
+        recorded_answers={
+            "utilities_vnd": {
+                "field": "utilities_vnd",
+                "value": 900_000,
+                "source": "LANDLORD_REPLY",
+                "quote": "",
+                "recorded_at": 1.0,
+            },
+            "parking_fee_vnd": {
+                "field": "parking_fee_vnd",
+                "value": 250_000,
+                "source": "LANDLORD_REPLY",
+                "quote": "",
+                "recorded_at": 1.0,
+            },
+        },
+    )
+    unknown_room = _offer_facts("unk-3", "Phòng chưa rõ phí", rent_vnd=4_100_000)
+    res_cohort = analyze_decision(
+        [obs_1, obs_2, unknown_room],
+        profile,
+        DecisionScenario(occupants=2, budget_cap_vnd=5_200_000, cost_scope="TOTAL_COST"),
+    )
+    unk_util = next(
+        q
+        for q in res_cohort["questions"]
+        if q["saved_id"] == "unk-3" and q["field"] == "utilities_vnd"
+    )
+    assert unk_util["bounds_source"] == "COHORT"
+    assert 600_000 <= unk_util["probe_bounds_vnd"][0] <= unk_util["probe_bounds_vnd"][1] <= 900_000
+    unk_row = next(r for r in res_cohort["ranked_offers"] if r["saved_id"] == "unk-3")
+    assert (
+        unk_row["cashflow"]["combined_high_floor_vnd"] > unk_row["cashflow"]["high_month_floor_vnd"]
+    )
+
+    # 3. Joint uncertainty detection: neither utilities nor parking alone exceeds cap, but combined they do.
+    joint_room = _offer_facts(
+        "joint-1", "Phòng sát trần gộp", rent_vnd=3_000_000, room_fee_vnd=450_000
+    )
+    # Cap = 4_050_000 -> floor = 3_450_000 (headroom 600k).
+    # For 1 occupant: utilities high = 18% of 3M = 540k (< 600k), parking high = 5% of 3M = 150k (< 600k),
+    # combined = 3_450_000 + 540k + 150k = 4_140_000 > 4_050_000 -> joint_exceeds_cap = True!
+    res_joint = analyze_decision(
+        [joint_room],
+        profile,
+        DecisionScenario(occupants=1, budget_cap_vnd=4_050_000, cost_scope="TOTAL_COST"),
+    )
+    joint_cash = res_joint["ranked_offers"][0]["cashflow"]
+    assert joint_cash["exceeds_cap"] is False
+    assert joint_cash["joint_exceeds_cap"] is True
+    assert joint_cash["combined_high_floor_vnd"] > 4_050_000
+    assert res_joint["questions"][0]["joint_risk"] is True
+
+    # 4. Top-2 Dominated Candidate Pruning: Room 3 strictly worse than BOTH Top-2 worst-cases is pruned.
+    dom_1 = _offer_facts("dom-1", "Phòng tốt 1", rent_vnd=2_800_000, floor_area_m2=30.0)
+    dom_2 = _offer_facts("dom-2", "Phòng tốt 2", rent_vnd=3_000_000, floor_area_m2=28.0)
+    dom_3 = _offer_facts("dom-3", "Phòng kém ưu thế", rent_vnd=4_200_000, floor_area_m2=22.0)
+    res_dom = analyze_decision(
+        [dom_1, dom_2, dom_3],
+        profile,
+        DecisionScenario(occupants=1, budget_cap_vnd=5_000_000, cost_scope="TOTAL_COST"),
+    )
+    by_id = {r["saved_id"]: r for r in res_dom["ranked_offers"]}
+    assert by_id["dom-1"]["dominated_by"] is None
+    assert by_id["dom-2"]["dominated_by"] is None
+    assert by_id["dom-3"]["dominated_by"] == "dom-1"
+    dom3_questions = [q for q in res_dom["questions"] if q["saved_id"] == "dom-3"]
+    non_dom_questions = [q for q in res_dom["questions"] if q["saved_id"] != "dom-3"]
+    assert non_dom_questions
+    if dom3_questions:
+        assert all(q["dominated"] for q in dom3_questions)
+        assert res_dom["questions"][0]["dominated"] is False

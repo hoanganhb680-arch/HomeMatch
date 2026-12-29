@@ -3,27 +3,50 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type FormEvent } from "react";
 import {
-  ApiError, api, type DuplicateWarning, type Field, type SavedOffer, type SavedOffersResponse, type Versions,
+  ApiError, api, type Field, type ParsedManualOffer, type SavedOffer,
+  type SavedOffersResponse, type Versions,
 } from "./contracts";
 import { DecisionWorkbench } from "./decision-workbench";
+import {
+  duplicateReasonLabels, formatSignedVnd, formatVnd, matchGroupLabels,
+} from "./domain-labels";
 import { optionLabels } from "./preference-model";
 
-const matchGroupLabels: Record<string, string> = {
-  MATCHES_LISTING: "Đạt điều kiện bắt buộc",
-  NEEDS_VERIFICATION: "Cần xác minh thêm",
-  SUGGESTION: "Gợi ý tham khảo",
-  EXCLUDED: "Không đạt điều kiện bắt buộc",
+const parsedFieldLabels: Record<string, string> = {
+  title: "Tiêu đề",
+  address: "Địa chỉ",
+  rent_vnd: "Tiền thuê",
+  floor_area_m2: "Diện tích",
+  room_fee_vnd: "Phí cố định phòng",
+  person_fee_vnd: "Phí theo đầu người",
+  property_type: "Loại nhà",
 };
 
-const duplicateReasonLabels: Record<DuplicateWarning["reason"], string> = {
-  SAME_URL: "trùng đường dẫn",
-  SAME_ADDRESS_AND_AREA: "trùng địa chỉ và diện tích gần bằng nhau",
-  SOURCE_FLAGGED: "nguồn đánh dấu có thể đăng lại",
+type ManualDraft = {
+  title: string;
+  address: string;
+  rent_vnd: string;
+  floor_area_m2: string;
+  room_fee_vnd: string;
+  person_fee_vnd: string;
+  property_type: string;
+  url: string;
+  source_text: string;
+  note: string;
 };
 
-function formatVnd(amount: number | null | undefined) {
-  return amount == null ? "Chưa rõ" : amount.toLocaleString("vi-VN") + " ₫";
-}
+const EMPTY_DRAFT: ManualDraft = {
+  title: "",
+  address: "",
+  rent_vnd: "",
+  floor_area_m2: "",
+  room_fee_vnd: "0",
+  person_fee_vnd: "0",
+  property_type: "",
+  url: "",
+  source_text: "",
+  note: "",
+};
 
 function formatFees(offer: SavedOffer) {
   const parts: string[] = [];
@@ -68,7 +91,7 @@ function SavedComparisonTable({ offers }: { offers: SavedOffer[] }) {
         values: offers.map(o => {
           const h = o.cost?.headroom_vnd;
           if (h == null) return "Chưa đặt trần tổng";
-          return (h >= 0 ? "+" : "") + h.toLocaleString("vi-VN") + " ₫";
+          return formatSignedVnd(h);
         }),
       },
       {
@@ -101,7 +124,7 @@ function SavedComparisonTable({ offers }: { offers: SavedOffer[] }) {
   }, [offers, onlyDiff]);
 
   return (
-    <section className="saved-compare" aria-label="Bảng so sánh phòng đã lưu">
+    <section id="saved-compare-section" className="saved-compare" aria-label="Bảng so sánh phòng đã lưu">
       <div className="saved-compare-head">
         <h3>So sánh {offers.length} phòng</h3>
         <label className="saved-diff-toggle">
@@ -183,7 +206,7 @@ function SavedOfferCard({
           {offer.cost && (
             <p className="subdued">
               Cận dưới tháng: <strong>{formatVnd(offer.cost.monthly_floor)}</strong>
-              {offer.cost.headroom_vnd != null && ` · Dư trần: ${offer.cost.headroom_vnd >= 0 ? "+" : ""}${offer.cost.headroom_vnd.toLocaleString("vi-VN")} ₫`}
+              {offer.cost.headroom_vnd != null && ` · Dư trần: ${formatSignedVnd(offer.cost.headroom_vnd)}`}
               {!offer.cost.complete && " · Còn thiếu khoản chi chưa xác minh"}
             </p>
           )}
@@ -253,6 +276,10 @@ export function SavedOffersPanel({
   });
   const [adding, setAdding] = useState(false);
   const [manualRequestId, setManualRequestId] = useState(() => crypto.randomUUID());
+  const [draft, setDraft] = useState<ManualDraft>(EMPTY_DRAFT);
+  const [pasteText, setPasteText] = useState("");
+  const [parsedQuotes, setParsedQuotes] = useState<Record<string, string>>({});
+  const [parsedMissing, setParsedMissing] = useState<string[]>([]);
   const [problem, setProblem] = useState("");
   const [compareIds, setCompareIds] = useState<string[] | null>(null);
   const propertyTypes = fields.find(f => f.key === "property_type")?.options ?? [];
@@ -261,6 +288,35 @@ export function SavedOffersPanel({
     await client.invalidateQueries({ queryKey: ["saved-offers", account, searchId] });
   };
 
+  const parsePaste = useMutation({
+    mutationFn: (payload: { text: string; url: string | null }) =>
+      api<ParsedManualOffer>("/saved-offers:parse-text", {
+        expectedAccount: account,
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: (parsed) => {
+      setProblem("");
+      setDraft(prev => ({
+        ...prev,
+        title: parsed.title || prev.title,
+        address: parsed.address ?? prev.address,
+        rent_vnd: parsed.rent_vnd != null ? String(parsed.rent_vnd) : prev.rent_vnd,
+        floor_area_m2: parsed.floor_area_m2 != null ? String(parsed.floor_area_m2) : prev.floor_area_m2,
+        room_fee_vnd: String(parsed.room_fee_vnd ?? 0),
+        person_fee_vnd: String(parsed.person_fee_vnd ?? 0),
+        property_type: parsed.property_type ?? prev.property_type,
+        url: parsed.url ?? prev.url,
+        source_text: parsed.source_text || prev.source_text,
+      }));
+      setParsedQuotes(parsed.quotes ?? {});
+      setParsedMissing(parsed.missing_fields ?? []);
+    },
+    onError: (err) => {
+      setProblem(err instanceof ApiError ? err.message : "Chưa trích xuất được từ đoạn văn bản.");
+    },
+  });
+
   const createManual = useMutation({
     mutationFn: (payload: Record<string, unknown>) => api<SavedOffer>(
       "/saved-offers?search_id=" + encodeURIComponent(searchId),
@@ -268,6 +324,10 @@ export function SavedOffersPanel({
     ),
     onSuccess: async () => {
       setAdding(false);
+      setDraft(EMPTY_DRAFT);
+      setPasteText("");
+      setParsedQuotes({});
+      setParsedMissing([]);
       setProblem("");
       setManualRequestId(crypto.randomUUID());
       await invalidate();
@@ -302,7 +362,7 @@ export function SavedOffersPanel({
     ? activeOffers.slice(0, 2).map(o => o.id)
     : compareIds.filter(id => activeOffers.some(o => o.id === id));
   const comparedOffers = activeOffers.filter(o => effectiveCompareIds.includes(o.id));
-  const busy = createManual.isPending || patchOffer.isPending || deleteOffer.isPending;
+  const busy = createManual.isPending || patchOffer.isPending || deleteOffer.isPending || parsePaste.isPending;
 
   function toggleCompare(id: string) {
     const base = effectiveCompareIds;
@@ -311,23 +371,21 @@ export function SavedOffersPanel({
 
   function submitManual(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const str = (name: string) => String(form.get(name) ?? "").trim();
-    const title = str("title");
+    const title = draft.title.trim();
     if (!title) {
       setProblem("Hãy nhập tên gợi nhớ hoặc tiêu đề phòng.");
       return;
     }
-    const intNum = (name: string) => {
-      const raw = str(name);
-      if (!raw) return null;
-      const parsed = Number(raw);
+    const intNum = (raw: string) => {
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      const parsed = Number(trimmed);
       return Number.isFinite(parsed) ? Math.round(parsed) : null;
     };
-    const floatNum = (name: string) => {
-      const raw = str(name);
-      if (!raw) return null;
-      const parsed = Number(raw);
+    const floatNum = (raw: string) => {
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      const parsed = Number(trimmed);
       return Number.isFinite(parsed) ? parsed : null;
     };
     setProblem("");
@@ -335,17 +393,19 @@ export function SavedOffersPanel({
       origin: "MANUAL",
       request_id: manualRequestId,
       title,
-      address: str("address") || null,
-      url: str("url") || null,
-      rent_vnd: intNum("rent_vnd"),
-      room_fee_vnd: intNum("room_fee_vnd") ?? 0,
-      person_fee_vnd: intNum("person_fee_vnd") ?? 0,
-      floor_area_m2: floatNum("floor_area_m2"),
-      property_type: str("property_type") || null,
-      source_text: str("source_text"),
-      note: str("note"),
+      address: draft.address.trim() || null,
+      url: draft.url.trim() || null,
+      rent_vnd: intNum(draft.rent_vnd),
+      room_fee_vnd: intNum(draft.room_fee_vnd) ?? 0,
+      person_fee_vnd: intNum(draft.person_fee_vnd) ?? 0,
+      floor_area_m2: floatNum(draft.floor_area_m2),
+      property_type: draft.property_type.trim() || null,
+      source_text: draft.source_text.trim(),
+      note: draft.note.trim(),
     });
   }
+
+  const quoteEntries = Object.entries(parsedQuotes);
 
   return (
     <section className="preferences profile-panel saved-offers-panel">
@@ -372,40 +432,148 @@ export function SavedOffersPanel({
       {adding && (
         <form className="saved-manual-form" onSubmit={submitManual}>
           <h3>Thêm phòng từ nguồn ngoài</h3>
+
+          <div className="quick-paste-box">
+            <label>Dán nhanh bài đăng Facebook / Zalo (tự tách dữ kiện có trích dẫn)
+              <textarea
+                rows={3}
+                maxLength={12000}
+                value={pasteText}
+                placeholder="Dán nguyên nội dung bài đăng Facebook/Zalo (giá, diện tích, địa chỉ, phí dịch vụ...) rồi bấm Phân tích tự động"
+                onChange={e => setPasteText(e.target.value)}
+              />
+            </label>
+            <div className="quick-paste-actions">
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy || !pasteText.trim()}
+                onClick={() => parsePaste.mutate({ text: pasteText.trim(), url: draft.url.trim() || null })}
+              >
+                {parsePaste.isPending ? "Đang tách dữ kiện…" : "Phân tích tự động"}
+              </button>
+              <span className="subdued">Chỉ điền mục có trích dẫn gốc; mục thiếu sẽ để trống để bạn kiểm tra.</span>
+            </div>
+
+            {quoteEntries.length > 0 && (
+              <div className="quote-chips" role="status" aria-label="Bằng chứng trích dẫn từ bài đăng">
+                {quoteEntries.map(([fieldKey, quoteText]) => (
+                  <span key={fieldKey} className="quote-chip">
+                    <strong>{parsedFieldLabels[fieldKey] ?? fieldKey}:</strong> “{quoteText}”
+                  </span>
+                ))}
+              </div>
+            )}
+            {parsedMissing.length > 0 && (
+              <p className="subdued">
+                Chưa thấy trong tin gốc: {parsedMissing.map(k => parsedFieldLabels[k] ?? k).join(", ")}.
+              </p>
+            )}
+          </div>
+
           <label>Tên gợi nhớ / Tiêu đề*
-            <input name="title" maxLength={240} required placeholder="Ví dụ: Phòng tầng 3 ngõ 12 Xuân La" />
+            <input
+              name="title"
+              maxLength={240}
+              required
+              value={draft.title}
+              placeholder="Ví dụ: Phòng tầng 3 ngõ 12 Xuân La"
+              onChange={e => setDraft(d => ({ ...d, title: e.target.value }))}
+            />
           </label>
           <label>Địa chỉ
-            <input name="address" maxLength={300} placeholder="Số nhà, đường, quận/huyện" />
+            <input
+              name="address"
+              maxLength={300}
+              value={draft.address}
+              placeholder="Số nhà, đường, quận/huyện"
+              onChange={e => setDraft(d => ({ ...d, address: e.target.value }))}
+            />
           </label>
           <div className="saved-form-grid">
             <label>Tiền thuê (VNĐ/tháng)
-              <input name="rent_vnd" type="number" min={1} max={1000000000} placeholder="3600000" />
+              <input
+                name="rent_vnd"
+                type="number"
+                min={1}
+                max={1000000000}
+                value={draft.rent_vnd}
+                placeholder="3600000"
+                onChange={e => setDraft(d => ({ ...d, rent_vnd: e.target.value }))}
+              />
             </label>
             <label>Diện tích (m²)
-              <input name="floor_area_m2" type="number" step="0.5" min={1} max={10000} placeholder="25" />
+              <input
+                name="floor_area_m2"
+                type="number"
+                step="0.5"
+                min={1}
+                max={10000}
+                value={draft.floor_area_m2}
+                placeholder="25"
+                onChange={e => setDraft(d => ({ ...d, floor_area_m2: e.target.value }))}
+              />
             </label>
             <label>Phí cố định phòng (VNĐ)
-              <input name="room_fee_vnd" type="number" min={0} max={200000000} defaultValue="0" />
+              <input
+                name="room_fee_vnd"
+                type="number"
+                min={0}
+                max={200000000}
+                value={draft.room_fee_vnd}
+                onChange={e => setDraft(d => ({ ...d, room_fee_vnd: e.target.value }))}
+              />
             </label>
             <label>Phí theo đầu người (VNĐ)
-              <input name="person_fee_vnd" type="number" min={0} max={200000000} defaultValue="0" />
+              <input
+                name="person_fee_vnd"
+                type="number"
+                min={0}
+                max={200000000}
+                value={draft.person_fee_vnd}
+                onChange={e => setDraft(d => ({ ...d, person_fee_vnd: e.target.value }))}
+              />
             </label>
           </div>
           <label>Loại nhà
-            <select name="property_type" defaultValue="">
+            <select
+              name="property_type"
+              value={draft.property_type}
+              onChange={e => setDraft(d => ({ ...d, property_type: e.target.value }))}
+            >
               <option value="">Chưa rõ</option>
               {propertyTypes.map(item => <option key={item} value={item}>{optionLabels[item] ?? item}</option>)}
             </select>
           </label>
           <label>Liên kết gốc (tùy chọn)
-            <input name="url" type="url" maxLength={2083} placeholder="https://..." />
+            <input
+              name="url"
+              type="url"
+              maxLength={2083}
+              value={draft.url}
+              placeholder="https://..."
+              onChange={e => setDraft(d => ({ ...d, url: e.target.value }))}
+            />
           </label>
           <label>Nội dung tin gốc (tùy chọn)
-            <textarea name="source_text" rows={3} maxLength={12000} placeholder="Dán đoạn mô tả để đối chiếu về sau" />
+            <textarea
+              name="source_text"
+              rows={3}
+              maxLength={12000}
+              value={draft.source_text}
+              placeholder="Dán đoạn mô tả để đối chiếu về sau"
+              onChange={e => setDraft(d => ({ ...d, source_text: e.target.value }))}
+            />
           </label>
           <label>Ghi chú cá nhân
-            <textarea name="note" rows={2} maxLength={2000} placeholder="Ghi chú riêng của bạn" />
+            <textarea
+              name="note"
+              rows={2}
+              maxLength={2000}
+              value={draft.note}
+              placeholder="Ghi chú riêng của bạn"
+              onChange={e => setDraft(d => ({ ...d, note: e.target.value }))}
+            />
           </label>
           <button type="submit" className="button primary" disabled={busy}>
             {createManual.isPending ? "Đang lưu…" : "Lưu vào kho phòng"}
@@ -471,6 +639,34 @@ export function SavedOffersPanel({
             ))}
           </div>
         </details>
+      )}
+
+      {comparedOffers.length >= 2 && (
+        <aside className="compare-dock" aria-label="Thanh so sánh nhanh">
+          <div className="compare-dock-chips">
+            {comparedOffers.map(o => (
+              <span key={o.id} className="compare-dock-chip">
+                {o.title}
+                <button
+                  type="button"
+                  aria-label={`Bỏ ${o.title} khỏi so sánh`}
+                  onClick={() => toggleCompare(o.id)}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => {
+              document.getElementById("saved-compare-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+          >
+            Xem bảng so sánh ({comparedOffers.length})
+          </button>
+        </aside>
       )}
     </section>
   );

@@ -1,41 +1,192 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   ApiError, api, type AnswerMutationResponse, type AnswerSource, type DecisionAnalysis,
-  type DecisionQuestion, type Versions,
+  type DecisionQuestion, type RankedOffer, type Versions,
 } from "./contracts";
+import {
+  answerSourceLabels, boundsSourceLabels, buildLandlordInquiryMessage,
+  effectiveGroupShortLabels, formatCompactVnd, formatSignedVnd, formatVnd,
+  impactLabels, missingCostItemLabels,
+} from "./domain-labels";
 
-const groupLabels: Record<string, string> = {
-  MATCHES_LISTING: "Đạt chuẩn",
-  NEEDS_VERIFICATION: "Cần xác minh",
-  SUGGESTION: "Gợi ý",
-  EXCLUDED: "Không đạt",
-  EXPIRED: "Nguồn hết hạn",
-};
+const OCCUPANT_PRESETS = [1, 2, 3, 4] as const;
 
-const impactLabels: Record<DecisionQuestion["impact"], string> = {
-  EXCLUDES_AND_FLIPS_TOP2: "Có thể loại vượt trần & đảo Top 2",
-  FLIPS_TOP2: "Có thể đảo Top 2",
-  EXCLUDES_CANDIDATE: "Có thể loại khỏi danh sách",
-  CLARIFIES_COST: "Làm rõ tổng chi phí",
-};
+function computeAdaptiveSliderScale(offers: RankedOffer[], budgetCap: number | null) {
+  const prices: number[] = [];
+  for (const row of offers) {
+    if (row.cashflow.high_month_floor_vnd != null && row.cashflow.high_month_floor_vnd > 0) {
+      prices.push(row.cashflow.high_month_floor_vnd);
+    }
+    if (row.cashflow.combined_high_floor_vnd != null && row.cashflow.combined_high_floor_vnd > 0) {
+      prices.push(row.cashflow.combined_high_floor_vnd);
+    }
+  }
+  if (budgetCap != null && budgetCap > 0) prices.push(budgetCap);
+  if (prices.length === 0) {
+    return { min: 1_000_000, max: 10_000_000, step: 100_000 };
+  }
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  const span = Math.max(maxPrice - minPrice, maxPrice * 0.4, 500_000);
+  const magnitude = Math.max(4, Math.floor(Math.log10(span)) - 1);
+  const step = Math.max(50_000, 10 ** magnitude);
+  const min = Math.max(step, Math.floor((minPrice * 0.75) / step) * step);
+  const max = Math.max(min + step * 4, Math.ceil((maxPrice * 1.25) / step) * step);
+  return { min, max, step };
+}
 
-const sourceLabels: Record<AnswerSource, string> = {
-  LANDLORD_REPLY: "Chủ nhà trả lời",
-  USER_CHECKED: "Tôi đã kiểm tra",
-  LISTING_TEXT: "Tin đăng ghi",
-};
+function buildQuickChips(bounds: [number, number] | null): { label: string; value: number }[] {
+  if (!bounds) return [];
+  const [low, high] = bounds;
+  const mid = Math.round(((low + high) / 2) / 10_000) * 10_000;
+  const raw: { label: string; value: number }[] = [
+    { label: "Miễn phí", value: 0 },
+    { label: `Thấp (${formatCompactVnd(low)})`, value: low },
+    { label: `Giữa (${formatCompactVnd(mid)})`, value: mid },
+    { label: `Cao (${formatCompactVnd(high)})`, value: high },
+  ];
+  const seen = new Set<number>();
+  return raw.filter(item => {
+    if (item.value < 0 || seen.has(item.value)) return false;
+    seen.add(item.value);
+    return true;
+  });
+}
 
-function vnd(value: number | null | undefined) {
-  return value == null ? "Chưa rõ" : value.toLocaleString("vi-VN") + " ₫";
+function statusTone(group: string, headroom: number | null, jointExceedsCap: boolean): "ok" | "warn" | "danger" | "muted" {
+  if (group === "EXCLUDED") return "danger";
+  if (group === "EXPIRED") return "muted";
+  if (headroom != null && headroom < 0) return "danger";
+  if (jointExceedsCap || (headroom != null && headroom <= 300_000)) return "warn";
+  return group === "MATCHES_LISTING" ? "ok" : "warn";
+}
+
+function CostStackCard({
+  row, scaleMax, budgetCap, busy, onUndo,
+}: {
+  row: RankedOffer;
+  scaleMax: number;
+  budgetCap: number | null;
+  busy: boolean;
+  onUndo: (savedId: string) => void;
+}) {
+  const cf = row.cashflow;
+  const rent = cf.rent_vnd ?? 0;
+  const fixedFees = (cf.room_fee_vnd ?? 0) + (cf.person_fee_total_vnd ?? 0);
+  const verifiedExtra = (cf.utilities_vnd ?? 0) + (cf.parking_fee_vnd ?? 0);
+  const floor = cf.high_month_floor_vnd ?? (rent + fixedFees + verifiedExtra);
+  const worstCase = cf.combined_high_floor_vnd ?? floor;
+  const uncertainSpan = Math.max(0, worstCase - floor);
+
+  const pct = (val: number) => `${Math.max(0, Math.min(100, (val / Math.max(1, scaleMax)) * 100)).toFixed(2)}%`;
+  const capPct = budgetCap != null ? Math.min(100, (budgetCap / Math.max(1, scaleMax)) * 100) : null;
+  const tone = statusTone(row.effective_group, cf.headroom_vnd, Boolean(cf.joint_exceeds_cap));
+  const missingLabels = cf.missing_cost_items
+    .filter(k => k !== "deposit_vnd")
+    .map(k => missingCostItemLabels[k] ?? k);
+
+  return (
+    <article className={`cost-stack-card tone-${tone}${row.dominated_by ? " is-dominated" : ""}`}>
+      <div className="cost-stack-head">
+        <div className="cost-stack-title">
+          <span className={`rank-pill rank-${row.rank <= 2 ? "top" : "other"}`}>#{row.rank}</span>
+          <strong>{row.title}</strong>
+          <span className={`status-pill tone-${tone}`}>
+            {effectiveGroupShortLabels[row.effective_group] ?? row.effective_group}
+          </span>
+          {row.dominated_by && (
+            <span className="status-pill tone-muted" title="Chi phí xấu nhất của ít nhất 2 phòng xếp trên vẫn tốt hơn phòng này">
+              Kém ưu thế hơn Top 2
+            </span>
+          )}
+        </div>
+        <div className="cost-stack-headroom">
+          {cf.headroom_vnd != null ? (
+            <span className={`headroom-badge tone-${cf.headroom_vnd < 0 ? "danger" : cf.joint_exceeds_cap ? "warn" : "ok"}`}>
+              Dư trần: {formatSignedVnd(cf.headroom_vnd)}
+            </span>
+          ) : (
+            <span className="headroom-badge tone-muted">Chưa đặt trần</span>
+          )}
+        </div>
+      </div>
+
+      {cf.high_month_floor_vnd != null ? (
+        <div className="cost-bar-wrap" aria-label={`Biểu đồ chi phí ${row.title}`}>
+          <div className="cost-bar-track">
+            {rent > 0 && (
+              <div className="cost-seg seg-rent" style={{ width: pct(rent) }} title={`Tiền thuê: ${formatVnd(rent)}`} />
+            )}
+            {fixedFees > 0 && (
+              <div className="cost-seg seg-fixed" style={{ width: pct(fixedFees) }} title={`Phí cố định: ${formatVnd(fixedFees)}`} />
+            )}
+            {verifiedExtra > 0 && (
+              <div className="cost-seg seg-verified" style={{ width: pct(verifiedExtra) }} title={`Điện nước / gửi xe đã xác nhận: ${formatVnd(verifiedExtra)}`} />
+            )}
+            {uncertainSpan > 0 && (
+              <div
+                className="cost-seg seg-uncertain"
+                style={{ width: pct(uncertainSpan) }}
+                title={`Khoản chưa rõ có thể tăng thêm tới +${formatVnd(uncertainSpan)}`}
+              />
+            )}
+            {capPct != null && (
+              <div
+                className="cost-cap-marker"
+                style={{ left: `${capPct.toFixed(2)}%` }}
+                title={`Trần ngân sách: ${formatVnd(budgetCap)}`}
+              />
+            )}
+          </div>
+          <div className="cost-bar-metrics">
+            <span>
+              Cận dưới: <strong>{formatVnd(cf.high_month_floor_vnd)}</strong>
+            </span>
+            {uncertainSpan > 0 && (
+              <span className={cf.joint_exceeds_cap ? "cost-risk-text" : "subdued"}>
+                Kịch bản cao nhất: <strong>{formatVnd(worstCase)}</strong>
+              </span>
+            )}
+            {cf.per_person_monthly_floor_vnd != null && (
+              <span className="subdued">
+                Chia đều: <strong>{formatCompactVnd(cf.per_person_monthly_floor_vnd)}</strong>/người
+              </span>
+            )}
+            {cf.move_in_cash_vnd != null && (
+              <span className="subdued">
+                Nhận phòng: <strong>{formatCompactVnd(cf.move_in_cash_vnd)}</strong>
+              </span>
+            )}
+          </div>
+        </div>
+      ) : (
+        <p className="subdued">Chưa đủ dữ kiện tiền thuê để dựng thanh dòng tiền.</p>
+      )}
+
+      <div className="cost-stack-foot">
+        <span className="subdued">
+          {missingLabels.length > 0
+            ? `Khoản chưa rõ (không tính 0 ₫): ${missingLabels.join(", ")}`
+            : "Đã xác minh đầy đủ các khoản phí chính hàng tháng."}
+        </span>
+        {row.can_undo && (
+          <button type="button" className="text-button" disabled={busy} onClick={() => onUndo(row.saved_id)}>
+            Hoàn tác phản hồi gần nhất
+          </button>
+        )}
+      </div>
+    </article>
+  );
 }
 
 function QuestionAnswerRow({
-  item, busy, onRecord,
+  item, offerQuestions, busy, onRecord,
 }: {
   item: DecisionQuestion;
+  offerQuestions: DecisionQuestion[];
   busy: boolean;
   onRecord: (savedId: string, body: { field: string; value: number | boolean; source: AnswerSource; quote: string }) => Promise<boolean>;
 }) {
@@ -45,6 +196,8 @@ function QuestionAnswerRow({
   const [amount, setAmount] = useState("");
   const [boolVal, setBoolVal] = useState("true");
   const [quote, setQuote] = useState("");
+
+  const quickChips = useMemo(() => buildQuickChips(item.probe_bounds_vnd), [item.probe_bounds_vnd]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -66,24 +219,33 @@ function QuestionAnswerRow({
     }
   }
 
+  function copyInquiry() {
+    const msg = buildLandlordInquiryMessage(item.offer_title, offerQuestions.length ? offerQuestions : [item]);
+    void navigator.clipboard?.writeText(msg || item.question);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1800);
+  }
+
   return (
-    <li className="voi-item">
+    <li className={`voi-item impact-${item.impact.toLowerCase()}${item.dominated ? " is-dominated" : ""}`}>
       <div className="voi-item-head">
-        <div>
-          <span className="voi-impact-badge">{impactLabels[item.impact]}</span>
+        <div className="voi-badges">
+          <span className={`voi-impact-badge impact-${item.impact.toLowerCase()}`}>
+            {impactLabels[item.impact]}
+          </span>
+          {item.joint_risk && (
+            <span className="voi-meta-pill warn">Rủi ro gộp vượt trần</span>
+          )}
+          {item.bounds_source && (
+            <span className="voi-meta-pill">
+              {boundsSourceLabels[item.bounds_source]}
+            </span>
+          )}
           <strong>{item.offer_title} · {item.label}</strong>
         </div>
         <div className="voi-item-actions">
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => {
-              void navigator.clipboard?.writeText(item.question);
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1800);
-            }}
-          >
-            {copied ? "Đã chép ✓" : "Chép câu hỏi"}
+          <button type="button" className="text-button" onClick={copyInquiry}>
+            {copied ? "Đã chép tin nhắn ✓" : "Chép tin nhắn hỏi chủ nhà"}
           </button>
           <button type="button" className="button secondary" onClick={() => setOpen(v => !v)}>
             {open ? "Đóng" : "Ghi phản hồi"}
@@ -94,11 +256,26 @@ function QuestionAnswerRow({
       <p className="subdued">{item.explanation}</p>
       {open && (
         <form className="voi-answer-form" onSubmit={submit}>
+          {item.answer_kind === "VND" && quickChips.length > 0 && (
+            <div className="voi-quick-chips" role="group" aria-label="Gợi ý mức phí nhanh từ dữ liệu phòng">
+              <span className="subdued">Điền nhanh:</span>
+              {quickChips.map(chip => (
+                <button
+                  key={chip.value}
+                  type="button"
+                  className={"quick-chip" + (amount === String(chip.value) ? " active" : "")}
+                  onClick={() => setAmount(String(chip.value))}
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="saved-form-grid">
             <label>Nguồn thông tin
               <select value={source} onChange={e => setSource(e.target.value as AnswerSource)}>
-                {(Object.keys(sourceLabels) as AnswerSource[]).map(k => (
-                  <option key={k} value={k}>{sourceLabels[k]}</option>
+                {(Object.keys(answerSourceLabels) as AnswerSource[]).map(k => (
+                  <option key={k} value={k}>{answerSourceLabels[k]}</option>
                 ))}
               </select>
             </label>
@@ -110,7 +287,7 @@ function QuestionAnswerRow({
                   max={1000000000}
                   required
                   value={amount}
-                  placeholder="Ví dụ: 200000"
+                  placeholder={item.probe_bounds_vnd ? String(item.probe_bounds_vnd[0]) : "200000"}
                   onChange={e => setAmount(e.target.value)}
                 />
               </label>
@@ -124,8 +301,12 @@ function QuestionAnswerRow({
             )}
           </div>
           <label>Trích dẫn / Ghi chú phản hồi (tùy chọn)
-            <input maxLength={500} value={quote} placeholder="Ví dụ: Chủ nhà báo điện 3.5k/số, ước tính 250k"
-              onChange={e => setQuote(e.target.value)} />
+            <input
+              maxLength={500}
+              value={quote}
+              placeholder="Ví dụ: Chủ nhà báo điện 3.5k/số, ước tính 250k"
+              onChange={e => setQuote(e.target.value)}
+            />
           </label>
           <button type="submit" className="button primary" disabled={busy}>
             Lưu phản hồi & tính lại hạng
@@ -146,6 +327,7 @@ export function DecisionWorkbench({
   const [capInput, setCapInput] = useState<string>("");
   const [scopeInput, setScopeInput] = useState<"" | "TOTAL_COST" | "RENT_ONLY">("");
   const [feedback, setFeedback] = useState("");
+  const [lastMutatedId, setLastMutatedId] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
 
   const parsedOccupants = occupantsInput.trim() ? Number(occupantsInput.trim()) : NaN;
@@ -188,6 +370,7 @@ export function DecisionWorkbench({
     onSuccess: async (data) => {
       setProblem("");
       setFeedback(data.rank_change.explanation);
+      setLastMutatedId(data.rank_change.saved_id);
       await client.invalidateQueries({ queryKey: ["saved-offers", account, searchId] });
       await client.invalidateQueries({ queryKey: ["saved-offers-decision", account, searchId] });
     },
@@ -205,6 +388,7 @@ export function DecisionWorkbench({
     onSuccess: async (data) => {
       setProblem("");
       setFeedback(data.rank_change.explanation);
+      setLastMutatedId(null);
       await client.invalidateQueries({ queryKey: ["saved-offers", account, searchId] });
       await client.invalidateQueries({ queryKey: ["saved-offers-decision", account, searchId] });
     },
@@ -213,8 +397,36 @@ export function DecisionWorkbench({
     },
   });
 
-  if (offerCount === 0) return null;
   const data = decision.data;
+  const activeOccupants = validOccupants ?? data?.scenario.occupants ?? 1;
+  const activeCap = validCap ?? data?.scenario.budget_cap_vnd ?? null;
+
+  const sliderScale = useMemo(
+    () => computeAdaptiveSliderScale(data?.ranked_offers ?? [], activeCap),
+    [data?.ranked_offers, activeCap],
+  );
+
+  const barScaleMax = useMemo(() => {
+    const vals: number[] = [];
+    for (const row of data?.ranked_offers ?? []) {
+      if (row.cashflow.combined_high_floor_vnd != null) vals.push(row.cashflow.combined_high_floor_vnd);
+      if (row.cashflow.high_month_floor_vnd != null) vals.push(row.cashflow.high_month_floor_vnd);
+    }
+    if (activeCap != null) vals.push(activeCap);
+    return Math.max(...vals, 1) * 1.06;
+  }, [data?.ranked_offers, activeCap]);
+
+  const questionsByOffer = useMemo(() => {
+    const map = new Map<string, DecisionQuestion[]>();
+    for (const q of data?.questions ?? []) {
+      const list = map.get(q.saved_id) ?? [];
+      list.push(q);
+      map.set(q.saved_id, list);
+    }
+    return map;
+  }, [data?.questions]);
+
+  if (offerCount === 0) return null;
   const busy = recordAnswer.isPending || undoAnswer.isPending;
 
   return (
@@ -223,7 +435,7 @@ export function DecisionWorkbench({
         <div>
           <h3>Phân tích chi phí & Câu hỏi đổi quyết định (F04)</h3>
           <p className="subdued">
-            Mô phỏng số người ở hoặc trần ngân sách không làm thay đổi hồ sơ F01. Khoản chưa biết không được tính là 0 ₫.
+            Mô phỏng What-If không sửa hồ sơ F01. Khoản chưa xác minh hiển thị bằng vùng gạch chéo, không bị tính là 0 ₫.
           </p>
         </div>
         {hasSimulation && (
@@ -235,6 +447,46 @@ export function DecisionWorkbench({
             Đặt lại theo hồ sơ
           </button>
         )}
+      </div>
+
+      <div className="whatif-bar">
+        <div className="whatif-pills-group">
+          <span className="whatif-label">Số người ở nhanh</span>
+          <div className="segmented-pills" role="group" aria-label="Chọn nhanh số người ở">
+            {OCCUPANT_PRESETS.map(count => (
+              <button
+                key={count}
+                type="button"
+                className={"seg-pill" + (activeOccupants === count ? " active" : "")}
+                onClick={() => setOccupantsInput(String(count))}
+              >
+                {count} người
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="whatif-slider-group">
+          <div className="whatif-slider-head">
+            <span className="whatif-label">Kéo thử trần ngân sách</span>
+            <strong>{activeCap != null ? formatVnd(activeCap) : "Chưa giới hạn"}</strong>
+          </div>
+          <input
+            type="range"
+            className="whatif-range"
+            aria-label="Thanh trượt mô phỏng trần ngân sách"
+            min={sliderScale.min}
+            max={sliderScale.max}
+            step={sliderScale.step}
+            value={Math.min(sliderScale.max, Math.max(sliderScale.min, activeCap ?? sliderScale.max))}
+            onChange={e => setCapInput(e.target.value)}
+          />
+          <div className="whatif-slider-ticks">
+            <span>{formatCompactVnd(sliderScale.min)}</span>
+            <span>{formatCompactVnd(Math.round((sliderScale.min + sliderScale.max) / 2))}</span>
+            <span>{formatCompactVnd(sliderScale.max)}</span>
+          </div>
+        </div>
       </div>
 
       <div className="saved-form-grid">
@@ -276,63 +528,100 @@ export function DecisionWorkbench({
           <button type="button" className="text-button" onClick={() => void decision.refetch()}>Thử lại</button>
         </p>
       )}
-      {feedback && <p className="preference-confirmation" role="status">{feedback}</p>}
+      {feedback && (
+        <div className="preference-confirmation decision-feedback-banner" role="status">
+          <span>{feedback}</span>
+          {lastMutatedId && (
+            <button
+              type="button"
+              className="text-button"
+              disabled={busy}
+              onClick={() => undoAnswer.mutate(lastMutatedId)}
+            >
+              Hoàn tác ngay
+            </button>
+          )}
+        </div>
+      )}
       {problem && <p className="alert" role="alert">{problem}</p>}
 
       {data && (
         <>
-          <div className="saved-compare-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Hạng</th>
-                  <th>Phòng</th>
-                  <th>Trạng thái</th>
-                  <th>Cận dưới / tháng</th>
-                  <th>Chia đều / người</th>
-                  <th>Dư trần</th>
-                  <th>Lúc nhận phòng (tháng đầu + cọc)</th>
-                  <th>Hoàn tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.ranked_offers.map(row => (
-                  <tr key={row.saved_id}>
-                    <td><strong>#{row.rank}</strong></td>
-                    <td>{row.title}</td>
-                    <td>{groupLabels[row.effective_group] ?? row.effective_group}</td>
-                    <td>
-                      {vnd(row.cashflow.high_month_floor_vnd)}
-                      {!row.cashflow.complete && <small> (còn thiếu phí)</small>}
-                    </td>
-                    <td>{vnd(row.cashflow.per_person_monthly_floor_vnd)}</td>
-                    <td>
-                      {row.cashflow.headroom_vnd == null
-                        ? "—"
-                        : (row.cashflow.headroom_vnd >= 0 ? "+" : "") + row.cashflow.headroom_vnd.toLocaleString("vi-VN") + " ₫"}
-                    </td>
-                    <td>{vnd(row.cashflow.move_in_cash_vnd)}</td>
-                    <td>
-                      {row.can_undo ? (
-                        <button type="button" className="text-button" disabled={busy} onClick={() => undoAnswer.mutate(row.saved_id)}>
-                          Hoàn tác
-                        </button>
-                      ) : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="cost-legend" aria-label="Chú giải thanh dòng tiền">
+            <span><i className="swatch seg-rent" />Tiền thuê</span>
+            <span><i className="swatch seg-fixed" />Phí cố định</span>
+            <span><i className="swatch seg-verified" />Phí đã xác minh</span>
+            <span><i className="swatch seg-uncertain" />Khoản chưa rõ (biên rủi ro)</span>
+            {activeCap != null && (
+              <span><i className="swatch swatch-cap" />Trần {formatCompactVnd(activeCap)}</span>
+            )}
           </div>
+
+          <div className="cost-stack-list">
+            {data.ranked_offers.map(row => (
+              <CostStackCard
+                key={row.saved_id}
+                row={row}
+                scaleMax={barScaleMax}
+                budgetCap={activeCap}
+                busy={busy}
+                onUndo={(savedId) => undoAnswer.mutate(savedId)}
+              />
+            ))}
+          </div>
+
+          <details open className="decision-table-details">
+            <summary>Bảng số liệu chi tiết ({data.ranked_offers.length} phòng)</summary>
+            <div className="saved-compare-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Hạng</th>
+                    <th>Phòng</th>
+                    <th>Trạng thái</th>
+                    <th>Cận dưới / tháng</th>
+                    <th>Chia đều / người</th>
+                    <th>Dư trần</th>
+                    <th>Lúc nhận phòng (tháng đầu + cọc)</th>
+                    <th>Hoàn tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.ranked_offers.map(row => (
+                    <tr key={row.saved_id}>
+                      <td><strong>#{row.rank}</strong></td>
+                      <td>{row.title}</td>
+                      <td>{effectiveGroupShortLabels[row.effective_group] ?? row.effective_group}</td>
+                      <td className="num-cell">
+                        {formatVnd(row.cashflow.high_month_floor_vnd)}
+                        {!row.cashflow.complete && <small> (còn thiếu phí)</small>}
+                      </td>
+                      <td className="num-cell">{formatVnd(row.cashflow.per_person_monthly_floor_vnd)}</td>
+                      <td className="num-cell">{formatSignedVnd(row.cashflow.headroom_vnd)}</td>
+                      <td className="num-cell">{formatVnd(row.cashflow.move_in_cash_vnd)}</td>
+                      <td>
+                        {row.can_undo ? (
+                          <button type="button" className="text-button" disabled={busy} onClick={() => undoAnswer.mutate(row.saved_id)}>
+                            Hoàn tác
+                          </button>
+                        ) : "—"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
 
           {data.questions.length > 0 && (
             <div className="voi-section">
-              <h4>Ưu tiên câu hỏi có khả năng đổi lựa chọn</h4>
+              <h4>Nhiệm vụ hỏi chủ nhà ưu tiên (H3 Value-of-Information)</h4>
               <ol className="voi-list">
                 {data.questions.map(q => (
                   <QuestionAnswerRow
                     key={`${q.saved_id}:${q.field}`}
                     item={q}
+                    offerQuestions={questionsByOffer.get(q.saved_id) ?? [q]}
                     busy={busy}
                     onRecord={async (savedId, body) => {
                       try {

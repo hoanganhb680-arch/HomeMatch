@@ -29,17 +29,21 @@ from sqlalchemy import select
 from .chat import ChatError
 from .db import ResearchJob, SavedOffer, lock_account, uid
 from .decision_support import (
+    DEFAULT_UNCERTAINTY_POLICY,
     AnswerSource,
     DecisionScenario,
     OfferFacts,
     SimulatedFees,
+    UncertaintyPolicy,
     analyze_decision,
     default_scenario_from_profile,
 )
 from .domain import FIELD_POLICIES
 from .listing_evidence import Lead
+from .listing_intake import parse_manual_listing_text
 from .preferences import PreferenceService, fingerprint
 from .research_matching import assess_leads
+from .settings import Settings
 
 MAX_SAVED_PER_SEARCH = 100
 _VALID_PROPERTY_TYPES = set(FIELD_POLICIES["property_type"].options or ())
@@ -155,6 +159,16 @@ class DecisionRequest(_Input):
     cost_scope: Literal["RENT_ONLY", "TOTAL_COST", "UNSPECIFIED"] | None = None
     offer_ids: list[UUID] | None = Field(default=None, max_length=50)
     simulated_fees: dict[str, SimulatedFees] = Field(default_factory=dict, max_length=50)
+
+
+class ParseManualTextInput(_Input):
+    text: str = Field(min_length=1, max_length=12_000)
+    url: HttpUrl | None = None
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, value: HttpUrl | None):
+        return _check_safe_url(value)
 
 
 class RecordAnswerInput(_Input):
@@ -319,9 +333,16 @@ def _diff_fields(items: list[dict]) -> list[str]:
 
 
 class SavedOfferService:
-    def __init__(self, sessions, preferences: PreferenceService):
+    def __init__(self, sessions, preferences: PreferenceService, settings: Settings | None = None):
         self.sessions = sessions
         self.preferences = preferences
+        self.max_saved_per_search = (
+            settings.saved_limit_per_search if settings else MAX_SAVED_PER_SEARCH
+        )
+        self.max_answer_history = settings.answer_history_limit if settings else _MAX_ANSWER_HISTORY
+        self.uncertainty_policy = (
+            UncertaintyPolicy.from_settings(settings) if settings else DEFAULT_UNCERTAINTY_POLICY
+        )
 
     def _serialize(
         self,
@@ -490,11 +511,11 @@ class SavedOfferService:
                 )
             )
         )
-        if existing_count >= MAX_SAVED_PER_SEARCH:
+        if existing_count >= self.max_saved_per_search:
             raise ChatError(
                 409,
                 "SAVED_LIMIT_REACHED",
-                f"Mỗi đợt tìm lưu tối đa {MAX_SAVED_PER_SEARCH} phòng. Hãy xóa bớt phòng cũ.",
+                f"Mỗi đợt tìm lưu tối đa {self.max_saved_per_search} phòng. Hãy xóa bớt phòng cũ.",
             )
 
     def _save_research_offer(
@@ -760,7 +781,7 @@ class SavedOfferService:
         serialized = self._serialize(rows, profile)
         facts = self._to_offer_facts(rows, serialized["offers"])
         scenario = self._build_scenario(profile, body)
-        result = analyze_decision(facts, profile, scenario)
+        result = analyze_decision(facts, profile, scenario, policy=self.uncertainty_policy)
         result["search_id"] = search_id
         return result
 
@@ -806,6 +827,7 @@ class SavedOfferService:
             before_analysis = analyze_decision(
                 self._to_offer_facts(all_rows, self._serialize(all_rows, profile)["offers"]),
                 profile,
+                policy=self.uncertainty_policy,
             )
             before_entry = next(
                 (r for r in before_analysis["ranked_offers"] if r["saved_id"] == saved_id), None
@@ -815,7 +837,7 @@ class SavedOfferService:
             previous_answers = _safe_answers(snap)
             history = _safe_history(snap)
             history.append(previous_answers)
-            history = history[-_MAX_ANSWER_HISTORY:]
+            history = history[-self.max_answer_history :]
             updated_answers = {
                 **previous_answers,
                 body.field: {
@@ -835,6 +857,7 @@ class SavedOfferService:
             after_analysis = analyze_decision(
                 self._to_offer_facts(all_rows, self._serialize(all_rows, profile)["offers"]),
                 profile,
+                policy=self.uncertainty_policy,
             )
             after_entry = next(
                 (r for r in after_analysis["ranked_offers"] if r["saved_id"] == saved_id), None
@@ -871,6 +894,7 @@ class SavedOfferService:
             before_analysis = analyze_decision(
                 self._to_offer_facts(all_rows, self._serialize(all_rows, profile)["offers"]),
                 profile,
+                policy=self.uncertainty_policy,
             )
             before_entry = next(
                 (r for r in before_analysis["ranked_offers"] if r["saved_id"] == saved_id), None
@@ -885,6 +909,7 @@ class SavedOfferService:
             after_analysis = analyze_decision(
                 self._to_offer_facts(all_rows, self._serialize(all_rows, profile)["offers"]),
                 profile,
+                policy=self.uncertainty_policy,
             )
             after_entry = next(
                 (r for r in after_analysis["ranked_offers"] if r["saved_id"] == saved_id), None
@@ -919,6 +944,10 @@ def mount_saved_offers(app: FastAPI, service: SavedOfferService, principal) -> N
     @app.delete("/v1/saved-offers/{saved_id}")
     def delete_saved_offer(saved_id: UUID, owner: str = Depends(principal)):
         return service.delete(owner, str(saved_id))
+
+    @app.post("/v1/saved-offers:parse-text", dependencies=[Depends(principal)])
+    def parse_saved_offer_text(body: ParseManualTextInput):
+        return parse_manual_listing_text(body.text, url=str(body.url) if body.url else None)
 
     @app.post("/v1/saved-offers/decision")
     def analyze_saved_offers(

@@ -57,6 +57,27 @@ class Settings:
         default_factory=lambda: os.getenv("F01_BENCHMARK_PATH") == "baseline"
     )
     secure_cookie: bool = field(default_factory=lambda: os.getenv("SECURE_COOKIE") == "1")
+    saved_limit_per_search: int = field(
+        default_factory=lambda: max(1, int(os.getenv("F03_MAX_SAVED_PER_SEARCH", "100")))
+    )
+    answer_history_limit: int = field(
+        default_factory=lambda: max(1, int(os.getenv("F04_MAX_ANSWER_HISTORY", "20")))
+    )
+    voi_utilities_low_ratio: float = field(
+        default_factory=lambda: float(os.getenv("F04_VOI_UTILITIES_LOW_RATIO", "0.06"))
+    )
+    voi_utilities_high_ratio: float = field(
+        default_factory=lambda: float(os.getenv("F04_VOI_UTILITIES_HIGH_RATIO", "0.22"))
+    )
+    voi_utilities_occupant_step: float = field(
+        default_factory=lambda: float(os.getenv("F04_VOI_UTILITIES_OCCUPANT_STEP", "0.03"))
+    )
+    voi_parking_low_ratio: float = field(
+        default_factory=lambda: float(os.getenv("F04_VOI_PARKING_LOW_RATIO", "0.02"))
+    )
+    voi_parking_high_ratio: float = field(
+        default_factory=lambda: float(os.getenv("F04_VOI_PARKING_HIGH_RATIO", "0.06"))
+    )
 
     def selected_memory_provider(self) -> str:
         choice = self.memory_provider

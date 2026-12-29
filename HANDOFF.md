@@ -2,7 +2,34 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**29/12/2026 · Kiểm thử bất lợi vòng 2 trên toàn bộ mảng nền tảng (Auth/Recovery/Đa thiết bị, Privacy/Memory, Chat SSE, Preferences/Restore, A2A, Manual Assessment, Geo/Matrix, PostgreSQL 17 NUL byte) & vá 5 lỗi mới.** Nhánh `codex/m1a-coordination` (chốt sau commit `616e336`, chưa push; không sửa `.env`, không chạm cổng `3030`, đã dọn sạch stack QA tạm `homematch-qa`).
+**29/12/2026 · Hoàn tất P0 (Slice 0.1–0.4): Nâng cấp F04 Data-Driven VOI v2, F03 Quick-Paste Intake có trích dẫn gốc, và giao diện trực quan Decision Workbench (zero-hardcode).** Nhánh `codex/m1a-coordination` (chốt sau `5ccad1a`, commit cục bộ chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch stack QA tạm `homematch-qa`).
+
+- **Slice 0.1 — Tập trung cấu hình & hợp nhất nhãn miền** ([settings.py](backend/app/settings.py), [domain-labels.ts](web/app/domain-labels.ts), [compose.yaml](compose.yaml)):
+  - Đưa toàn bộ tham số chính sách runtime vào `Settings` (`saved_limit_per_search`, `answer_history_limit`, `voi_utilities_low_ratio`, `voi_utilities_high_ratio`, `voi_utilities_occupant_step`, `voi_parking_low_ratio`, `voi_parking_high_ratio`) và bỏ gán cứng cổng DB trong `compose.yaml` (`${POSTGRES_PORT:-55432}`).
+  - Hợp nhất các bảng nhãn tiếng Việt, bộ định dạng tiền tệ (`formatVnd`, `formatSignedVnd`, `formatCompactVnd`) và bộ soạn tin nhắn hỏi chủ nhà (`buildLandlordInquiryMessage`) vào một nguồn duy nhất [domain-labels.ts](web/app/domain-labels.ts).
+- **Slice 0.2 — F04 Data-Driven VOI v2** ([decision_support.py](backend/app/decision_support.py), [saved_offers.py](backend/app/saved_offers.py), [main.py](backend/app/main.py)):
+  - Xóa bỏ biên phí VND cố định: `UncertaintyPolicy` + `resolve_uncertainty_bounds()` tự tính khoảng bất định từ **phân vị thực nghiệm `[p10, p90]` của nhóm phòng đã lưu (`COHORT`)** khi có ≥ 2 phòng đã ghi nhận khoản đó, và lùi về **tỷ lệ theo giá thuê & số người (`PROPORTIONAL`)** khi chưa đủ mẫu.
+  - Bổ sung **bất định đồng thời** (`uncertainty_bounds`, `combined_low_floor_vnd`, `combined_high_floor_vnd`, `joint_exceeds_cap`, `joint_risk`) phát hiện rủi ro vượt trần khi gộp nhiều khoản thiếu; bổ sung **cắt tỉa ứng viên bị chi phối Top 2** (`_pareto_dominates`, `dominated_by`, `dominated`) và điểm chuẩn hóa `voi_score` + `bounds_source`.
+- **Slice 0.3 — Giao diện trực quan F04 Decision Workbench** ([decision-workbench.tsx](web/app/decision-workbench.tsx), [discovery.css](web/app/discovery.css), [contracts.ts](web/app/contracts.ts)):
+  - **Cost-Stack Cards:** thanh chi phí xếp chồng tỷ lệ (tiền thuê + phí cố định + phí đã xác minh + **vùng bất định gạch chéo** + vạch trần ngân sách nét đứt + badge dư trần), hiển thị rõ cả Light & Night mode (`data-tone="night"`).
+  - **What-If Simulation Bar tự thích nghi:** nút chọn nhanh số người ở (`1–4 người`) + thanh trượt trần ngân sách có `min`/`max`/`step` tính động từ giá các phòng đang so sánh.
+  - **H3 Mission Cards:** gắn nhãn mức tác động, nguồn khoảng ước, nút chép tin nhắn hỏi chủ nhà Zalo/Messenger 1 chạm, chip điền nhanh tính động từ `[0, low, mid, high]` của `probe_bounds_vnd`, và banner đổi hạng kèm nút `Hoàn tác ngay`.
+- **Slice 0.4 — F03 Quick-Paste Intake & Floating Compare Dock** ([listing_intake.py](backend/app/listing_intake.py), [saved_offers.py](backend/app/saved_offers.py), [saved-offers.tsx](web/app/saved-offers.tsx)):
+  - Endpoint `POST /v1/saved-offers:parse-text` tái sử dụng trực tiếp `rent_evidence` (tự bỏ qua đơn giá điện/nước theo `k/số`, `k/khối`), `listing_evidence.TITLE_AREA`, `research_discovery.TYPE_LABELS`, `publisher_locality` (`vn_places.json`) và `domain.contains_quote` để đảm bảo mọi giá trị trích xuất đều có trích dẫn nguyên văn và không tự bịa mục thiếu thành `0`.
+  - Bổ sung hộp **Dán nhanh bài đăng Facebook / Zalo** trong `＋ Thêm tin ngoài` hiển thị chip trích dẫn gốc trước khi lưu, cùng **Floating Compare Dock** khi chọn ≥ 2 phòng.
+- **Kiểm chứng đã chạy & bằng chứng:**
+  - Tĩnh & build: `uv run --no-sync ruff check app tests migrations` (exit 0), `uv run --no-sync ruff format --check app tests migrations` (147 tệp, exit 0), `npm run typecheck` (exit 0), `npm run build` (exit 0), `git diff --check` (exit 0).
+  - Backend offline: `pytest -p no:cacheprovider -q -m "not postgres and not live" tests/test_api.py tests/test_f04_decision.py tests/test_listing_intake.py tests/test_saved_offers.py tests/test_adversarial_f03_f04.py tests/test_adversarial_platform.py` (**30 passed**, gồm 4 ca mới cho VOI v2 `COHORT`/`PROPORTIONAL`/joint/Top-2 pruning và 3 ca Quick-Paste intake).
+  - PostgreSQL 17 thật (stack cô lập `homematch-qa`, cổng DB `15432`, web `13095`): `alembic upgrade head` (exit 0), `alembic check` (`No new upgrade operations detected.`, exit 0), `pytest -p no:cacheprovider -q -m postgres` (**24 passed**).
+  - Playwright E2E (`saved-decision`, `adversarial-chaos`, `adversarial-platform`, `a2a`, `ui-stress`, `discovery`, `research`): **17 passed, 3 skipped (ca live), 0 failed** (51.8s), gồm kịch bản mới kiểm chứng Quick-Paste, Cost-Stack Bar, What-If pills, chip H3 động, Hoàn tác ngay và `0` tràn ngang trên màn `390px`; log container `api`/`worker`/`web` có `0` traceback / `0` HTTP 500.
+  - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), 3 ca Playwright phụ thuộc nguồn tin/Gemini live và FalkorDB thật.
+  - **Tài liệu chưa commit (giữ nguyên untracked theo yêu cầu):** `reports/HomeMatch-*.md` (3 tệp báo cáo thuyết trình).
+
+**Việc ưu tiên tiếp theo** — Triển khai **P1 (Cổng đối chứng thực nghiệm H1–H3 & Baseline B đơn tác tử)** theo [docs/next-phase-research-and-plan.md](docs/next-phase-research-and-plan.md), sau đó chuyển sang P2 (F05 Lịch xem phòng tối ưu tuyến đường bằng Valhalla/OSRM).
+
+### Các vòng trước
+
+**29/12/2026 · Kiểm thử bất lợi vòng 2 trên toàn bộ mảng nền tảng (Auth/Recovery/Đa thiết bị, Privacy/Memory, Chat SSE, Preferences/Restore, A2A, Manual Assessment, Geo/Matrix, PostgreSQL 17 NUL byte) & vá 5 lỗi mới.** Nhánh `codex/m1a-coordination` (commit `5ccad1a`, đã push; không sửa `.env`, không chạm cổng `3030`, đã dọn sạch stack QA tạm `homematch-qa`).
 
 - **5 lỗi nền tảng mới đã phát hiện bằng kiểm thử bất lợi và sửa:**
   1. **Byte NUL (`\x00`) làm vỡ truy vấn PostgreSQL 17 (`503 DataError`)** ([main.py](backend/app/main.py)): gửi `\x00` qua query (`GET /v1/conversations?q=abc%00def`) hoặc JSON body (`\u0000`) từng đi thẳng xuống `psycopg` gây `DataError` → HTTP `503`. Đã thêm bộ lọc nhanh NUL byte trong middleware `/v1/` trả gọn `422 INVALID_INPUT` trước khi vào route/DB.
@@ -14,10 +41,6 @@
   - [test_adversarial_platform.py](backend/tests/test_adversarial_platform.py) + [adversarial-platform.spec.ts](web/tests/adversarial-platform.spec.ts): tiêm `\x00` trên mọi endpoint (cả SQLite lẫn PostgreSQL 17 thật), 4 luồng đua đăng ký trùng tên tài khoản (`1×200`, `3×409`), 4 luồng đua dùng cùng mã khôi phục 1 lần (`1×200`, `3×400`), guest bật memory (`403`), bật lại memory khi đang xóa (`409`), thu hồi phiên thiết bị khác đẩy thiết bị thứ 2 về màn đăng nhập (`401`), `409 RUN_ACTIVE` & mất mạng `503` chat SSE khôi phục qua `Kết nối lại`, `REQUEST_MISMATCH`, `VERSION_CONFLICT`, `NO_CHANGE`, IDOR khôi phục lịch sử, A2A JSON-RPC (`-32700`/`-32600`/`-32009`/`-32601`/`-32001`), chỉ số trial âm/vượt biên (`409`), đối chiếu tin trích dẫn giả/URL có credential/giá `10**50`, Geo/Matrix tọa độ vượt biên & quá 20 điểm, và tiêm `sessionStorage` dị tật trên `ManualAssessment`, `HistoryPanel`, `ProfilePanel`.
   - Kết quả: `ruff check` (exit 0), `ruff format --check` (145 tệp, exit 0), `pytest -m "not postgres and not live" tests/test_adversarial_platform.py tests/test_adversarial_f03_f04.py tests/test_personal_access.py tests/test_api.py` (**22 passed**), `pytest -m postgres` trên PostgreSQL 17 thật (**24 passed**), `npm run typecheck` (exit 0), Playwright E2E (`adversarial-platform`, `adversarial-chaos`, `a2a`, `saved-decision`, `ui-stress`) đạt **8 passed, 0 failed** (28.6s), `0` `pageerror`, `0` traceback/HTTP 500 trong log container, `git diff --check` (exit 0).
   - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), ca Playwright phụ thuộc nguồn tin thật/Gemini live và FalkorDB thật.
-
-**Việc ưu tiên tiếp theo** — (1) Dựng **Baseline B (đơn tác tử)** + tập chấm mù để chạy đối chứng A/B/C kiểm định H1–H3; (2) Bổ sung chính sách dọn phiên khách hết hạn & rate-limit phiên khách công cộng.
-
-### Các vòng trước
 
 **28/12/2026 · Kiểm thử bất lợi (adversarial / chaos / fault-injection / đua luồng PostgreSQL 17) & vá 12 lỗi biên trên F03/F04.** Nhánh `codex/m1a-coordination` (commit `616e336`, chưa push; không sửa `.env`, không chạm cổng `3030`).
 

@@ -1,10 +1,13 @@
-"""F04 · Deterministic Decision & Advisory Engine (multi-scenario cashflow + VOI questions).
+"""F04 · Deterministic Decision & Advisory Engine (multi-scenario cashflow + Data-Driven VOI).
 
 Pure business logic: zero DB/HTTP/LLM dependencies.
 - Computes monthly floor, first-month cash, move-in cash (with deposit), per-person share,
   and headroom against a rent/total-cost ceiling without ever assuming unknown fees are 0.
-- Ranks saved offers transparently and scores candidate follow-up questions by bounded
-  sensitivity (ability to exclude a HARD violation or flip the Top-2 ranking — hypothesis H3).
+- Derives sensitivity uncertainty intervals naturally from empirical cohort quantiles when
+  sibling rooms provide observations, falling back to rent-and-occupant proportional priors
+  via configurable UncertaintyPolicy (zero fixed magic VND bounds).
+- Performs joint over-cap sensitivity and dominated-candidate pruning (Minimax Regret) to
+  rank follow-up questions by genuine decision impact (hypothesis H3).
 - Simulation overrides never mutate the F01 preference profile or sibling rooms.
 """
 
@@ -16,6 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .domain import FIELD_POLICIES
 
 AnswerSource = Literal["LANDLORD_REPLY", "USER_CHECKED", "LISTING_TEXT"]
+BoundsSource = Literal["COHORT", "PROPORTIONAL"]
 ImpactLevel = Literal[
     "EXCLUDES_AND_FLIPS_TOP2",
     "FLIPS_TOP2",
@@ -23,13 +27,31 @@ ImpactLevel = Literal[
     "CLARIFIES_COST",
 ]
 
-# Bounded reference intervals (VND/month) used ONLY for sensitivity testing whether an
-# unknown cost item can plausibly cross the budget ceiling or invert the Top-2 ranking.
-# Never added to reported cashflow floors.
-_DEFAULT_BOUNDS_VND: dict[str, tuple[int, int]] = {
-    "utilities_vnd": (250_000, 900_000),
-    "parking_fee_vnd": (80_000, 200_000),
-}
+
+@dataclass(frozen=True)
+class UncertaintyPolicy:
+    """Configurable proportional priors used ONLY when empirical cohort data is sparse."""
+
+    utilities_low_ratio: float = 0.06
+    utilities_high_ratio: float = 0.22
+    utilities_occupant_step: float = 0.03
+    parking_low_ratio: float = 0.02
+    parking_high_ratio: float = 0.06
+    rounding_unit_vnd: int = 10_000
+    min_cohort_samples: int = 2
+
+    @classmethod
+    def from_settings(cls, settings) -> "UncertaintyPolicy":
+        return cls(
+            utilities_low_ratio=settings.voi_utilities_low_ratio,
+            utilities_high_ratio=settings.voi_utilities_high_ratio,
+            utilities_occupant_step=settings.voi_utilities_occupant_step,
+            parking_low_ratio=settings.voi_parking_low_ratio,
+            parking_high_ratio=settings.voi_parking_high_ratio,
+        )
+
+
+DEFAULT_UNCERTAINTY_POLICY = UncertaintyPolicy()
 
 _COST_QUESTION_LABELS: dict[str, tuple[str, str]] = {
     "utilities_vnd": (
@@ -117,6 +139,67 @@ def _answer_bool(answers: dict[str, dict], key: str) -> bool | None:
     return val if isinstance(val, bool) else None
 
 
+def _round_vnd(value: float, unit: int) -> int:
+    if unit <= 1:
+        return max(0, round(value))
+    return max(0, int(round(value / unit) * unit))
+
+
+def _quantile(sorted_vals: list[int], q: float) -> float:
+    if len(sorted_vals) == 1:
+        return float(sorted_vals[0])
+    pos = q * (len(sorted_vals) - 1)
+    lo = int(pos)
+    hi = min(lo + 1, len(sorted_vals) - 1)
+    frac = pos - lo
+    return sorted_vals[lo] + frac * (sorted_vals[hi] - sorted_vals[lo])
+
+
+def resolve_uncertainty_bounds(
+    field: str,
+    offer: OfferFacts,
+    all_offers: list[OfferFacts],
+    scenario: DecisionScenario,
+    policy: UncertaintyPolicy = DEFAULT_UNCERTAINTY_POLICY,
+) -> tuple[int, int, BoundsSource]:
+    """Infer bounded sensitivity intervals from cohort observations, else rent-proportional prior."""
+    samples: list[int] = []
+    for peer in all_offers:
+        if peer.source_expired:
+            continue
+        sim = scenario.simulated_fees.get(peer.saved_id)
+        val = getattr(sim, field, None) if sim is not None else None
+        if val is None:
+            val = _answer_int(peer.recorded_answers, field)
+        if val is not None and val >= 0:
+            samples.append(val)
+
+    unit = policy.rounding_unit_vnd
+    if len(samples) >= policy.min_cohort_samples:
+        ordered = sorted(samples)
+        low = _round_vnd(_quantile(ordered, 0.10), unit)
+        high = _round_vnd(_quantile(ordered, 0.90), unit)
+        if high <= low:
+            spread = max(unit, _round_vnd(max(low, unit) * 0.15, unit))
+            low = max(0, low - spread)
+            high = high + spread
+        return low, high, "COHORT"
+
+    rent = offer.rent_vnd or 0
+    occ_extra = max(0, scenario.occupants - 1) * policy.utilities_occupant_step
+    if field == "utilities_vnd":
+        low = _round_vnd(rent * (policy.utilities_low_ratio + occ_extra), unit)
+        high = _round_vnd(rent * (policy.utilities_high_ratio + occ_extra), unit)
+    elif field == "parking_fee_vnd":
+        low = _round_vnd(rent * policy.parking_low_ratio, unit)
+        high = _round_vnd(rent * policy.parking_high_ratio, unit)
+    else:
+        low, high = 0, unit
+    low = max(unit, low) if rent > 0 else 0
+    high = max(low + unit, high) if rent > 0 else 0
+    return low, high, "PROPORTIONAL"
+
+
 def project_cashflow(
     offer: OfferFacts,
     scenario: DecisionScenario,
@@ -155,6 +238,10 @@ def project_cashflow(
             "complete": False,
             "exceeds_cap": False,
             "missing_cost_items": ["rent_vnd"] if not offer.source_expired else [],
+            "uncertainty_bounds": {},
+            "combined_low_floor_vnd": None,
+            "combined_high_floor_vnd": None,
+            "joint_exceeds_cap": False,
         }
 
     rent = offer.rent_vnd
@@ -211,6 +298,45 @@ def project_cashflow(
         "complete": complete,
         "exceeds_cap": exceeds_cap,
         "missing_cost_items": missing_cost_items,
+        "uncertainty_bounds": {},
+        "combined_low_floor_vnd": high_month_floor,
+        "combined_high_floor_vnd": high_month_floor,
+        "joint_exceeds_cap": exceeds_cap,
+    }
+
+
+def _attach_joint_uncertainty(
+    offer: OfferFacts,
+    cashflow: dict,
+    all_offers: list[OfferFacts],
+    scenario: DecisionScenario,
+    policy: UncertaintyPolicy,
+) -> dict:
+    """Attach cohort/proportional uncertainty bounds and joint worst-case ceiling without mutating floors."""
+    floor = cashflow["high_month_floor_vnd"]
+    if floor is None or scenario.cost_scope == "RENT_ONLY":
+        return cashflow
+    bounds: dict[str, dict] = {}
+    add_low = 0
+    add_high = 0
+    for field in ("utilities_vnd", "parking_fee_vnd"):
+        if field not in cashflow["missing_cost_items"]:
+            continue
+        low, high, source = resolve_uncertainty_bounds(field, offer, all_offers, scenario, policy)
+        bounds[field] = {"low_vnd": low, "high_vnd": high, "source": source}
+        add_low += low
+        add_high += high
+    combined_low = floor + add_low
+    combined_high = floor + add_high
+    joint_exceeds = bool(
+        scenario.budget_cap_vnd is not None and combined_high > scenario.budget_cap_vnd
+    )
+    return {
+        **cashflow,
+        "uncertainty_bounds": bounds,
+        "combined_low_floor_vnd": combined_low,
+        "combined_high_floor_vnd": combined_high,
+        "joint_exceeds_cap": joint_exceeds,
     }
 
 
@@ -277,19 +403,21 @@ def _effective_status(
     return "MATCHES_LISTING", remaining_gaps
 
 
+_GROUP_PRIORITY = {
+    "MATCHES_LISTING": 0,
+    "SUGGESTION": 1,
+    "NEEDS_VERIFICATION": 2,
+    "EXCLUDED": 3,
+    "EXPIRED": 4,
+}
+
+
 def _rank_key(entry: dict) -> tuple:
-    group_priority = {
-        "MATCHES_LISTING": 0,
-        "SUGGESTION": 1,
-        "NEEDS_VERIFICATION": 2,
-        "EXCLUDED": 3,
-        "EXPIRED": 4,
-    }
     cash = entry["cashflow"]
     floor = cash["high_month_floor_vnd"]
     area = entry["floor_area_m2"]
     return (
-        group_priority.get(entry["effective_group"], 5),
+        _GROUP_PRIORITY.get(entry["effective_group"], 5),
         0 if cash["complete"] else 1,
         floor if floor is not None else 10**12,
         -(area if area is not None else 0.0),
@@ -297,10 +425,48 @@ def _rank_key(entry: dict) -> tuple:
     )
 
 
+def _pareto_dominates(better: dict, candidate: dict) -> bool:
+    """Return True iff `better` is guaranteed no worse than `candidate` on status, worst-case cost, and area."""
+    if better["rank"] >= candidate["rank"]:
+        return False
+    if _GROUP_PRIORITY.get(better["effective_group"], 5) > _GROUP_PRIORITY.get(
+        candidate["effective_group"], 5
+    ):
+        return False
+    if any(g.get("strength") == "HARD" for g in better["remaining_gaps"]):
+        return False
+    if len(better["remaining_gaps"]) > len(candidate["remaining_gaps"]):
+        return False
+    cand_floor = candidate["cashflow"]["high_month_floor_vnd"]
+    better_worst = better["cashflow"]["combined_high_floor_vnd"]
+    if (
+        cand_floor is None
+        or better_worst is None
+        or better["cashflow"]["joint_exceeds_cap"]
+        or better_worst > cand_floor
+    ):
+        return False
+    cand_area = candidate["floor_area_m2"]
+    better_area = better["floor_area_m2"]
+    return not (cand_area is not None and (better_area is None or better_area < cand_area))
+
+
+def _mark_dominated(entries: list[dict]) -> None:
+    """Branch-and-bound Top-2 pruning: flag candidates strictly dominated by >= 2 higher-ranked offers."""
+    eligible = [e for e in entries if e["effective_group"] not in {"EXCLUDED", "EXPIRED"}]
+    for entry in entries:
+        entry["dominated_by"] = None
+    for candidate in eligible:
+        dominators = [better for better in eligible if _pareto_dominates(better, candidate)]
+        if len(dominators) >= 2:
+            candidate["dominated_by"] = dominators[0]["saved_id"]
+
+
 def evaluate_ranking(
     offers: list[OfferFacts],
     scenario: DecisionScenario,
     *,
+    policy: UncertaintyPolicy = DEFAULT_UNCERTAINTY_POLICY,
     probe_offer_id: str | None = None,
     probe_overrides: dict[str, int | bool] | None = None,
 ) -> list[dict]:
@@ -308,6 +474,7 @@ def evaluate_ranking(
     for offer in offers:
         overrides = probe_overrides if offer.saved_id == probe_offer_id else None
         cashflow = project_cashflow(offer, scenario, probe_overrides=overrides)
+        cashflow = _attach_joint_uncertainty(offer, cashflow, offers, scenario, policy)
         group, gaps = _effective_status(
             offer, cashflow, cost_scope=scenario.cost_scope, probe_overrides=overrides
         )
@@ -327,6 +494,7 @@ def evaluate_ranking(
     entries.sort(key=_rank_key)
     for idx, entry in enumerate(entries, start=1):
         entry["rank"] = idx
+    _mark_dominated(entries)
     return entries
 
 
@@ -346,6 +514,7 @@ def _explain_cost_question(
     budget_cap: int | None,
     excludes: bool,
     flips_top2: bool,
+    joint_risk: bool,
 ) -> str:
     low, high = bounds
     label = _COST_QUESTION_LABELS[field][0]
@@ -367,9 +536,36 @@ def _explain_cost_question(
                 ",", "."
             )
         )
+    elif joint_risk and budget_cap is not None:
+        combined = cashflow["combined_high_floor_vnd"]
+        parts.append(
+            f"— cộng gộp các khoản thiếu có thể lên tới {combined:,} ₫, vượt trần {budget_cap:,} ₫.".replace(
+                ",", "."
+            )
+        )
     else:
         parts.append(f"— cần làm rõ {label.lower()} để chốt tổng chi phí thực tế.")
     return " ".join(parts)
+
+
+def _voi_score(
+    impact: ImpactLevel,
+    *,
+    dominated: bool,
+    span_vnd: int,
+    reference_scale_vnd: int,
+    joint_risk: bool,
+) -> float:
+    """Normalized 0..1 decision-impact score derived purely from sensitivity outcomes."""
+    base = {
+        "EXCLUDES_AND_FLIPS_TOP2": 0.85,
+        "FLIPS_TOP2": 0.65,
+        "EXCLUDES_CANDIDATE": 0.50,
+        "CLARIFIES_COST": 0.25 if not joint_risk else 0.40,
+    }[impact]
+    span_bonus = min(0.15, 0.15 * (span_vnd / max(1, reference_scale_vnd)))
+    raw = min(1.0, base + span_bonus)
+    return round(raw * 0.6 if dominated else raw, 3)
 
 
 def prioritize_questions(
@@ -377,9 +573,10 @@ def prioritize_questions(
     scenario: DecisionScenario,
     baseline_ranked: list[dict],
     *,
+    policy: UncertaintyPolicy = DEFAULT_UNCERTAINTY_POLICY,
     limit: int = 5,
 ) -> list[dict]:
-    """Rank missing questions by bounded decision impact (H3 Value-of-Information)."""
+    """Rank missing questions by data-driven decision impact (H3 Value-of-Information)."""
     base_top2 = _top2_signature(baseline_ranked)
     by_id = {row["saved_id"]: row for row in baseline_ranked}
     candidates: list[dict] = []
@@ -389,18 +586,30 @@ def prioritize_questions(
         if row["effective_group"] in {"EXCLUDED", "EXPIRED"}:
             continue
         cashflow = row["cashflow"]
+        dominated = row.get("dominated_by") is not None
+        ref_scale = scenario.budget_cap_vnd or cashflow["high_month_floor_vnd"] or 1
 
         # 1. Missing monthly cost components (utilities, parking) when relevant to total cost.
         if scenario.cost_scope != "RENT_ONLY" and cashflow["high_month_floor_vnd"] is not None:
             for field in ("utilities_vnd", "parking_fee_vnd"):
                 if field not in cashflow["missing_cost_items"]:
                     continue
-                low, high = _DEFAULT_BOUNDS_VND[field]
+                low, high, bounds_source = resolve_uncertainty_bounds(
+                    field, offer, offers, scenario, policy
+                )
                 low_rank = evaluate_ranking(
-                    offers, scenario, probe_offer_id=offer.saved_id, probe_overrides={field: low}
+                    offers,
+                    scenario,
+                    policy=policy,
+                    probe_offer_id=offer.saved_id,
+                    probe_overrides={field: low},
                 )
                 high_rank = evaluate_ranking(
-                    offers, scenario, probe_offer_id=offer.saved_id, probe_overrides={field: high}
+                    offers,
+                    scenario,
+                    policy=policy,
+                    probe_offer_id=offer.saved_id,
+                    probe_overrides={field: high},
                 )
                 high_self = next(r for r in high_rank if r["saved_id"] == offer.saved_id)
                 excludes = high_self["effective_group"] == "EXCLUDED"
@@ -416,6 +625,7 @@ def prioritize_questions(
                     impact = "EXCLUDES_CANDIDATE"
                 else:
                     impact = "CLARIFIES_COST"
+                joint_risk = bool(cashflow.get("joint_exceeds_cap"))
                 label, prompt = _COST_QUESTION_LABELS[field]
                 candidates.append(
                     {
@@ -428,7 +638,17 @@ def prioritize_questions(
                         "impact": impact,
                         "can_exclude_hard": excludes,
                         "can_flip_top2": flips_top2,
+                        "joint_risk": joint_risk,
+                        "dominated": dominated,
                         "probe_bounds_vnd": [low, high],
+                        "bounds_source": bounds_source,
+                        "voi_score": _voi_score(
+                            impact,
+                            dominated=dominated,
+                            span_vnd=max(0, high - low),
+                            reference_scale_vnd=ref_scale,
+                            joint_risk=joint_risk,
+                        ),
                         "current_rank": row["rank"],
                         "explanation": _explain_cost_question(
                             offer.title,
@@ -438,6 +658,7 @@ def prioritize_questions(
                             budget_cap=scenario.budget_cap_vnd,
                             excludes=excludes,
                             flips_top2=flips_top2,
+                            joint_risk=joint_risk,
                         ),
                     }
                 )
@@ -456,6 +677,7 @@ def prioritize_questions(
             fail_rank = evaluate_ranking(
                 offers,
                 scenario,
+                policy=policy,
                 probe_offer_id=offer.saved_id,
                 probe_overrides={field: not wanted},
             )
@@ -473,7 +695,17 @@ def prioritize_questions(
                     "impact": impact,
                     "can_exclude_hard": True,
                     "can_flip_top2": flips_top2,
+                    "joint_risk": False,
+                    "dominated": dominated,
                     "probe_bounds_vnd": None,
+                    "bounds_source": None,
+                    "voi_score": _voi_score(
+                        impact,
+                        dominated=dominated,
+                        span_vnd=ref_scale,
+                        reference_scale_vnd=ref_scale,
+                        joint_risk=False,
+                    ),
                     "current_rank": row["rank"],
                     "explanation": (
                         f"“{offer.title}” chưa rõ tiêu chí bắt buộc “{policy_label}”; nếu không đạt sẽ bị loại"
@@ -484,7 +716,9 @@ def prioritize_questions(
 
     candidates.sort(
         key=lambda q: (
+            1 if q["dominated"] else 0,
             -_IMPACT_PRIORITY[q["impact"]],
+            -q["voi_score"],
             q["current_rank"],
             0 if q["answer_kind"] == "VND" else 1,
             q["saved_id"],
@@ -528,11 +762,14 @@ def analyze_decision(
     profile: dict,
     scenario: DecisionScenario | None = None,
     *,
+    policy: UncertaintyPolicy = DEFAULT_UNCERTAINTY_POLICY,
     question_limit: int = 5,
 ) -> dict:
     active_scenario = scenario or default_scenario_from_profile(profile)
-    ranked = evaluate_ranking(offers, active_scenario)
-    questions = prioritize_questions(offers, active_scenario, ranked, limit=question_limit)
+    ranked = evaluate_ranking(offers, active_scenario, policy=policy)
+    questions = prioritize_questions(
+        offers, active_scenario, ranked, policy=policy, limit=question_limit
+    )
     top2 = [
         {"saved_id": r["saved_id"], "title": r["title"], "rank": r["rank"]}
         for r in ranked

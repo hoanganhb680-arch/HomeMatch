@@ -175,6 +175,19 @@ export type SavedOffersResponse = {
   diff_fields: string[];
 };
 export type AnswerSource = "LANDLORD_REPLY" | "USER_CHECKED" | "LISTING_TEXT";
+export type ParsedManualOffer = {
+  title: string | null;
+  url: string | null;
+  address: string | null;
+  rent_vnd: number | null;
+  room_fee_vnd: number;
+  person_fee_vnd: number;
+  floor_area_m2: number | null;
+  property_type: string | null;
+  source_text: string;
+  quotes: Record<string, string>;
+  missing_fields: string[];
+};
 export type OfferCashflow = {
   rent_vnd: number | null;
   first_month_rent_vnd: number | null;
@@ -192,6 +205,10 @@ export type OfferCashflow = {
   complete: boolean;
   exceeds_cap: boolean;
   missing_cost_items: string[];
+  uncertainty_bounds?: Record<string, [number, number]>;
+  combined_low_floor_vnd?: number | null;
+  combined_high_floor_vnd?: number | null;
+  joint_exceeds_cap?: boolean;
 };
 export type DecisionQuestion = {
   saved_id: string;
@@ -206,6 +223,10 @@ export type DecisionQuestion = {
   probe_bounds_vnd: [number, number] | null;
   current_rank: number;
   explanation: string;
+  joint_risk?: boolean;
+  dominated?: boolean;
+  bounds_source?: "COHORT" | "PROPORTIONAL" | null;
+  voi_score?: number;
 };
 export type RankedOffer = {
   rank: number;
@@ -218,6 +239,7 @@ export type RankedOffer = {
   cashflow: OfferCashflow;
   recorded_answers: Record<string, { field: string; value: number | boolean; source: AnswerSource; quote: string; recorded_at: number }>;
   can_undo: boolean;
+  dominated_by?: string | null;
 };
 export type DecisionAnalysis = {
   search_id: string;

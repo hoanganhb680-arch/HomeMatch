@@ -136,3 +136,105 @@ test("F03 saved offers, duplicate warning, comparison diff, and F04 VOI cashflow
 
   expect(pageErrors).toEqual([]);
 });
+
+test("P0 Quick-Paste intake, visual Cost-Stack Bars, adaptive What-If pills, dynamic VOI chips, and mobile zero-overflow", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await signInFromHome(page);
+
+  const created = page.waitForResponse(
+    (r) => r.url().endsWith("/conversations") && r.request().method() === "POST",
+  );
+  await page.getByRole("button", { name: "Chat mới", exact: true }).click();
+  const thread = await (await created).json();
+  const searchId: string = thread.search_id;
+
+  const patch = await page.request.patch(`/api/v1/preferences?search_id=${searchId}`, {
+    data: {
+      operation_id: randomUUID(),
+      scope: "CURRENT_SEARCH",
+      expected_versions: { current_search: 0, persistent: 0 },
+      operations: [
+        { op: "SET", field: "occupant_count", value: 2, strength: "HARD" },
+        { op: "SET", field: "budget.max", value: 4_600_000, strength: "HARD" },
+        { op: "SET", field: "budget.cost_scope", value: "TOTAL_COST", strength: "HARD" },
+      ],
+    },
+  });
+  expect(patch.ok()).toBe(true);
+
+  await page.getByRole("button", { name: "Phòng đã lưu" }).first().click();
+  await expect(page.getByRole("heading", { name: /Kho phòng đã lưu/ })).toBeVisible();
+
+  // 1. Quick-Paste messy Vietnamese Facebook post -> auto-populate with verbatim quote chips.
+  await page.getByRole("button", { name: "＋ Thêm tin ngoài" }).click();
+  const manualForm = page.locator(".saved-manual-form");
+  await manualForm
+    .getByLabel(/Dán nhanh bài đăng Facebook \/ Zalo/)
+    .fill(
+      "Cho thuê căn hộ studio full đồ ban công thoáng\n" +
+        "Địa chỉ: Ngõ 12 Xuân La, Tây Hồ, Hà Nội\n" +
+        "Diện tích 28m2, giá thuê 3,8tr/tháng\n" +
+        "Điện 3,8k/số, nước 100k/người, wifi 100k/phòng",
+    );
+  await manualForm.getByRole("button", { name: "Phân tích tự động" }).click();
+  await expect(manualForm.locator(".quote-chip").first()).toBeVisible();
+  await expect(manualForm.locator('input[name="rent_vnd"]')).toHaveValue("3800000");
+  await expect(manualForm.locator('input[name="floor_area_m2"]')).toHaveValue("28");
+  await expect(manualForm.locator('input[name="room_fee_vnd"]')).toHaveValue("100000");
+  await expect(manualForm.locator('input[name="person_fee_vnd"]')).toHaveValue("100000");
+  await manualForm.getByRole("button", { name: "Lưu vào kho phòng" }).click();
+  await expect(page.locator(".saved-card").filter({ hasText: "Cho thuê căn hộ studio" })).toBeVisible();
+
+  // 2. Quick-Paste second post -> Floating Compare Dock appears when >= 2 rooms are selected.
+  await page.getByRole("button", { name: "＋ Thêm tin ngoài" }).click();
+  await manualForm
+    .getByLabel(/Dán nhanh bài đăng Facebook \/ Zalo/)
+    .fill(
+      "Phòng trọ khép kín Cầu Giấy\n" +
+        "Đ/c: Trần Thái Tông, Cầu Giấy, Hà Nội\n" +
+        "25 m2 - 4,2 triệu/tháng - mạng 100k/phòng",
+    );
+  await manualForm.getByRole("button", { name: "Phân tích tự động" }).click();
+  await expect(manualForm.locator('input[name="rent_vnd"]')).toHaveValue("4200000");
+  await manualForm.getByRole("button", { name: "Lưu vào kho phòng" }).click();
+  await expect(page.locator(".compare-dock")).toBeVisible();
+
+  // 3. Visual Cost-Stack Cards, Hatched Uncertain Zone, Ceiling Marker, and What-If Pills.
+  const workbench = page.locator(".decision-workbench");
+  await expect(workbench.locator(".cost-stack-card")).toHaveCount(2);
+  await expect(workbench.locator(".cost-bar-track .seg-rent").first()).toBeVisible();
+  await expect(workbench.locator(".cost-bar-track .seg-uncertain").first()).toBeVisible();
+  await expect(workbench.locator(".cost-cap-marker").first()).toBeVisible();
+
+  await workbench.getByRole("button", { name: "1 người", exact: true }).click();
+  await expect(workbench.getByLabel("Số người ở (mô phỏng)")).toHaveValue("1");
+  await workbench.getByRole("button", { name: "Đặt lại theo hồ sơ" }).click();
+  await expect(workbench.getByLabel("Số người ở (mô phỏng)")).toHaveValue("");
+
+  // 4. H3 Mission Card dynamic quick-answer chip + inline 1-click Undo banner.
+  const firstVoi = workbench.locator(".voi-item").first();
+  await firstVoi.getByRole("button", { name: "Ghi phản hồi" }).click();
+  const chips = firstVoi.locator(".voi-quick-chips .quick-chip");
+  await expect(chips.first()).toBeVisible();
+  await chips.nth(1).click();
+  const filledAmount = await firstVoi.getByLabel("Mức phí / tháng (VNĐ)").inputValue();
+  expect(Number(filledAmount)).toBeGreaterThan(0);
+  await firstVoi.getByRole("button", { name: "Lưu phản hồi & tính lại hạng" }).click();
+  await expect(workbench.locator(".decision-feedback-banner")).toBeVisible();
+  await workbench.getByRole("button", { name: "Hoàn tác ngay" }).click();
+  await expect(workbench.locator(".decision-feedback-banner")).toContainText("Hoàn tác");
+
+  // 5. Night mode toggle + 390px mobile zero horizontal overflow.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(workbench.locator(".cost-stack-card").first()).toBeVisible();
+  const overflowPx = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflowPx).toBeLessThanOrEqual(2);
+  expect(pageErrors).toEqual([]);
+});
