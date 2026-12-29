@@ -272,6 +272,8 @@ export function SavedOffersPanel({
       "/saved-offers?search_id=" + encodeURIComponent(searchId),
       { expectedAccount: account, signal },
     ),
+    networkMode: "always",
+    retry: false,
     staleTime: 0,
   });
   const [adding, setAdding] = useState(false);

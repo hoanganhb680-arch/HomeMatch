@@ -384,6 +384,8 @@ export function DecisionWorkbench({
       "/saved-offers/decision?search_id=" + encodeURIComponent(searchId),
       { expectedAccount: account, method: "POST", signal, body: JSON.stringify(scenarioBody) },
     ),
+    networkMode: "always",
+    retry: false,
     staleTime: 0,
   });
 

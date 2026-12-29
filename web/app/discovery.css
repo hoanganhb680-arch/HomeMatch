@@ -75,7 +75,14 @@
   .chat-empty[data-scene=lake] h2 {margin:6px 96px 0 12px;}
   .chat-empty[data-scene=lake] .home-explore {min-height:34px; margin:0 12px 30px; padding:6px 12px;}
 }
-.saved-offers-panel { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.main-panel > .catalog-panel,
+.main-panel > .saved-offers-panel {
+  width:min(100%, 1160px);
+}
+.saved-offers-panel {
+  display:flex; flex-direction:column; gap:16px; min-width:0;
+  padding:18px clamp(14px,2.4vw,28px) 32px; height:100%; overflow:auto;
+}
 .saved-panel-head, .saved-compare-head, .saved-card-top, .saved-card-actions {
   display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; min-width:0;
 }
@@ -123,7 +130,7 @@
 .decision-workbench thead th { background:var(--soft); font-weight:700; }
 .num-cell { font-variant-numeric:tabular-nums; white-space:nowrap; }
 .whatif-bar {
-  display:grid; grid-template-columns:minmax(0, auto) minmax(0, 1fr); gap:12px 18px; align-items:center;
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px 18px; align-items:center;
   padding:12px 14px; border-radius:12px; background:var(--paper); border:1px solid var(--border); min-width:0;
 }
 .whatif-pills-group, .whatif-slider-group { display:grid; gap:6px; min-width:0; }
@@ -234,7 +241,7 @@
   color:var(--ink); font-size:.78rem; overflow-wrap:anywhere;
 }
 .compare-dock {
-  position:sticky; bottom:10px; z-index:4; display:flex; align-items:center; justify-content:space-between;
+  display:flex; align-items:center; justify-content:space-between;
   gap:10px; flex-wrap:wrap; padding:10px 14px; border-radius:14px;
   background:var(--paper); border:1px solid var(--primary); box-shadow:var(--shadow); min-width:0;
 }
@@ -286,7 +293,7 @@
   border:1px solid var(--border); min-width:0;
 }
 .catalog-filter-row {
-  display:grid; grid-template-columns:minmax(180px, 1.5fr) repeat(auto-fit, minmax(135px, 1fr));
+  display:grid; grid-template-columns:minmax(200px, 1.6fr) repeat(auto-fit, minmax(165px, 1fr));
   gap:8px; min-width:0;
 }
 .catalog-filter-row input, .catalog-filter-row select {
@@ -331,4 +338,8 @@
   .catalog-split.mobile-list .catalog-map-pane { display:none; }
   .catalog-split.mobile-map .catalog-cards { display:none; }
   .catalog-map-pane { position:static; }
+}
+@media(max-width:640px) {
+  .catalog-filter-row { grid-template-columns:1fr; }
+  .saved-offers-panel, .catalog-panel { padding:12px 12px 24px; }
 }

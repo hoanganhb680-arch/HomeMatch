@@ -104,6 +104,8 @@ export function CatalogPanel({
     queryFn: ({ signal }) => api<CatalogListingsResponse>(queryPath, {
       expectedAccount: account, signal,
     }),
+    networkMode: "always",
+    retry: false,
     staleTime: 0,
   });
 

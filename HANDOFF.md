@@ -2,7 +2,30 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**29/12/2026 · Nâng cấp SOTA Thuật toán & UI/UX + Rà soát & Kiểm thử Bất lợi Toàn Repo Vòng 3 (tìm & vá 6 lỗi bảo mật/đồng thời/ReDoS/dấu phẩy động).** Nhánh `codex/m1a-coordination` (nối sau `b21e2bc`, commit cục bộ chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch `homematch-qa`).
+**30/12/2026 · Kiểm thử Live Trực tiếp Toàn Diện trên Web (`MODEL_MODE=live` Gemini + `fixture` 48 ca E2E + Soi Ảnh Màn Hình Light/Night/Mobile) & Vá 5 lỗi Thị giác / Mạng Offline.** Nhánh `codex/m1a-coordination` (nối sau `fbfba7c`, commit cục bộ chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch `homematch-qa`).
+
+- **Bộ kiểm thử Live Exhaustive QA mới** ([live-exhaustive-qa.spec.ts](web/tests/live-exhaustive-qa.spec.ts)):
+  1. **Model-Based Navigation & Full Back/Forward:** duyệt toàn bộ nút điều hướng sidebar/profile/theme/modal và bấm `goBack()`/`goForward()` xuyên suốt lịch sử trình duyệt.
+  2. **Chuỗi tính năng live đầu-cuối (F01 Live Gemini → Lịch sử hồ sơ → F03 Quick-Paste/So sánh/Loại tạm/Khôi phục/Xóa → F04 Cost-Stack/Minimax Regret/What-If/H3/Undo → F05 Catalog → Tải lại trang).**
+  3. **Vòng đời tài khoản đa thiết bị:** Khách → Đăng ký cá nhân → Thiết bị #2 đăng nhập → Thu hồi phiên khác (`401`) → Đăng xuất → Khôi phục mật khẩu bằng mã dùng 1 lần (chặn dùng lại `400`) → Đăng nhập mật khẩu mới.
+  4. **Chaos & luồng bất lợi:** đua double-click dưới độ trễ `500ms` (xác nhận nút khóa `disabled` & chỉ gửi đúng 1 POST), rớt mạng offline đột ngột → hồi phục online + `Thử lại`, tiêm XSS `<img onerror>`, và bấm nhanh Back/Forward liên hồi.
+  5. **Kiểm toán hình học & a11y đa khung hình (`1440px`, `768px`, `390px`) × Light/Night:** `0` tràn ngang, `0` nút thiếu nhãn truy cập, `0` ảnh vỡ, kèm chụp ảnh màn hình thực tế để soi trực tiếp từng pixel.
+- **5 lỗi thị giác & mạng offline thật phát hiện khi soi trực tiếp web live và đã vá triệt để:**
+  1. **F03/F04 bị bó hẹp trong cột phải `300px` làm bẹp `.whatif-bar` thành chữ dọc 1 ký tự** ([dashboard.tsx](web/app/dashboard.tsx), [discovery.css](web/app/discovery.css)): chuyển `view === "saved"` sang khung chính rộng `min(100%, 1160px)` và đổi `.whatif-bar` sang `repeat(auto-fit, minmax(240px, 1fr))`.
+  2. **Khung F05 bị bó bởi `.main-panel > * { width: min(100%, 760px) }` gây cắt chữ dropdown và chật bộ lọc trên `390px`** ([discovery.css](web/app/discovery.css)): mở rộng `.main-panel > .catalog-panel` lên `1160px`, tăng độ rộng tối thiểu ô lọc và xếp `1fr` toàn chiều ngang trên màn `<= 640px`.
+  3. **Thanh `.compare-dock` dính đáy (`position: sticky`) che khuất hàng đầu tiên của bảng số liệu F04** ([discovery.css](web/app/discovery.css)): đổi sang thanh inline không chồng lấp; xác minh bằng ảnh chụp Light & Night hiển thị trọn vẹn mọi hàng bảng.
+  4. **Treo vĩnh viễn ở `"Đang tải…"` khi rớt mạng offline** ([catalog-panel.tsx](web/app/catalog-panel.tsx), [saved-offers.tsx](web/app/saved-offers.tsx), [decision-workbench.tsx](web/app/decision-workbench.tsx)): React Query mặc định `networkMode: "online"` lặng lẽ tạm dừng truy vấn khi mất mạng. Đã bật `networkMode: "always", retry: false` để lập tức báo lỗi kèm nút `Thử lại` và phục hồi gọn khi có mạng lại.
+  5. **Kiểm chứng thực chiến trên Gemini live (`MODEL_MODE=live`, `F01_MODEL_PROVIDER=gemini`):** ghi nhận harness F01 tự động vượt qua lỗi `503 Service Unavailable` từ Google Gemini và fallback an toàn không bịa dữ kiện hồ sơ khi đầu ra lệch schema (`StructuredOutputValidationError`).
+- **Bằng chứng kiểm chứng cuối:**
+  - `npm run typecheck` (exit 0), `npm run build` (exit 0), `git diff --check` (exit 0).
+  - Trên stack **LIVE Gemini** (`MODEL_MODE=live`, cổng `13095`): `live-exhaustive-qa.spec.ts` đạt **5/5 passed (17.2s)**; đã soi trực tiếp ảnh màn hình Light/Night `1440px` và Mobile `390px`.
+  - Trên stack **Fixture xác định** (cổng `13095`): chạy trọn bộ **9 tệp spec cốt lõi** (`live-exhaustive-qa`, `catalog`, `saved-decision`, `adversarial-chaos`, `adversarial-platform`, `aqua-calm`, `workspace`, `ui-stress`, `ui-return`) đạt **48/48 passed, 0 failed (1,9 phút)**; log container `api`/`worker`/`web` ghi nhận **`0` traceback / `0` HTTP 500**, đã dọn sạch `homematch-qa`.
+
+**Việc ưu tiên tiếp theo** — Đẩy chuỗi 5 commit cục bộ (`15f70fe` → `ffae629` → `b21e2bc` → `fbfba7c` → commit Live QA & Visual Polish này) lên remote khi người dùng yêu cầu.
+
+### Các vòng trước
+
+**29/12/2026 · Nâng cấp SOTA Thuật toán & UI/UX + Rà soát & Kiểm thử Bất lợi Toàn Repo Vòng 3 (tìm & vá 6 lỗi bảo mật/đồng thời/ReDoS/dấu phẩy động).** Nhánh `codex/m1a-coordination` (commit `fbfba7c`, chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch `homematch-qa`).
 
 - **Nâng cấp Thuật toán & UI/UX chuẩn SOTA (zero-hardcode):**
   1. **F04 Minimax Regret & Scale-Invariant Cohort Quantiles** ([decision_support.py](backend/app/decision_support.py), [decision-workbench.tsx](web/app/decision-workbench.tsx), [contracts.ts](web/app/contracts.ts)):
@@ -23,10 +46,6 @@
   - **PostgreSQL 17 thật** (cô lập `homematch-qa`, cổng `15432`): `alembic upgrade head` đến `0008_catalog_listings`, `alembic check` (`No new upgrade operations detected.`), `pytest -m postgres` → **27/27 passed** (gồm ca đua luồng 8 thread trên atomic catalog upsert, 8 thread 1-click save, và đua luồng đăng ký khách vs dọn phiên).
   - **Playwright E2E toàn repo (30 tệp spec, 108 ca):** **86 passed, 22 skipped (ca live), 0 failed** (3,3 phút), gồm `catalog.spec.ts` (ghim giá Airbnb + badge Minimax Regret + tiêm lỗi `503` có `Thử lại`), `saved-decision.spec.ts`, `adversarial-chaos.spec.ts`, `adversarial-platform.spec.ts`, `ui-stress.spec.ts`, `aqua-calm.spec.ts`, `workspace.spec.ts`... Log container `api`/`worker`/`web` ghi nhận **`0` traceback / `0` HTTP 500**.
   - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), 22 ca Playwright live và FalkorDB thật.
-
-**Việc ưu tiên tiếp theo** — Đẩy chuỗi 4 commit cục bộ (`15f70fe`, `ffae629`, `b21e2bc`, commit Vòng 3 này) lên remote khi người dùng yêu cầu.
-
-### Các vòng trước
 
 **29/12/2026 · Hoàn tất P2 (Slice 2.1–2.2): Khung thực nghiệm đối chứng A/B/C (H1–H3) tái lập được & Hardening công cộng (Rate-limit trượt cấu hình được + Dọn phiên khách hết hạn bảo toàn tài khoản đã đăng ký).** Nhánh `codex/m1a-coordination` (commit `b21e2bc`, chưa push; hoàn tất trọn bộ P0 → P1 → P2 trong [docs/next-phase-research-and-plan.md](docs/next-phase-research-and-plan.md); không sửa `.env`, không chạm cổng `3030` hay volume `homematch`).
 
