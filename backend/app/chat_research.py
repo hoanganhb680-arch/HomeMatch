@@ -691,6 +691,7 @@ class ChatResearch:
             if not read.done():
                 read.cancel()
             await asyncio.gather(read, return_exceptions=True)
+        completed_report = None
         with self.sessions.begin() as db:
             lock_account(db, owner)
             job = self.owned(db, owner, job_id)
@@ -720,6 +721,13 @@ class ChatResearch:
                         )
                     expires = expires or time.time() + REPORT_TTL
                     self.finish(job, status, report, expires)
+                    if status == "COMPLETED":
+                        completed_report = report
+        if completed_report and getattr(self, "on_report_completed", None):
+            try:
+                self.on_report_completed(completed_report)
+            except Exception as exc:  # noqa: BLE001 - catalog harvest never affects research jobs.
+                logger.warning("catalog_harvest_failed error_class=%s", type(exc).__name__)
         return True
 
     async def serve(self):

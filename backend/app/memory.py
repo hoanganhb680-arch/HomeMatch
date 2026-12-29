@@ -410,13 +410,29 @@ def main():
     logging.basicConfig(level=logging.INFO)
     settings = Settings()
     engine = build_engine(settings.database_url)
-    memory = MemoryService(make_session_factory(engine), engine, settings)
+    sessions = make_session_factory(engine)
+    memory = MemoryService(sessions, engine, settings)
+    catalog_service = None
+    if settings.catalog_sync_enabled:
+        from .catalog import CatalogService
+        from .preferences import PreferenceService
+        from .saved_offers import SavedOfferService
+
+        prefs = PreferenceService(sessions)
+        catalog_service = CatalogService(
+            sessions, prefs, SavedOfferService(sessions, prefs, settings), settings
+        )
     try:
         while True:
             try:
                 memory.step()
             except Exception as error:  # noqa: BLE001 - keep the worker alive for later attempts.
                 logger.warning("memory_worker_error error_class=%s", type(error).__name__)
+            if catalog_service is not None:
+                try:
+                    asyncio.run(catalog_service.sync_if_due())
+                except Exception as error:  # noqa: BLE001 - catalog sync never blocks worker.
+                    logger.warning("catalog_sync_worker_error error_class=%s", type(error).__name__)
             time.sleep(2)
     finally:
         engine.dispose()

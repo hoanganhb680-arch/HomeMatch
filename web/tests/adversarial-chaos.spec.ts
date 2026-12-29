@@ -142,7 +142,7 @@ test("adversarial F03/F04 fault injection: 503/500 errors preserve drafts, show 
   // Retry answer succeeds.
   failAnswer = false;
   await firstQuestion.getByRole("button", { name: "Lưu phản hồi & tính lại hạng" }).click();
-  await expect(workbench.getByRole("button", { name: "Hoàn tác" })).toBeVisible();
+  await expect(workbench.getByRole("button", { name: "Hoàn tác", exact: true })).toBeVisible();
 
   // Assert zero uncaught JS errors / unhandled promise rejections across all chaos faults.
   expect(pageErrors).toEqual([]);

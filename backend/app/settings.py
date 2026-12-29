@@ -78,6 +78,18 @@ class Settings:
     voi_parking_high_ratio: float = field(
         default_factory=lambda: float(os.getenv("F04_VOI_PARKING_HIGH_RATIO", "0.06"))
     )
+    catalog_ttl_seconds: int = field(
+        default_factory=lambda: max(60, int(os.getenv("F05_CATALOG_TTL_SECONDS", "86400")))
+    )
+    catalog_sync_interval_seconds: int = field(
+        default_factory=lambda: max(30, int(os.getenv("F05_CATALOG_SYNC_INTERVAL_SECONDS", "1800")))
+    )
+    catalog_page_limit: int = field(
+        default_factory=lambda: max(1, int(os.getenv("F05_CATALOG_PAGE_LIMIT", "60")))
+    )
+    catalog_sync_enabled: bool = field(
+        default_factory=lambda: os.getenv("F05_CATALOG_SYNC_ENABLED") == "1"
+    )
 
     def selected_memory_provider(self) -> str:
         choice = self.memory_provider

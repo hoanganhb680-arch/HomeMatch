@@ -260,6 +260,65 @@ export type AnswerMutationResponse = {
     explanation: string;
   };
 };
+export type CatalogSourceCapability = {
+  id: string;
+  display_name: string;
+  phase: string;
+  supports_local_rent_audit: boolean;
+  supports_catalog_sync: boolean;
+  default_regions: string[];
+  description: string;
+  active_listings?: number;
+};
+export type CatalogListingItem = {
+  id: string;
+  offer_key: string;
+  source: string;
+  title: string;
+  url: string;
+  address: string | null;
+  region: string | null;
+  district: string | null;
+  ward: string | null;
+  property_type: string | null;
+  rent_vnd: number | null;
+  room_fee_vnd: number;
+  person_fee_vnd: number;
+  floor_area_m2: number | null;
+  point: MapPoint | null;
+  availability: string;
+  observed_at: number;
+  expires_at: number;
+  match_group: RentalLead["match_group"];
+  cost: RentalLead["cost"];
+  criteria_gaps: CriterionGap[];
+  saved_offer_id: string | null;
+};
+export type CatalogFacets = {
+  regions: string[];
+  districts: string[];
+  property_types: string[];
+  sources: string[];
+  price_min_vnd: number | null;
+  price_max_vnd: number | null;
+  total_catalog: number;
+  last_observed_at: number | null;
+};
+export type CatalogListingsResponse = {
+  search_id: string | null;
+  versions: Versions | null;
+  total: number;
+  items: CatalogListingItem[];
+  facets: CatalogFacets;
+  sources: CatalogSourceCapability[];
+};
+export type CatalogSyncResponse = {
+  inserted: number;
+  updated: number;
+  expired_removed: number;
+  total_active: number;
+  synced_at?: number;
+};
 type ChatEvent = {
   type: string; run_id: string; event_id: string; sequence: number; timestamp: number;
   text?: string; receipt?: Receipt; result?: Run["result"];

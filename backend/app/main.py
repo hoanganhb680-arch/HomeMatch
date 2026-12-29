@@ -13,6 +13,7 @@ from sqlalchemy import or_, select, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from .auth import COOKIE_NAME, PRIMARY_DEMO_ACCOUNT, authenticate, logout
+from .catalog import CatalogService, mount_catalog
 from .chat import ChatError, ChatRuntime
 from .chat_research import ACTIVE, ResearchError
 from .db import Message, Run, Search, Thread, build_engine, lock_account, make_session_factory
@@ -480,6 +481,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     memory = MemoryService(sessions, engine, settings)
     chat = ChatRuntime(sessions, preferences, memory, settings)
     saved_offers = SavedOfferService(sessions, preferences, settings)
+    catalog_service = CatalogService(sessions, preferences, saved_offers, settings)
+    chat.research.on_report_completed = catalog_service.ingest_report
 
     @asynccontextmanager
     async def lifespan(_):
@@ -493,6 +496,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.sessions = sessions
     app.state.chat = chat
     app.state.memory = memory
+    app.state.catalog = catalog_service
     chat.mount_mcp(app)
     _register_middleware_and_errors(app, settings)
     principal = _make_principal(sessions, settings)
@@ -512,6 +516,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     mount_geo(app, principal)
     _mount_research(app, preferences, chat, principal)
     mount_saved_offers(app, saved_offers, principal)
+    mount_catalog(app, catalog_service, principal)
     _mount_privacy(app, sessions, settings, memory, principal)
     return app
 

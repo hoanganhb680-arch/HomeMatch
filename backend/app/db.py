@@ -284,6 +284,39 @@ class SavedOffer(Base):
     updated_at: Mapped[float] = mapped_column(Float, default=time.time)
 
 
+class CatalogListing(Base):
+    """Deduplicated public rental listings refreshed via SourceRegistry (F05)."""
+
+    __tablename__ = "catalog_listings"
+    __table_args__ = (
+        Index("ix_catalog_region_expires", "region", "expires_at"),
+        Index("ix_catalog_source_observed", "source", "observed_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    unit_fingerprint: Mapped[str] = mapped_column(String(64), unique=True)
+    source: Mapped[str] = mapped_column(String(120), index=True)
+    offer_key: Mapped[str] = mapped_column(String(512))
+    title: Mapped[str] = mapped_column(String(240))
+    url: Mapped[str] = mapped_column(String(2083))
+    address: Mapped[str | None] = mapped_column(String(300))
+    region: Mapped[str | None] = mapped_column(String(120), index=True)
+    district: Mapped[str | None] = mapped_column(String(120), index=True)
+    ward: Mapped[str | None] = mapped_column(String(120))
+    property_type: Mapped[str | None] = mapped_column(String(32), index=True)
+    rent_vnd: Mapped[int | None] = mapped_column(Integer, index=True)
+    room_fee_vnd: Mapped[int] = mapped_column(Integer, default=0)
+    person_fee_vnd: Mapped[int] = mapped_column(Integer, default=0)
+    floor_area_m2: Mapped[float | None] = mapped_column(Float)
+    lat: Mapped[float | None] = mapped_column(Float)
+    lon: Mapped[float | None] = mapped_column(Float)
+    availability: Mapped[str] = mapped_column(String(24), default="UNCONFIRMED")
+    lead_snapshot: Mapped[dict] = mapped_column(Json, default=dict)
+    observed_at: Mapped[float] = mapped_column(Float, default=time.time, index=True)
+    expires_at: Mapped[float] = mapped_column(Float, index=True)
+    updated_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
 def build_engine(url: str):
     engine = create_engine(url, pool_pre_ping=True)
     if engine.dialect.name == "sqlite":

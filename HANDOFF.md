@@ -2,7 +2,28 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**29/12/2026 · Hoàn tất P0 (Slice 0.1–0.4): Nâng cấp F04 Data-Driven VOI v2, F03 Quick-Paste Intake có trích dẫn gốc, và giao diện trực quan Decision Workbench (zero-hardcode).** Nhánh `codex/m1a-coordination` (chốt sau `5ccad1a`, commit cục bộ chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch stack QA tạm `homematch-qa`).
+**29/12/2026 · Hoàn tất P1 (Slice 1.1–1.3): Plugin Registry (`SourceAdapter`) không hardcode & Kho phòng sẵn có (F05) Split-Screen Bản đồ + Thẻ phòng đối chiếu trực tiếp hồ sơ F01.** Nhánh `codex/m1a-coordination` (nối sau `15f70fe`, commit cục bộ chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch stack QA tạm `homematch-qa`).
+
+- **Slice 1.1 — `SourceAdapter` Plugin Registry** ([source_registry.py](backend/app/source_registry.py), [research_scheduler.py](backend/app/research_scheduler.py), [research_intelligence.py](backend/app/research_intelligence.py)):
+  - Thay toàn bộ nhánh `if/elif` rẽ cứng theo từng nguồn trong `seed_sources()` và kiểm tra `row.source == "Trọ Hà Nội"` bằng `SourceRegistry` đăng ký khai báo theo pha (`regional` / `national` / `inbound`) và năng lực (`supports_local_rent_audit`, `supports_catalog_sync`, `default_regions`). Thêm nguồn mới không phải sửa logic lõi của scheduler hay catalog.
+- **Slice 1.2 — F05 Scheduled Rental Catalog Backend** ([0008_catalog_listings.py](backend/migrations/versions/0008_catalog_listings.py), [db.py](backend/app/db.py), [catalog.py](backend/app/catalog.py), [settings.py](backend/app/settings.py), [main.py](backend/app/main.py), [chat_research.py](backend/app/chat_research.py), [memory.py](backend/app/memory.py)):
+  - Bảng `catalog_listings` (migration `0008_catalog_listings` nối sau `0007_saved_offers`) khử trùng theo `unit_fingerprint` SHA-256, quản lý TTL và chu kỳ quét qua `Settings` (`catalog_ttl_seconds`, `catalog_sync_interval_seconds`, `catalog_page_limit`, `catalog_sync_enabled`).
+  - Tự động thu hoạch (`ingest_report`) các tin hợp lệ từ F02 `ResearchJob` hoàn tất (không giữ khóa tài khoản), kèm đồng bộ định kỳ ở worker khi bật `F05_CATALOG_SYNC_ENABLED=1` và 4 endpoint REST: `GET /v1/catalog/listings` (trả dynamic `facets` trực tiếp từ DB + đối chiếu trực tiếp `assess_leads()` theo hồ sơ F01 hiện tại), `GET /v1/catalog/sources`, `POST /v1/catalog/sync` và `POST /v1/catalog/listings/{id}/save` (lưu 1 chạm lũy đẳng sang F03 `SavedOffers`).
+- **Slice 1.3 — F05 Split-Screen Map + Cards UI** ([catalog-panel.tsx](web/app/catalog-panel.tsx), [conversation-sidebar.tsx](web/app/conversation-sidebar.tsx), [dashboard.tsx](web/app/dashboard.tsx), [workspace-history.ts](web/app/workspace-history.ts), [contracts.ts](web/app/contracts.ts), [discovery.css](web/app/discovery.css)):
+  - Bổ sung mục **Kho phòng sẵn có** trên thanh điều hướng: thanh lọc 100% sinh động từ `facets` backend (khu vực, quận/huyện, loại nhà, nguồn, giá trần, sắp xếp), bố cục chia đôi **Thẻ phòng + Bản đồ MapLibre `JourneyMap`** đồng bộ hover/click 2 chiều, hiển thị trực tiếp badge khớp hồ sơ F01 + dư trần + thời điểm quan sát, nút lưu 1 chạm sang F03/F04, và tự chuyển tab `Danh sách / Bản đồ` trên di động `390px`.
+- **Kiểm chứng đã chạy & bằng chứng:**
+  - Tĩnh & build: `uv run --no-sync ruff check app tests migrations` (exit 0), `uv run --no-sync ruff format --check app tests migrations` (151 tệp, exit 0), `npm run typecheck` (exit 0), `npm run build` (exit 0), `git diff --check` (exit 0).
+  - Backend offline: toàn bộ bộ test F02 (`tests/test_*research*.py`) đạt **438 passed** (0 hồi quy sau tách `SourceRegistry`); bộ hồi quy nền tảng + F03/F04/F05 (`test_catalog.py`, `test_api.py`, `test_f04_decision.py`, `test_listing_intake.py`, `test_saved_offers.py`, `test_adversarial_f03_f04.py`, `test_adversarial_platform.py`) đạt **32 passed**.
+  - PostgreSQL 17 thật (stack cô lập `homematch-qa`, cổng DB `15432`, web `13095`): `alembic upgrade head` đến `0008_catalog_listings` (exit 0), `alembic check` (`No new upgrade operations detected.`, exit 0), `pytest -p no:cacheprovider -q -m postgres` đạt **25 passed** (gồm `test_catalog_postgresql_upsert_and_save_roundtrip`).
+  - Playwright E2E: chạy đủ 8 tệp (`a2a`, `adversarial-chaos`, `adversarial-platform`, `catalog`, `discovery`, `research`, `saved-decision`, `ui-stress`) và lượt xác minh cuối trên `catalog`, `saved-decision`, `adversarial-chaos`, `adversarial-platform` đạt **7 passed, 0 failed** (22.2s, kiểm chứng đồng bộ catalog, lọc động, đối chiếu trực tiếp F01 `+150.000 ₫` / `Không đạt`, lưu 1 chạm sang F04, tab mobile `390px` `0` tràn ngang, `0` `pageerror`); log container `api`/`worker`/`web` ghi nhận `0` traceback / `0` HTTP 500.
+  - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), 3 ca Playwright live và FalkorDB thật.
+  - **Tài liệu chưa commit (giữ nguyên untracked theo yêu cầu):** `reports/HomeMatch-*.md` (3 tệp báo cáo thuyết trình).
+
+**Việc ưu tiên tiếp theo** — Triển khai **P2 (Slice 2.1 · Khung thực nghiệm đối chứng A/B/C kiểm định H1–H3 & Slice 2.2 · Dọn phiên khách hết hạn + Rate-limit công cộng cấu hình được)** theo [docs/next-phase-research-and-plan.md](docs/next-phase-research-and-plan.md).
+
+### Các vòng trước
+
+**29/12/2026 · Hoàn tất P0 (Slice 0.1–0.4): Nâng cấp F04 Data-Driven VOI v2, F03 Quick-Paste Intake có trích dẫn gốc, và giao diện trực quan Decision Workbench (zero-hardcode).** Nhánh `codex/m1a-coordination` (commit `15f70fe`, chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch stack QA tạm `homematch-qa`).
 
 - **Slice 0.1 — Tập trung cấu hình & hợp nhất nhãn miền** ([settings.py](backend/app/settings.py), [domain-labels.ts](web/app/domain-labels.ts), [compose.yaml](compose.yaml)):
   - Đưa toàn bộ tham số chính sách runtime vào `Settings` (`saved_limit_per_search`, `answer_history_limit`, `voi_utilities_low_ratio`, `voi_utilities_high_ratio`, `voi_utilities_occupant_step`, `voi_parking_low_ratio`, `voi_parking_high_ratio`) và bỏ gán cứng cổng DB trong `compose.yaml` (`${POSTGRES_PORT:-55432}`).
@@ -24,10 +45,6 @@
   - Playwright E2E (`saved-decision`, `adversarial-chaos`, `adversarial-platform`, `a2a`, `ui-stress`, `discovery`, `research`): **17 passed, 3 skipped (ca live), 0 failed** (51.8s), gồm kịch bản mới kiểm chứng Quick-Paste, Cost-Stack Bar, What-If pills, chip H3 động, Hoàn tác ngay và `0` tràn ngang trên màn `390px`; log container `api`/`worker`/`web` có `0` traceback / `0` HTTP 500.
   - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), 3 ca Playwright phụ thuộc nguồn tin/Gemini live và FalkorDB thật.
   - **Tài liệu chưa commit (giữ nguyên untracked theo yêu cầu):** `reports/HomeMatch-*.md` (3 tệp báo cáo thuyết trình).
-
-**Việc ưu tiên tiếp theo** — Triển khai **P1 (Cổng đối chứng thực nghiệm H1–H3 & Baseline B đơn tác tử)** theo [docs/next-phase-research-and-plan.md](docs/next-phase-research-and-plan.md), sau đó chuyển sang P2 (F05 Lịch xem phòng tối ưu tuyến đường bằng Valhalla/OSRM).
-
-### Các vòng trước
 
 **29/12/2026 · Kiểm thử bất lợi vòng 2 trên toàn bộ mảng nền tảng (Auth/Recovery/Đa thiết bị, Privacy/Memory, Chat SSE, Preferences/Restore, A2A, Manual Assessment, Geo/Matrix, PostgreSQL 17 NUL byte) & vá 5 lỗi mới.** Nhánh `codex/m1a-coordination` (commit `5ccad1a`, đã push; không sửa `.env`, không chạm cổng `3030`, đã dọn sạch stack QA tạm `homematch-qa`).
 

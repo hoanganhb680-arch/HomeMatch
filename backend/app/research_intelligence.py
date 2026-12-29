@@ -637,7 +637,13 @@ class ResearchModel:
         return [result]
 
     async def read(self, row, body, *, attributes=()):
-        portal = self.local and row.source == "Trọ Hà Nội" and not row.physical_unit
+        from .source_registry import default_source_registry
+
+        portal = (
+            self.local
+            and default_source_registry().supports_local_rent_audit(row.source)
+            and not row.physical_unit
+        )
         if portal and row.evidence == "UNCERTAIN_DETAIL":
             row = row.model_copy(update={"unit_scope_pending": True})
         fallback = [] if row.range_card else [row]

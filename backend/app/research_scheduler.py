@@ -6,16 +6,13 @@ from datetime import UTC, datetime
 
 import httpx
 
-from . import research_cantho_land as cantho_land
-from . import research_hausto as hausto
-from . import research_helprent as helprent
 from . import research_pilot as pilot
 from .domain import FIELD_POLICIES, open_conditions, pending_required_condition
 from .listing_evidence import Lead, hard_floor_area, lead_order, requested_types, single_title_area
 from .publisher_locality import area_key, parent_candidates, region_key, split_area
 from .research_actions import Action, execute_action
-from .research_discovery import search_phrases, web_engines
-from .research_eno import PublicationIndex, native_category
+from .research_discovery import web_engines
+from .research_eno import PublicationIndex
 from .research_identity import consolidate
 from .research_intelligence import ResearchModel
 from .research_offers import area_evidence, split_offers
@@ -23,7 +20,7 @@ from .research_plan import known_value
 from .research_queue import EvidenceQueue, echoes_price, suspect_measurement
 from .research_reads import PublisherReads
 from .research_runtime import ENGINES, LIMITS, activity, configured_reader, decision_support
-from .research_unit_feed import feed_settings
+from .source_registry import SourceContext, default_source_registry
 
 
 class Search:
@@ -507,62 +504,24 @@ class Search:
             self.seed_sources()
 
     def seed_sources(self):
-        portal = "Trọ Hà Nội"
-        query = self.locality or self.city or self.area
-        # Only this adapter is geographically limited. Country-wide adapters
-        # and authorized inventory stay independent of its coverage.
-        portal_covered = bool(
-            self.area
-            and (
-                (not self.city and not self.evidence)
-                or pilot.PORTAL_REGION in self.possible_regions
-                or region_key(self.city) == region_key(pilot.PORTAL_REGION)
-            )
+        ctx = SourceContext(
+            area=self.area,
+            locality=self.locality,
+            city=self.city,
+            possible_regions=frozenset(self.possible_regions),
+            document=self.document,
+            federated=self.federated,
+            evidence=self.evidence,
+            resolve_anchor=self.resolve_anchor,
+            web_endpoint=self.web_endpoint,
+            engines=tuple(self.engines),
+            ablate=self.ablate,
         )
-        if portal_covered:
-            if self.locality:
-                self.enqueue(Action("directory", "area", self.locality, portal))
-            else:
-                self.enqueue(Action("page", "wide", pilot.PORTAL + "/ha-noi", portal))
-            if self.web_endpoint and not self.federated:
-                self.enqueue(Action("web", "web", query, "SearXNG · Mwmbl"))
-        if self.federated:
-            if city_code := hausto.CITIES.get(region_key(self.city)):
-                self.enqueue(Action("hausto", "hausto", city_code, hausto.SOURCE))
-            if self.area and self.web_endpoint and self.engines:
-                for query_text in search_phrases(self.area, self.document):
-                    self.enqueue(Action("web", "web", query_text, "SearXNG"))
-        if helprent.covers_city(self.city):
-            self.enqueue(Action("helprent", "helprent", self.city, helprent.SOURCE))
-        if os.getenv("F02_CANTHOLAND_LOCAL_REFERENCES") == "1" and region_key(
-            self.city
-        ) == region_key(cantho_land.CITY):
-            self.enqueue(Action("local_catalog", "local_catalog", self.city, cantho_land.SOURCE))
-        # Without a proven city a national province search cannot verify a
-        # landmark. A scoped publisher directory may still have an exact page.
-        if self.resolve_anchor and not self.city and not self.evidence:
-            return
-        if self.evidence and self.area and not self.city:
-            self.coverage_issue = "UNRESOLVED_REGION"
-            self.enqueue(Action("eno", "text", self.area, "eno.vn", text_search=True))
-        # An unfiltered first page may contain only fallback types. Spend one
-        # discovery slot on the first choice, retaining the broad search.
-        item = self.document["items"].get("property_type", {})
-        order = item.get("option_order") if item.get("state") == "KNOWN" else None
-        if order and native_category(order[:1]):
-            self.enqueue(Action("eno", "eno", query, "eno.vn", preferred_type=order[0]))
-        if not self.evidence or self.city or not self.area:
-            self.enqueue(Action("eno", "eno", query, "eno.vn"))
-        if self.federated and self.locality and self.city:
-            self.enqueue(Action("eno", "text", self.locality, "eno.vn", text_search=True))
-        if feed_settings():
-            self.enqueue(Action("feed", "inventory", "1", "GiayToNha", unit_inventory=True))
-        if (
-            portal_covered
-            and self.ablate != "geo"
-            and self.document["items"].get("location.anchor", {}).get("state") == "KNOWN"
-        ):
-            self.enqueue(Action("region", "inbound", self.area, portal))
+        actions, coverage_issue = default_source_registry().seed_actions(ctx)
+        if coverage_issue:
+            self.coverage_issue = coverage_issue
+        for action in actions:
+            self.enqueue(action)
 
     async def read_document(self, row, body, *, detail_title=None):
         if self.evidence:

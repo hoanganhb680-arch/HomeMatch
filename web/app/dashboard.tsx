@@ -10,6 +10,7 @@ import { ApiError, api, type Session, type Conversation, type ViewScope } from "
 import { ConversationPane } from "./conversation-pane";
 import { ConversationSidebar } from "./conversation-sidebar";
 import ProfilePanel from "./profile";
+import { CatalogPanel } from "./catalog-panel";
 import { ManualAssessmentPanel } from "./manual-assessment";
 import { SavedOffersPanel } from "./saved-offers";
 import { MapIcon, ResearchMapPanel, ResearchReport } from "./research-preview";
@@ -50,7 +51,7 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
   } = useConversations(account, selected, threadFilter);
   const editing = view === "review" || view === "defaults";
   const inspecting = editing || view === "assessment" || view === "research" || view === "saved";
-  const management = view === "privacy" || view === "history";
+  const management = view === "privacy" || view === "history" || view === "catalog";
   const chosenScope = view === "defaults" ? "PERSISTENT" : scope;
   const { effective, selectedProfile, fields, reconcile } = useProfiles(account, search, chosenScope, editing);
   const activeResearch = researchPreviews[threadId];
@@ -330,6 +331,8 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
       {view === "history" && search && <HistoryPanel key={search} account={account} search={search} fields={fields.data?.fields ?? []}
         onSave={(receipt, target) => reconcile(receipt, target)} />}
       {view === "privacy" && <MemorySettings account={account} guest={session.guest} />}
+      {view === "catalog" && <CatalogPanel key={account + "/" + (search || "all")} account={account}
+        searchId={search || undefined} versions={effective.data?.versions} onOpenSaved={() => openView("saved")} />}
     </main>
     {showProfile && <AquaDialog inline={desktop} open={rightOpen}
       panelId="profile-panel" className={showMap ? "profile-shell research-shell" : "profile-shell"}
