@@ -422,6 +422,7 @@ def main():
         catalog_service = CatalogService(
             sessions, prefs, SavedOfferService(sessions, prefs, settings), settings
         )
+    last_cleanup_at = 0.0
     try:
         while True:
             try:
@@ -433,6 +434,21 @@ def main():
                     asyncio.run(catalog_service.sync_if_due())
                 except Exception as error:  # noqa: BLE001 - catalog sync never blocks worker.
                     logger.warning("catalog_sync_worker_error error_class=%s", type(error).__name__)
+            if (
+                settings.guest_cleanup_enabled
+                and time.time() - last_cleanup_at >= settings.cleanup_interval_seconds
+            ):
+                try:
+                    from .personal_access import cleanup_expired_guests_and_sessions
+
+                    cleanup_expired_guests_and_sessions(
+                        sessions, retention_seconds=settings.guest_retention_seconds
+                    )
+                    last_cleanup_at = time.time()
+                except Exception as error:  # noqa: BLE001 - cleanup never blocks worker.
+                    logger.warning(
+                        "guest_cleanup_worker_error error_class=%s", type(error).__name__
+                    )
             time.sleep(2)
     finally:
         engine.dispose()

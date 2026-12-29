@@ -90,6 +90,21 @@ class Settings:
     catalog_sync_enabled: bool = field(
         default_factory=lambda: os.getenv("F05_CATALOG_SYNC_ENABLED") == "1"
     )
+    auth_rate_limit_max: int = field(
+        default_factory=lambda: max(0, int(os.getenv("AUTH_RATE_LIMIT_MAX", "120")))
+    )
+    auth_rate_limit_window_seconds: int = field(
+        default_factory=lambda: max(1, int(os.getenv("AUTH_RATE_LIMIT_WINDOW_SECONDS", "60")))
+    )
+    guest_retention_seconds: int = field(
+        default_factory=lambda: max(0, int(os.getenv("GUEST_RETENTION_SECONDS", "604800")))
+    )
+    cleanup_interval_seconds: int = field(
+        default_factory=lambda: max(10, int(os.getenv("CLEANUP_INTERVAL_SECONDS", "3600")))
+    )
+    guest_cleanup_enabled: bool = field(
+        default_factory=lambda: os.getenv("GUEST_CLEANUP_ENABLED", "1") == "1"
+    )
 
     def selected_memory_provider(self) -> str:
         choice = self.memory_provider

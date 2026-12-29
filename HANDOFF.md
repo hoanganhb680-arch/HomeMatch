@@ -2,7 +2,28 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**29/12/2026 · Hoàn tất P1 (Slice 1.1–1.3): Plugin Registry (`SourceAdapter`) không hardcode & Kho phòng sẵn có (F05) Split-Screen Bản đồ + Thẻ phòng đối chiếu trực tiếp hồ sơ F01.** Nhánh `codex/m1a-coordination` (nối sau `15f70fe`, commit cục bộ chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch stack QA tạm `homematch-qa`).
+**29/12/2026 · Hoàn tất P2 (Slice 2.1–2.2): Khung thực nghiệm đối chứng A/B/C (H1–H3) tái lập được & Hardening công cộng (Rate-limit trượt cấu hình được + Dọn phiên khách hết hạn bảo toàn tài khoản đã đăng ký).** Nhánh `codex/m1a-coordination` (nối sau `ffae629`, commit cục bộ chưa push; hoàn tất trọn bộ P0 → P1 → P2 trong [docs/next-phase-research-and-plan.md](docs/next-phase-research-and-plan.md); không sửa `.env`, không chạm cổng `3030` hay volume `homematch`).
+
+- **Slice 2.1 — Khung thực nghiệm đối chứng A/B/C kiểm định H1–H3** ([ab_eval.py](backend/app/ab_eval.py), [ab_benchmark.py](tools/ab_benchmark.py), [test_ab_eval.py](backend/tests/test_ab_eval.py)):
+  - So sánh xác định 3 hệ thống trên cùng tập kịch bản chấm mù đa phân khúc (2,5tr–20tr, 1–4 người ở, bẫy cộng gộp vượt trần, tiêu chí `HARD` ẩn, phòng bị chi phối Top-2, và học phân vị `COHORT`): **A · HomeMatch Full (VOI v2)** vs **B · Naive Single-Agent (unknown=0)** vs **C · Static No-VOI**.
+  - Kết quả thực chứng tái lập được (`reports/ab-benchmark-h1-h3.md`, `reports/ab-benchmark-h1-h3.json`):
+    - **H1 (5 bài đăng tiếng Việt):** `quote_grounding_rate = 100.0%`, `metered_non_confusion_rate = 100.0%`, `exact_numeric_extraction_rate = 100.0%`, `zero_fabrication_rate = 100.0%`.
+    - **H2 (8 kịch bản chấm mù):** số phòng vượt trần bị gắn nhầm khả thi **A = 0** vs **B = 10**; phát hiện sớm rủi ro gộp vượt trần **A = 7** vs **B = 0**.
+    - **H3:** số câu hỏi trung bình chốt đúng Top-2 **A = 3.88** vs **B = 4.75** vs **C = 5.12** (giảm **24,2%** so với Static No-VOI); tỷ lệ hỏi trúng câu đổi quyết định ngay lượt #1 **A = 87.5%** vs **B = 0.0%** vs **C = 25.0%**; câu hỏi lãng phí vào phòng bị chi phối **A = 0** vs **B = 4**; độ chính xác chốt Top-2 **100.0%**.
+- **Slice 2.2 — Rate-limit công cộng & Dọn phiên khách hết hạn** ([rate_limit.py](backend/app/rate_limit.py), [personal_access.py](backend/app/personal_access.py), [settings.py](backend/app/settings.py), [memory.py](backend/app/memory.py), [test_hardening.py](backend/tests/test_hardening.py)):
+  - Bộ giới hạn tốc độ cửa sổ trượt (`SlidingWindowRateLimiter`, an toàn đa luồng, giới hạn số khóa tối đa chống phình RAM, cấu hình qua `AUTH_RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_WINDOW_SECONDS`) áp dụng trên `/v1/auth/login`, `/v1/auth/guest`, `/v1/auth/recover` trả `429` kèm header `Retry-After`.
+  - Tác vụ `cleanup_expired_guests_and_sessions()` chạy định kỳ trong worker (`GUEST_RETENTION_SECONDS`, `CLEANUP_INTERVAL_SECONDS`, `GUEST_CLEANUP_ENABLED`) xóa an toàn theo thứ tự khóa ngoại các phiên hết hạn và tài khoản khách (`username IS NULL`) bị bỏ hoang không còn phiên/tác vụ chạy, **tuyệt đối bảo toàn tài khoản đã đăng ký, tài khoản demo và khách đang hoạt động**.
+- **Kiểm chứng đã chạy & bằng chứng:**
+  - Tĩnh: `uv run --no-sync ruff check app tests migrations ../tools/ab_benchmark.py` (exit 0), `uv run --no-sync ruff format --check app tests migrations` (155 tệp, exit 0), `git diff --check` (exit 0).
+  - Offline: `pytest -p no:cacheprovider -v -m "not postgres and not live" tests/test_ab_eval.py tests/test_hardening.py tests/test_personal_access.py tests/test_adversarial_platform.py` (**9 passed**); CLI `tools/ab_benchmark.py` chạy sạch (`exit 0`).
+  - PostgreSQL 17 thật (cô lập `homematch-qa`, cổng `15432`): `alembic upgrade head`, `alembic check` (`No new upgrade operations detected.`), `pytest -p no:cacheprovider -q -m postgres` (**26 passed**, gồm `test_guest_cleanup_postgresql_preserves_registered_accounts`), đã dọn sạch `homematch-qa`.
+  - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật) và FalkorDB thật.
+
+**Việc ưu tiên tiếp theo** — Đẩy chuỗi 3 commit (`15f70fe`, `ffae629`, commit P2) lên remote khi người dùng yêu cầu, hoặc chạy thêm đợt đánh giá trực tiếp (`MODEL_MODE=live`) với Gemini thật nếu cần số liệu live cho báo cáo.
+
+### Các vòng trước
+
+**29/12/2026 · Hoàn tất P1 (Slice 1.1–1.3): Plugin Registry (`SourceAdapter`) không hardcode & Kho phòng sẵn có (F05) Split-Screen Bản đồ + Thẻ phòng đối chiếu trực tiếp hồ sơ F01.** Nhánh `codex/m1a-coordination` (commit `ffae629`, chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch stack QA tạm `homematch-qa`).
 
 - **Slice 1.1 — `SourceAdapter` Plugin Registry** ([source_registry.py](backend/app/source_registry.py), [research_scheduler.py](backend/app/research_scheduler.py), [research_intelligence.py](backend/app/research_intelligence.py)):
   - Thay toàn bộ nhánh `if/elif` rẽ cứng theo từng nguồn trong `seed_sources()` và kiểm tra `row.source == "Trọ Hà Nội"` bằng `SourceRegistry` đăng ký khai báo theo pha (`regional` / `national` / `inbound`) và năng lực (`supports_local_rent_audit`, `supports_catalog_sync`, `default_regions`). Thêm nguồn mới không phải sửa logic lõi của scheduler hay catalog.
@@ -18,10 +39,6 @@
   - Playwright E2E: chạy đủ 8 tệp (`a2a`, `adversarial-chaos`, `adversarial-platform`, `catalog`, `discovery`, `research`, `saved-decision`, `ui-stress`) và lượt xác minh cuối trên `catalog`, `saved-decision`, `adversarial-chaos`, `adversarial-platform` đạt **7 passed, 0 failed** (22.2s, kiểm chứng đồng bộ catalog, lọc động, đối chiếu trực tiếp F01 `+150.000 ₫` / `Không đạt`, lưu 1 chạm sang F04, tab mobile `390px` `0` tràn ngang, `0` `pageerror`); log container `api`/`worker`/`web` ghi nhận `0` traceback / `0` HTTP 500.
   - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), 3 ca Playwright live và FalkorDB thật.
   - **Tài liệu chưa commit (giữ nguyên untracked theo yêu cầu):** `reports/HomeMatch-*.md` (3 tệp báo cáo thuyết trình).
-
-**Việc ưu tiên tiếp theo** — Triển khai **P2 (Slice 2.1 · Khung thực nghiệm đối chứng A/B/C kiểm định H1–H3 & Slice 2.2 · Dọn phiên khách hết hạn + Rate-limit công cộng cấu hình được)** theo [docs/next-phase-research-and-plan.md](docs/next-phase-research-and-plan.md).
-
-### Các vòng trước
 
 **29/12/2026 · Hoàn tất P0 (Slice 0.1–0.4): Nâng cấp F04 Data-Driven VOI v2, F03 Quick-Paste Intake có trích dẫn gốc, và giao diện trực quan Decision Workbench (zero-hardcode).** Nhánh `codex/m1a-coordination` (commit `15f70fe`, chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch stack QA tạm `homematch-qa`).
 

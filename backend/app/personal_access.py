@@ -22,7 +22,27 @@ from .auth import (
     password_matches,
     token_hash,
 )
-from .db import Account, LoginSession, PersonalAccess, Privacy, lock_account
+from .db import (
+    Account,
+    LoginSession,
+    Message,
+    Outbox,
+    PersonalAccess,
+    Privacy,
+    Profile,
+    Receipt,
+    ResearchBinding,
+    ResearchJob,
+    Revision,
+    Run,
+    RunEvent,
+    SavedOffer,
+    Search,
+    Snapshot,
+    Thread,
+    lock_account,
+)
+from .rate_limit import SlidingWindowRateLimiter
 
 
 class Credentials(BaseModel):
@@ -69,7 +89,102 @@ def issue_code(access):
     return code
 
 
+def cleanup_expired_guests_and_sessions(
+    sessions,
+    *,
+    now: float | None = None,
+    retention_seconds: int = 604_800,
+) -> dict[str, int]:
+    """Delete expired login sessions and abandoned guest accounts while preserving registered users."""
+    ts = now if now is not None else time.time()
+    cutoff = ts - max(0, int(retention_seconds))
+    expired_guests_removed = 0
+
+    with sessions.begin() as db:
+        guest_ids = list(
+            db.scalars(select(PersonalAccess.owner_id).where(PersonalAccess.username.is_(None)))
+        )
+
+        for owner in guest_ids:
+            account = lock_account(db, owner)
+            if account is None:
+                continue
+            access = db.get(PersonalAccess, owner)
+            # Re-verify inside lock so a concurrent registration is NEVER deleted.
+            if access is None or access.username is not None:
+                continue
+            session_expiries = list(
+                db.scalars(select(LoginSession.expires_at).where(LoginSession.owner_id == owner))
+            )
+            if any(exp > ts for exp in session_expiries):
+                continue
+            if any(exp > cutoff for exp in session_expiries):
+                continue
+
+            search_times = list(
+                db.scalars(select(Search.created_at).where(Search.owner_id == owner))
+            )
+            if any(created > cutoff for created in search_times):
+                continue
+
+            active_run = db.scalar(
+                select(Run.id).where(Run.owner_id == owner, Run.status == "RUNNING").limit(1)
+            )
+            active_job = db.scalar(
+                select(ResearchJob.id)
+                .where(
+                    ResearchJob.owner_id == owner,
+                    ResearchJob.status.in_(("QUEUED", "READING")),
+                )
+                .limit(1)
+            )
+            if active_run is not None or active_job is not None:
+                continue
+
+            run_ids = list(db.scalars(select(Run.id).where(Run.owner_id == owner)))
+            thread_ids = list(db.scalars(select(Thread.id).where(Thread.owner_id == owner)))
+            profile_ids = list(db.scalars(select(Profile.id).where(Profile.owner_id == owner)))
+
+            db.execute(delete(SavedOffer).where(SavedOffer.owner_id == owner))
+            db.execute(delete(Outbox).where(Outbox.owner_id == owner))
+            db.execute(delete(Privacy).where(Privacy.owner_id == owner))
+            db.execute(delete(ResearchBinding).where(ResearchBinding.owner_id == owner))
+            db.execute(delete(ResearchJob).where(ResearchJob.owner_id == owner))
+            db.execute(delete(Snapshot).where(Snapshot.owner_id == owner))
+            db.execute(delete(Receipt).where(Receipt.owner_id == owner))
+            if run_ids:
+                db.execute(delete(RunEvent).where(RunEvent.run_id.in_(run_ids)))
+            if thread_ids:
+                db.execute(delete(Message).where(Message.thread_id.in_(thread_ids)))
+            db.execute(delete(Run).where(Run.owner_id == owner))
+            db.execute(delete(Thread).where(Thread.owner_id == owner))
+            if profile_ids:
+                db.execute(delete(Revision).where(Revision.profile_id.in_(profile_ids)))
+            db.execute(delete(Profile).where(Profile.owner_id == owner))
+            db.execute(delete(Search).where(Search.owner_id == owner))
+            db.execute(delete(LoginSession).where(LoginSession.owner_id == owner))
+            db.execute(delete(PersonalAccess).where(PersonalAccess.owner_id == owner))
+            db.execute(delete(Account).where(Account.id == owner))
+            expired_guests_removed += 1
+
+        expired_sessions_result = db.execute(
+            delete(LoginSession).where(LoginSession.expires_at <= ts)
+        )
+        expired_sessions_removed = int(expired_sessions_result.rowcount or 0)
+
+    return {
+        "expired_guests_removed": expired_guests_removed,
+        "expired_sessions_removed": expired_sessions_removed,
+    }
+
+
 def mount_access(app, sessions, settings, principal):
+    limiter = SlidingWindowRateLimiter(
+        max_requests=settings.auth_rate_limit_max,
+        window_seconds=settings.auth_rate_limit_window_seconds,
+    )
+    app.state.auth_rate_limiter = limiter
+
     def issue_cookie(response, token):
         response.set_cookie(
             COOKIE_NAME,
@@ -102,6 +217,7 @@ def mount_access(app, sessions, settings, principal):
 
     @app.post("/v1/auth/login")
     def sign_in(body: Credentials, request: Request, response: Response):
+        limiter.enforce("login", request)
         handle = body.account
         if settings.demo_username is not None:
             handle = PRIMARY_DEMO_ACCOUNT if handle == settings.demo_username else None
@@ -115,6 +231,7 @@ def mount_access(app, sessions, settings, principal):
 
     @app.post("/v1/auth/guest")
     def guest(request: Request, response: Response):
+        limiter.enforce("guest", request)
         anonymous(request)
         owner = str(uuid4())
         with sessions.begin() as db:
@@ -164,6 +281,7 @@ def mount_access(app, sessions, settings, principal):
 
     @app.post("/v1/auth/recover")
     def recover(body: Recovery, request: Request):
+        limiter.enforce("recover", request)
         anonymous(request)
         with sessions.begin() as db:
             owner = db.scalar(
