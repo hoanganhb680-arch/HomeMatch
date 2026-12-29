@@ -19,15 +19,18 @@ from typing import Literal
 from urllib.parse import urldefrag, urlsplit
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Query
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, func, select
+from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.exc import IntegrityError
 
 from .db import CatalogListing, SavedOffer, Search, lock_account, uid
 from .listing_evidence import Lead, Point
 from .preferences import PreferenceService
+from .rate_limit import SlidingWindowRateLimiter
 from .research_matching import assess_leads
 from .research_pilot import discover
 from .saved_offers import SavedOfferService
@@ -243,6 +246,8 @@ class CatalogService:
                 delete(CatalogListing).where(CatalogListing.expires_at <= ts)
             )
             expired_removed = int(expired_result.rowcount or 0)
+            dialect_name = db.bind.dialect.name if db.bind is not None else ""
+            existing_fps = set(db.scalars(select(CatalogListing.unit_fingerprint)))
 
             for lead in leads:
                 if not lead.url or not lead.title:
@@ -264,65 +269,81 @@ class CatalogService:
                 lat = float(point.lat) if point is not None else None
                 lon = float(point.lon) if point is not None else None
                 offer_key = (lead.offer_id or _canonical_url(lead.url) or lead.url)[:512]
-                existing = db.scalar(
-                    select(CatalogListing).where(CatalogListing.unit_fingerprint == fp)
-                )
-                if existing is None:
-                    db.add(
-                        CatalogListing(
-                            id=uid(),
-                            unit_fingerprint=fp,
-                            source=lead.source[:120],
-                            offer_key=offer_key,
-                            title=lead.title[:240],
-                            url=lead.url[:2083],
-                            address=address,
-                            region=(lead.published_region or None),
-                            district=(lead.published_district or lead.published_locality or None),
-                            ward=(lead.published_ward or None),
-                            property_type=(lead.published_property_type or None),
-                            rent_vnd=lead.rent_vnd if lead.rent_vnd > 0 else None,
-                            room_fee_vnd=max(0, int(lead.room_fee_vnd or 0)),
-                            person_fee_vnd=max(0, int(lead.person_fee_vnd or 0)),
-                            floor_area_m2=lead.floor_area_m2,
-                            lat=lat,
-                            lon=lon,
-                            availability=lead.availability or "UNCONFIRMED",
-                            lead_snapshot=snapshot,
-                            observed_at=ts,
-                            expires_at=expires_at,
-                            updated_at=ts,
-                        )
+                values = {
+                    "id": uid(),
+                    "unit_fingerprint": fp,
+                    "source": lead.source[:120],
+                    "offer_key": offer_key,
+                    "title": lead.title[:240],
+                    "url": lead.url[:2083],
+                    "address": address,
+                    "region": lead.published_region or None,
+                    "district": lead.published_district or lead.published_locality or None,
+                    "ward": lead.published_ward or None,
+                    "property_type": lead.published_property_type or None,
+                    "rent_vnd": lead.rent_vnd if lead.rent_vnd > 0 else None,
+                    "room_fee_vnd": max(0, int(lead.room_fee_vnd or 0)),
+                    "person_fee_vnd": max(0, int(lead.person_fee_vnd or 0)),
+                    "floor_area_m2": lead.floor_area_m2,
+                    "lat": lat,
+                    "lon": lon,
+                    "availability": lead.availability or "UNCONFIRMED",
+                    "lead_snapshot": snapshot,
+                    "observed_at": ts,
+                    "expires_at": expires_at,
+                    "updated_at": ts,
+                }
+                if dialect_name in {"postgresql", "sqlite"}:
+                    insert_fn = postgresql.insert if dialect_name == "postgresql" else sqlite.insert
+                    stmt = insert_fn(CatalogListing).values(**values)
+                    excluded = stmt.excluded
+                    stmt = stmt.on_conflict_do_update(
+                        index_elements=["unit_fingerprint"],
+                        set_={
+                            "source": excluded.source,
+                            "offer_key": excluded.offer_key,
+                            "title": excluded.title,
+                            "url": excluded.url,
+                            "address": func.coalesce(excluded.address, CatalogListing.address),
+                            "region": func.coalesce(excluded.region, CatalogListing.region),
+                            "district": func.coalesce(excluded.district, CatalogListing.district),
+                            "ward": func.coalesce(excluded.ward, CatalogListing.ward),
+                            "property_type": func.coalesce(
+                                excluded.property_type, CatalogListing.property_type
+                            ),
+                            "rent_vnd": func.coalesce(excluded.rent_vnd, CatalogListing.rent_vnd),
+                            "room_fee_vnd": excluded.room_fee_vnd,
+                            "person_fee_vnd": excluded.person_fee_vnd,
+                            "floor_area_m2": func.coalesce(
+                                excluded.floor_area_m2, CatalogListing.floor_area_m2
+                            ),
+                            "lat": func.coalesce(excluded.lat, CatalogListing.lat),
+                            "lon": func.coalesce(excluded.lon, CatalogListing.lon),
+                            "availability": excluded.availability,
+                            "lead_snapshot": excluded.lead_snapshot,
+                            "observed_at": excluded.observed_at,
+                            "expires_at": excluded.expires_at,
+                            "updated_at": excluded.updated_at,
+                        },
                     )
-                    inserted += 1
+                    db.execute(stmt)
+                    if fp in existing_fps:
+                        updated += 1
+                    else:
+                        inserted += 1
+                        existing_fps.add(fp)
                 else:
-                    existing.source = lead.source[:120]
-                    existing.offer_key = offer_key
-                    existing.title = lead.title[:240]
-                    existing.url = lead.url[:2083]
-                    existing.address = address
-                    existing.region = lead.published_region or existing.region
-                    existing.district = (
-                        lead.published_district or lead.published_locality or existing.district
+                    existing = db.scalar(
+                        select(CatalogListing).where(CatalogListing.unit_fingerprint == fp)
                     )
-                    existing.ward = lead.published_ward or existing.ward
-                    existing.property_type = lead.published_property_type or existing.property_type
-                    existing.rent_vnd = lead.rent_vnd if lead.rent_vnd > 0 else existing.rent_vnd
-                    existing.room_fee_vnd = max(0, int(lead.room_fee_vnd or 0))
-                    existing.person_fee_vnd = max(0, int(lead.person_fee_vnd or 0))
-                    existing.floor_area_m2 = (
-                        lead.floor_area_m2
-                        if lead.floor_area_m2 is not None
-                        else existing.floor_area_m2
-                    )
-                    existing.lat = lat if lat is not None else existing.lat
-                    existing.lon = lon if lon is not None else existing.lon
-                    existing.availability = lead.availability or existing.availability
-                    existing.lead_snapshot = snapshot
-                    existing.observed_at = ts
-                    existing.expires_at = expires_at
-                    existing.updated_at = ts
-                    updated += 1
+                    if existing is None:
+                        db.add(CatalogListing(**values))
+                        inserted += 1
+                    else:
+                        for k, v in values.items():
+                            if k not in {"id", "unit_fingerprint"} and v is not None:
+                                setattr(existing, k, v)
+                        updated += 1
 
             total_active = int(
                 db.scalar(
@@ -728,8 +749,24 @@ class CatalogService:
                     created_at=now,
                     updated_at=now,
                 )
-                db.add(saved_row)
-                saved_id = saved_row.id
+                try:
+                    with db.begin_nested():
+                        db.add(saved_row)
+                        db.flush()
+                    saved_id = saved_row.id
+                except IntegrityError:
+                    raced = db.scalar(
+                        select(SavedOffer).where(
+                            SavedOffer.owner_id == owner_id,
+                            SavedOffer.search_id == search_id,
+                            SavedOffer.offer_key == listing.offer_key,
+                        )
+                    )
+                    if raced is None:
+                        raise
+                    raced.status = "SAVED"
+                    raced.updated_at = now
+                    saved_id = raced.id
 
         listed = self.saved_offers.list_offers(owner_id, search_id)
         for item in listed["offers"]:
@@ -739,6 +776,12 @@ class CatalogService:
 
 
 def mount_catalog(app: FastAPI, service: CatalogService, principal) -> None:
+    sync_limiter = SlidingWindowRateLimiter(
+        max_requests=service.settings.catalog_sync_rate_limit_max,
+        window_seconds=service.settings.auth_rate_limit_window_seconds,
+    )
+    app.state.catalog_sync_rate_limiter = sync_limiter
+
     @app.exception_handler(CatalogError)
     async def catalog_error(_, error: CatalogError):
         return JSONResponse(
@@ -782,9 +825,11 @@ def mount_catalog(app: FastAPI, service: CatalogService, principal) -> None:
 
     @app.post("/v1/catalog/sync")
     async def catalog_sync(
+        request: Request,
         body: CatalogSyncRequest | None = None,
         _owner: str = Depends(principal),
     ):
+        sync_limiter.enforce("catalog_sync", request)
         return await service.sync_now(body.regions if body else None)
 
     @app.post("/v1/catalog/listings/{listing_id}/save")

@@ -105,6 +105,15 @@ class Settings:
     guest_cleanup_enabled: bool = field(
         default_factory=lambda: os.getenv("GUEST_CLEANUP_ENABLED", "1") == "1"
     )
+    max_request_body_bytes: int = field(
+        default_factory=lambda: max(4096, int(os.getenv("MAX_REQUEST_BODY_BYTES", "262144")))
+    )
+    max_json_depth: int = field(
+        default_factory=lambda: max(8, int(os.getenv("MAX_JSON_DEPTH", "64")))
+    )
+    catalog_sync_rate_limit_max: int = field(
+        default_factory=lambda: max(0, int(os.getenv("CATALOG_SYNC_RATE_LIMIT_MAX", "30")))
+    )
 
     def selected_memory_provider(self) -> str:
         choice = self.memory_provider

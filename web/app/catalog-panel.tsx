@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ApiError, api, type CatalogListingItem, type CatalogListingsResponse,
   type CatalogSyncResponse, type SavedOffer, type Versions,
@@ -45,18 +45,40 @@ export function CatalogPanel({
 }) {
   const client = useQueryClient();
   const [q, setQ] = useState("");
+  const [debouncedQ, setDebouncedQ] = useState("");
   const [region, setRegion] = useState("");
   const [district, setDistrict] = useState("");
   const [propertyType, setPropertyType] = useState("");
   const [source, setSource] = useState("");
   const [maxRent, setMaxRent] = useState("");
+  const [debouncedMaxRent, setDebouncedMaxRent] = useState("");
   const [sort, setSort] = useState<SortMode>("match");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const hoverTimer = useRef<number | null>(null);
   const [mobilePane, setMobilePane] = useState<"list" | "map">("list");
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState("");
 
-  const parsedMaxRent = maxRent.trim() ? Number(maxRent.trim()) : NaN;
+  useEffect(() => {
+    const handle = window.setTimeout(() => setDebouncedQ(q.trim()), 150);
+    return () => window.clearTimeout(handle);
+  }, [q]);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => setDebouncedMaxRent(maxRent.trim()), 150);
+    return () => window.clearTimeout(handle);
+  }, [maxRent]);
+
+  useEffect(() => () => {
+    if (hoverTimer.current != null) window.clearTimeout(hoverTimer.current);
+  }, []);
+
+  function scheduleHover(id: string) {
+    if (hoverTimer.current != null) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(() => setActiveId(id), 60);
+  }
+
+  const parsedMaxRent = debouncedMaxRent ? Number(debouncedMaxRent) : NaN;
   const validMaxRent = Number.isInteger(parsedMaxRent) && parsedMaxRent > 0 && parsedMaxRent <= 1_000_000_000
     ? parsedMaxRent
     : undefined;
@@ -64,7 +86,7 @@ export function CatalogPanel({
   const queryPath = useMemo(() => {
     const params = new URLSearchParams();
     if (searchId) params.set("search_id", searchId);
-    if (q.trim()) params.set("q", q.trim());
+    if (debouncedQ) params.set("q", debouncedQ);
     if (region) params.set("region", region);
     if (district) params.set("district", district);
     if (propertyType) params.set("property_type", propertyType);
@@ -72,7 +94,7 @@ export function CatalogPanel({
     if (validMaxRent !== undefined) params.set("max_rent", String(validMaxRent));
     params.set("sort", sort);
     return "/catalog/listings?" + params.toString();
-  }, [searchId, q, region, district, propertyType, source, validMaxRent, sort]);
+  }, [searchId, debouncedQ, region, district, propertyType, source, validMaxRent, sort]);
 
   const catalog = useQuery({
     queryKey: [
@@ -126,7 +148,13 @@ export function CatalogPanel({
   const pins = useMemo(
     () => items.flatMap((item, idx) => (
       item.point && Number.isFinite(item.point.lat) && Number.isFinite(item.point.lon)
-        ? [{ url: item.id, rank: idx + 1, title: item.address || item.title, point: item.point }]
+        ? [{
+          url: item.id,
+          rank: idx + 1,
+          title: item.address || item.title,
+          point: item.point,
+          price: item.rent_vnd != null ? item.rent_vnd.toLocaleString("vi-VN") : undefined,
+        }]
         : []
     )),
     [items],
@@ -325,7 +353,7 @@ export function CatalogPanel({
                       key={item.id}
                       id={"catalog-card-" + item.id}
                       className={`catalog-card${selected ? " is-selected" : ""}`}
-                      onMouseEnter={() => setActiveId(item.id)}
+                      onMouseEnter={() => scheduleHover(item.id)}
                       onClick={() => setActiveId(item.id)}
                     >
                       <div className="catalog-card-head">
@@ -407,22 +435,10 @@ export function CatalogPanel({
             <aside className="catalog-map-pane" aria-label="Bản đồ phân bố kho phòng">
               {pins.length > 0 ? (
                 <JourneyMap
-                  origin={
-                    selectedPinItem?.point
-                      ? {
-                        ...selectedPinItem.point,
-                        label: selectedPinItem.address || selectedPinItem.title,
-                        kind: "published",
-                      }
-                      : null
-                  }
-                  destination={null}
-                  journey={undefined}
-                  picking={null}
+                  overview
                   pins={pins}
                   selectedUrl={activeId ?? selectedPinItem?.id ?? ""}
                   onSelect={focusCardFromMap}
-                  onPick={() => {}}
                 />
               ) : (
                 <div className="catalog-map-empty">

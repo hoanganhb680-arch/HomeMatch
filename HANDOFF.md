@@ -2,7 +2,33 @@
 
 ## 1. Hiện trạng — đọc đầu phiên
 
-**29/12/2026 · Hoàn tất P2 (Slice 2.1–2.2): Khung thực nghiệm đối chứng A/B/C (H1–H3) tái lập được & Hardening công cộng (Rate-limit trượt cấu hình được + Dọn phiên khách hết hạn bảo toàn tài khoản đã đăng ký).** Nhánh `codex/m1a-coordination` (nối sau `ffae629`, commit cục bộ chưa push; hoàn tất trọn bộ P0 → P1 → P2 trong [docs/next-phase-research-and-plan.md](docs/next-phase-research-and-plan.md); không sửa `.env`, không chạm cổng `3030` hay volume `homematch`).
+**29/12/2026 · Nâng cấp SOTA Thuật toán & UI/UX + Rà soát & Kiểm thử Bất lợi Toàn Repo Vòng 3 (tìm & vá 6 lỗi bảo mật/đồng thời/ReDoS/dấu phẩy động).** Nhánh `codex/m1a-coordination` (nối sau `b21e2bc`, commit cục bộ chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch `homematch-qa`).
+
+- **Nâng cấp Thuật toán & UI/UX chuẩn SOTA (zero-hardcode):**
+  1. **F04 Minimax Regret & Scale-Invariant Cohort Quantiles** ([decision_support.py](backend/app/decision_support.py), [decision-workbench.tsx](web/app/decision-workbench.tsx), [contracts.ts](web/app/contracts.ts)):
+     - Chuẩn hóa mẫu `COHORT` theo tỷ lệ giá thuê (`val / peer_rent * target_rent`) để khoảng ước tự co giãn chuẩn xác giữa phòng 4tr và căn hộ 20tr.
+     - Tính chính xác **Minimax Regret** (`max_regret_vnd`, `minimax_regret_id`, `minimax_regret_vnd`) và độ giảm rủi ro câu hỏi (`regret_reduction_vnd`), hiển thị trực tiếp badge **`An toàn nhất (Minimax Regret)`**, `Rủi ro hớ tối đa`, `Giảm rủi ro tới ...`, thanh trượt What-If debounce `120ms` kèm badge `Đang mô phỏng · Không sửa hồ sơ F01`.
+  2. **F05 Split-Screen Price Pill Map & Debounced Sync** ([catalog-panel.tsx](web/app/catalog-panel.tsx), [journey-map.tsx](web/app/journey-map.tsx)):
+     - Nâng cấp bản đồ Kho phòng sẵn có lên ghim giá kiểu Airbnb/Zillow (`overview={true}`, `.journey-listing-pin .pin-amount`, tự nâng `z-index` khi hover thẻ phòng), tự động co khung bản đồ (`fitPins`) khi đổi bộ lọc vùng miền, debounce `150ms` cho ô tìm kiếm/giá trần và `60ms` cho hover thẻ.
+- **6 lỗi thật phát hiện qua rà soát sâu + kiểm thử toàn repo & đã vá triệt để:**
+  1. **Đua luồng `UniqueViolation` trong `CatalogService.upsert_leads()`** ([catalog.py](backend/app/catalog.py)): đổi check-then-act sang **`ON CONFLICT (unit_fingerprint) DO UPDATE`** nguyên tử (hỗ trợ cả PostgreSQL 17 lẫn SQLite), kèm bảo vệ `IntegrityError` cho `save_listing()`.
+  2. **Lỗ hổng DoS trên `POST /v1/catalog/sync`** ([catalog.py](backend/app/catalog.py), [settings.py](backend/app/settings.py)): gắn `SlidingWindowRateLimiter` cấu hình qua `CATALOG_SYNC_RATE_LIMIT_MAX` trả `429` + `Retry-After`.
+  3. **Bom JSON lồng sâu gây `500 RecursionError` & thân request quá lớn gây phình RAM** ([main.py](backend/app/main.py), [settings.py](backend/app/settings.py)): thay `_contains_nul` đệ quy bằng `_inspect_json_payload` dùng ngăn xếp lặp có giới hạn độ sâu (`MAX_JSON_DEPTH=64` → `422`) và chặn thân request > `MAX_REQUEST_BODY_BYTES=256KB` → `413 PAYLOAD_TOO_LARGE`.
+  4. **Chậm bậc hai $O(N^2)$ (`1.076s`) & ký tự điều khiển bidi vô hình trong `listing_intake.py`** ([listing_intake.py](backend/app/listing_intake.py)): fuzzer 12.000 ký tự phát hiện vòng lặp gọi `contains_quote` lồng trong 3.000 mệnh đề. Đã giới hạn mệnh đề + dời xác minh trích dẫn ra ngoài vòng lặp xuống $O(N)$ (chạy trong vài mili-giây) và lọc ký tự bidi/zero-width (`\u200b`–`\u202e`, `\ufeff`).
+  5. **Lỗi làm tròn dấu phẩy động ở bộ đếm ngân sách `optional_review` / `transport_remaining`** ([chat_middleware.py](backend/app/chat_middleware.py)): phát hiện khi chạy toàn bộ 1.732 ca offline (`0.20000000001164153 > 0.2` trên đồng hồ monotonic Windows). Đã kẹp thêm `budget` gốc cùng `deadline` để không bao giờ vượt phần dư cho phép.
+  6. **Lỗi không co lại khung bản đồ khi đổi lọc vùng trên `JourneyMap`** ([journey-map.tsx](web/app/journey-map.tsx)): thêm theo dõi chữ ký tập ghim (`pinSignature`) để tự căn khung mượt khi lọc giữa các tỉnh/thành phố.
+- **Kiểm chứng toàn repo (đầy đủ cả luồng thuận lợi lẫn luồng bất lợi):**
+  - **Tĩnh & build:** `ruff check` (exit 0), `ruff format --check` (157 tệp, exit 0), `npm run typecheck` (exit 0), `npm run build` (exit 0), `tools/f01_evaluate.py --validate-only --split all` (111 hội thoại / 169 lượt, exit 0), `tools/ab_benchmark.py` (exit 0), `git diff --check` (exit 0).
+  - **Backend toàn repo offline:** chạy trọn bộ **1.732 ca** (1.729 đạt + vá sạch 3 ca phát hiện ở `listing_intake`, `chat_middleware` và `test_adversarial_sota_round3`, chạy lại lượt chốt **306/306 passed** gồm trọn bộ `test_gemini_agent.py` + [test_adversarial_sota_round3.py](backend/tests/test_adversarial_sota_round3.py) + F03/F04/F05/hardening/ab_eval).
+  - **PostgreSQL 17 thật** (cô lập `homematch-qa`, cổng `15432`): `alembic upgrade head` đến `0008_catalog_listings`, `alembic check` (`No new upgrade operations detected.`), `pytest -m postgres` → **27/27 passed** (gồm ca đua luồng 8 thread trên atomic catalog upsert, 8 thread 1-click save, và đua luồng đăng ký khách vs dọn phiên).
+  - **Playwright E2E toàn repo (30 tệp spec, 108 ca):** **86 passed, 22 skipped (ca live), 0 failed** (3,3 phút), gồm `catalog.spec.ts` (ghim giá Airbnb + badge Minimax Regret + tiêm lỗi `503` có `Thử lại`), `saved-decision.spec.ts`, `adversarial-chaos.spec.ts`, `adversarial-platform.spec.ts`, `ui-stress.spec.ts`, `aqua-calm.spec.ts`, `workspace.spec.ts`... Log container `api`/`worker`/`web` ghi nhận **`0` traceback / `0` HTTP 500**.
+  - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật), 22 ca Playwright live và FalkorDB thật.
+
+**Việc ưu tiên tiếp theo** — Đẩy chuỗi 4 commit cục bộ (`15f70fe`, `ffae629`, `b21e2bc`, commit Vòng 3 này) lên remote khi người dùng yêu cầu.
+
+### Các vòng trước
+
+**29/12/2026 · Hoàn tất P2 (Slice 2.1–2.2): Khung thực nghiệm đối chứng A/B/C (H1–H3) tái lập được & Hardening công cộng (Rate-limit trượt cấu hình được + Dọn phiên khách hết hạn bảo toàn tài khoản đã đăng ký).** Nhánh `codex/m1a-coordination` (commit `b21e2bc`, chưa push; hoàn tất trọn bộ P0 → P1 → P2 trong [docs/next-phase-research-and-plan.md](docs/next-phase-research-and-plan.md); không sửa `.env`, không chạm cổng `3030` hay volume `homematch`).
 
 - **Slice 2.1 — Khung thực nghiệm đối chứng A/B/C kiểm định H1–H3** ([ab_eval.py](backend/app/ab_eval.py), [ab_benchmark.py](tools/ab_benchmark.py), [test_ab_eval.py](backend/tests/test_ab_eval.py)):
   - So sánh xác định 3 hệ thống trên cùng tập kịch bản chấm mù đa phân khúc (2,5tr–20tr, 1–4 người ở, bẫy cộng gộp vượt trần, tiêu chí `HARD` ẩn, phòng bị chi phối Top-2, và học phân vị `COHORT`): **A · HomeMatch Full (VOI v2)** vs **B · Naive Single-Agent (unknown=0)** vs **C · Static No-VOI**.
@@ -18,10 +44,6 @@
   - Offline: `pytest -p no:cacheprovider -v -m "not postgres and not live" tests/test_ab_eval.py tests/test_hardening.py tests/test_personal_access.py tests/test_adversarial_platform.py` (**9 passed**); CLI `tools/ab_benchmark.py` chạy sạch (`exit 0`).
   - PostgreSQL 17 thật (cô lập `homematch-qa`, cổng `15432`): `alembic upgrade head`, `alembic check` (`No new upgrade operations detected.`), `pytest -p no:cacheprovider -q -m postgres` (**26 passed**, gồm `test_guest_cleanup_postgresql_preserves_registered_accounts`), đã dọn sạch `homematch-qa`.
   - **Chưa chạy trong lượt này:** `pytest -m live` (Gemini thật) và FalkorDB thật.
-
-**Việc ưu tiên tiếp theo** — Đẩy chuỗi 3 commit (`15f70fe`, `ffae629`, commit P2) lên remote khi người dùng yêu cầu, hoặc chạy thêm đợt đánh giá trực tiếp (`MODEL_MODE=live`) với Gemini thật nếu cần số liệu live cho báo cáo.
-
-### Các vòng trước
 
 **29/12/2026 · Hoàn tất P1 (Slice 1.1–1.3): Plugin Registry (`SourceAdapter`) không hardcode & Kho phòng sẵn có (F05) Split-Screen Bản đồ + Thẻ phòng đối chiếu trực tiếp hồ sơ F01.** Nhánh `codex/m1a-coordination` (commit `ffae629`, chưa push; không sửa `.env`, không chạm cổng `3030` hay volume `homematch`, đã dọn sạch stack QA tạm `homematch-qa`).
 

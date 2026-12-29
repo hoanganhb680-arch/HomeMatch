@@ -85,8 +85,41 @@ test("F05 Split-Screen Catalog: sync, dynamic facets, live F01 matching, 1-click
 
   // Switch back to desktop and jump straight from Catalog into F03/F04 Decision Workbench.
   await page.setViewportSize({ width: 1366, height: 900 });
+  await expect(panel.locator(".journey-listing-pin .pin-amount").first()).toBeVisible();
   await xuanLaCard.getByRole("button", { name: /Đã lưu ✓/ }).click();
   await expect(page.getByRole("heading", { name: /Kho phòng đã lưu \(2\)/ })).toBeVisible();
   await expect(page.locator(".decision-workbench .cost-stack-card")).toHaveCount(2);
+  await expect(page.locator(".decision-workbench")).toContainText("An toàn nhất (Minimax Regret)");
+  expect(pageErrors).toEqual([]);
+});
+
+test("F05 Catalog adversarial fault injection: 503 outage shows Retry and zero pageerrors", async ({
+  page,
+}) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await signInFromHome(page);
+
+  let failCatalog = true;
+  await page.route("**/api/v1/catalog/listings*", (route) => {
+    if (failCatalog) {
+      return route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ status: "SERVICE_UNAVAILABLE", detail: "Kho phòng đang bảo trì." }),
+      });
+    }
+    return route.continue();
+  });
+
+  await page.getByRole("button", { name: "Kho phòng sẵn có" }).first().click();
+  const panel = page.locator(".catalog-panel");
+  await expect(panel.getByRole("alert")).toContainText("Kho phòng đang bảo trì.");
+
+  failCatalog = false;
+  await panel.getByRole("button", { name: "Thử lại" }).click();
+  await expect(panel.getByRole("alert")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });

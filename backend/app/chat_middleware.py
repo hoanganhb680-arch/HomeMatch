@@ -201,8 +201,9 @@ async def optional_review(turn, *, another_decision=True):
     """Reserve time for outstanding model work or just the local write."""
     remaining = turn.remaining()
     reserve = min(remaining / 2, MIN_RETRY_SECONDS if another_decision else FINAL_RESERVE)
-    deadline = asyncio.get_running_loop().time() + remaining - reserve
-    token = _review_deadline.set(deadline)
+    budget = remaining - reserve
+    deadline = asyncio.get_running_loop().time() + budget
+    token = _review_deadline.set((deadline, budget))
     try:
         async with asyncio.timeout_at(deadline):
             yield
@@ -214,7 +215,8 @@ def transport_remaining(turn):
     remaining = turn.remaining()
     limit = _review_deadline.get()
     if limit is not None:
-        remaining = min(remaining, limit - asyncio.get_running_loop().time())
+        deadline, budget = limit
+        remaining = min(remaining, budget, deadline - asyncio.get_running_loop().time())
     return remaining
 
 

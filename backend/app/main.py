@@ -107,14 +107,36 @@ def result_response(result: Result):
     return JSONResponse(result.model_dump(mode="json"), status_code=STATUS_CODES[result.status])
 
 
-def _contains_nul(value) -> bool:
-    if isinstance(value, str):
-        return "\x00" in value
-    if isinstance(value, dict):
-        return any(_contains_nul(k) or _contains_nul(v) for k, v in value.items())
-    if isinstance(value, list):
-        return any(_contains_nul(item) for item in value)
-    return False
+def _inspect_json_payload(raw: bytes, *, max_depth: int) -> tuple[bool, bool]:
+    """Iteratively inspect JSON payload for NUL bytes and excessive nesting depth (zero RecursionError)."""
+    has_raw_nul = b"\x00" in raw
+    try:
+        parsed = json.loads(raw)
+    except RecursionError:
+        return has_raw_nul, True
+    except (ValueError, UnicodeDecodeError):
+        return has_raw_nul, False
+
+    stack: list[tuple[object, int]] = [(parsed, 0)]
+    has_nul = has_raw_nul
+    while stack:
+        current, depth = stack.pop()
+        if depth > max_depth:
+            return has_nul, True
+        if isinstance(current, str):
+            if "\x00" in current:
+                has_nul = True
+        elif isinstance(current, dict):
+            next_depth = depth + 1
+            for k, v in current.items():
+                if isinstance(k, str) and "\x00" in k:
+                    has_nul = True
+                stack.append((v, next_depth))
+        elif isinstance(current, list):
+            next_depth = depth + 1
+            for item in current:
+                stack.append((item, next_depth))
+    return has_nul, False
 
 
 def _register_middleware_and_errors(app: FastAPI, settings: Settings) -> None:
@@ -137,24 +159,37 @@ def _register_middleware_and_errors(app: FastAPI, settings: Settings) -> None:
                     status_code=422,
                 )
             if request.method in ("POST", "PATCH", "PUT", "DELETE"):
+                raw_cl = request.headers.get("content-length")
+                if raw_cl and raw_cl.isdigit() and int(raw_cl) > settings.max_request_body_bytes:
+                    return JSONResponse(
+                        {
+                            "status": "PAYLOAD_TOO_LARGE",
+                            "detail": "Nội dung gửi lên vượt quá giới hạn cho phép.",
+                        },
+                        status_code=413,
+                    )
+                raw = await request.body()
+                if len(raw) > settings.max_request_body_bytes:
+                    return JSONResponse(
+                        {
+                            "status": "PAYLOAD_TOO_LARGE",
+                            "detail": "Nội dung gửi lên vượt quá giới hạn cho phép.",
+                        },
+                        status_code=413,
+                    )
                 content_type = (request.headers.get("content-type") or "").lower()
-                if "application/json" in content_type:
-                    raw = await request.body()
-                    if b"\x00" in raw or b"\\u0000" in raw.lower():
-                        has_nul = b"\x00" in raw
-                        if not has_nul:
-                            try:
-                                has_nul = _contains_nul(json.loads(raw))
-                            except (ValueError, UnicodeDecodeError):
-                                has_nul = False
-                        if has_nul:
-                            return JSONResponse(
-                                {
-                                    "status": "INVALID_INPUT",
-                                    "detail": "Dữ liệu chứa ký tự không hợp lệ.",
-                                },
-                                status_code=422,
-                            )
+                if raw and "application/json" in content_type:
+                    has_nul, depth_exceeded = _inspect_json_payload(
+                        raw, max_depth=settings.max_json_depth
+                    )
+                    if has_nul or depth_exceeded:
+                        return JSONResponse(
+                            {
+                                "status": "INVALID_INPUT",
+                                "detail": "Dữ liệu chứa ký tự hoặc cấu trúc không hợp lệ.",
+                            },
+                            status_code=422,
+                        )
         response = await call_next(request)
         if request.url.path.startswith("/v1/auth/"):
             response.headers["Cache-Control"] = "no-store"

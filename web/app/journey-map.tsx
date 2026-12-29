@@ -33,6 +33,8 @@ export default function JourneyMap({origin, destination, journey, picking, onPic
   const detail = useRef<ReturnType<typeof streetLayer> | null>(null);
   const [expanded, setExpanded] = useState(false);
   const focusPoint = overview ? pins.find(pin => pin.url === selectedUrl)?.point : origin;
+  const pinSignature = pins.map(p => `${p.url}@${p.point.lat.toFixed(4)},${p.point.lon.toFixed(4)}`).join("|");
+  const lastSignature = useRef(pinSignature);
   const [status, setStatus] = useState<LayerStatus>("loading");
   useEffect(() => {
     if (!element.current) return;
@@ -76,6 +78,13 @@ export default function JourneyMap({origin, destination, journey, picking, onPic
     else if (origin || destination) m.setView(coords((origin ?? destination)!), 17, {animate: false});
     return () => {group.remove();};
   }, [origin, destination, journey, overview]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !overview || !pins.length || pinSignature === lastSignature.current) return;
+    lastSignature.current = pinSignature;
+    fitPins(m, pins, true);
+  }, [overview, pins, pinSignature]);
 
   useEffect(() => {
     const m = map.current;

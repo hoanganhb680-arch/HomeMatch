@@ -32,6 +32,7 @@ _PER_PERSON_UNITS = frozenset({"người", "ng", "person", "khách"})
 _FEE_HINTS = ("phí", "dịch vụ", "nước", "rác", "wifi", "mạng", "vệ sinh", "thang máy")
 _DEPOSIT_HINTS = ("cọc", "deposit")
 _PARKING_HINTS = ("gửi xe", "xe máy", "parking")
+_INVISIBLE_FORMAT_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]")
 
 
 def _extract_title(text: str) -> tuple[str | None, str | None]:
@@ -78,18 +79,22 @@ def _extract_property_type(text: str) -> tuple[str | None, str | None]:
 
 def _extract_address(text: str) -> tuple[str | None, str | None]:
     """Identify a line referencing a known Vietnamese administrative place from vn_places.json."""
+    checked_lines = 0
     for raw_line in text.splitlines():
         line = raw_line.strip()
         if not line or len(line) < 4:
             continue
+        checked_lines += 1
+        if checked_lines > 25:
+            break
         # Strip optional leading address prefix before locality lookup, keep original quote.
         body = re.sub(
             r"^(?:địa chỉ|đ/c|dc|vị trí|khu vực)\s*[:\-]\s*",
             "",
-            line,
+            line[:400],
             flags=re.IGNORECASE,
         )
-        tokens = [part.strip() for part in re.split(r"[,;\-|–—]+", body) if part.strip()]
+        tokens = [part.strip() for part in re.split(r"[,;\-|–—]+", body) if part.strip()][:16]
         recognized = any(
             region_name(tok) is not None or bool(parent_candidates(tok)) for tok in tokens
         )
@@ -101,7 +106,7 @@ def _extract_address(text: str) -> tuple[str | None, str | None]:
 
 
 def _extract_rent_and_fees(text: str) -> tuple[dict[str, int | None], dict[str, str]]:
-    """Separate monthly rent from per-room and per-person fixed fees without guessing unknowns."""
+    """Separate monthly rent from per-room and per-person fixed fees in strict O(N) time."""
     values: dict[str, int | None] = {
         "rent_vnd": None,
         "room_fee_vnd": 0,
@@ -116,12 +121,15 @@ def _extract_rent_and_fees(text: str) -> tuple[dict[str, int | None], dict[str, 
         for seg in re.split(
             r"[\r\n]+|(?<=\S)[,;](?=\s)|\s+[|•·]\s+|(?<=[a-zA-ZÀ-ỹ²])\s+[-–—]\s+|(?<=m2)\s+[-–—]\s+",
             text,
+            maxsplit=200,
         )
         if seg.strip()
-    ]
+    ][:200]
     best_rent: tuple[int, int, str] | None = None  # (priority, amount, raw_clause)
 
     for raw_clause in clauses:
+        if len(raw_clause) > 500:
+            raw_clause = raw_clause[:500]
         norm = normalize(raw_clause)
         if not norm:
             continue
@@ -141,12 +149,12 @@ def _extract_rent_and_fees(text: str) -> tuple[dict[str, int | None], dict[str, 
             div_unit = div.group(2).casefold() if div else ""
             if div_unit in _PER_PERSON_UNITS and val <= 5_000_000:
                 values["person_fee_vnd"] = (values["person_fee_vnd"] or 0) + val
-                if contains_quote(text, raw_clause):
+                if len(person_quotes) < 8:
                     person_quotes.append(raw_clause[:120])
                 fee_matched = True
             elif is_fee_clause and (div_unit in WHOLE_UNIT or not div_unit) and val <= 5_000_000:
                 values["room_fee_vnd"] = (values["room_fee_vnd"] or 0) + val
-                if contains_quote(text, raw_clause):
+                if len(room_quotes) < 8:
                     room_quotes.append(raw_clause[:120])
                 fee_matched = True
 
@@ -154,7 +162,7 @@ def _extract_rent_and_fees(text: str) -> tuple[dict[str, int | None], dict[str, 
             continue
 
         # Evaluate monthly rent candidates via verified rent_evidence.read_prices.
-        for sub in FIELD_END.split(raw_clause):
+        for sub in FIELD_END.split(raw_clause)[:12]:
             prices = read_prices(sub, omit_metered_rates=True)
             if len(prices) != 1:
                 continue
@@ -164,22 +172,24 @@ def _extract_rent_and_fees(text: str) -> tuple[dict[str, int | None], dict[str, 
             # Prefer explicit monthly mention, then single exact value over open range.
             priority = (2 if price.monthly else 1) + (1 if price.upper == price.lower else 0)
             quote = sub.strip()[:160]
-            if contains_quote(text, quote) and (best_rent is None or priority > best_rent[0]):
+            if best_rent is None or priority > best_rent[0]:
                 best_rent = (priority, price.lower, quote)
 
-    if best_rent is not None:
+    if best_rent is not None and contains_quote(text, best_rent[2]):
         values["rent_vnd"] = best_rent[1]
         quotes["rent_vnd"] = best_rent[2]
-    if room_quotes:
-        quotes["room_fee_vnd"] = "; ".join(dict.fromkeys(room_quotes))
-    if person_quotes:
-        quotes["person_fee_vnd"] = "; ".join(dict.fromkeys(person_quotes))
+    grounded_room = [q for q in dict.fromkeys(room_quotes) if contains_quote(text, q)]
+    if grounded_room:
+        quotes["room_fee_vnd"] = "; ".join(grounded_room)
+    grounded_person = [q for q in dict.fromkeys(person_quotes) if contains_quote(text, q)]
+    if grounded_person:
+        quotes["person_fee_vnd"] = "; ".join(grounded_person)
     return values, quotes
 
 
 def parse_manual_listing_text(text: str, *, url: str | None = None) -> dict:
     """Return a quote-grounded preview dict ready to populate the F03 manual offer form."""
-    cleaned = text.strip()
+    cleaned = _INVISIBLE_FORMAT_RE.sub("", text).strip()
     quotes: dict[str, str] = {}
 
     title, title_quote = _extract_title(cleaned)

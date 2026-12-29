@@ -226,6 +226,7 @@ export type DecisionQuestion = {
   joint_risk?: boolean;
   dominated?: boolean;
   bounds_source?: "COHORT" | "PROPORTIONAL" | null;
+  regret_reduction_vnd?: number | null;
   voi_score?: number;
 };
 export type RankedOffer = {
@@ -240,6 +241,7 @@ export type RankedOffer = {
   recorded_answers: Record<string, { field: string; value: number | boolean; source: AnswerSource; quote: string; recorded_at: number }>;
   can_undo: boolean;
   dominated_by?: string | null;
+  max_regret_vnd?: number | null;
 };
 export type DecisionAnalysis = {
   search_id: string;
@@ -247,6 +249,8 @@ export type DecisionAnalysis = {
   scenario: { occupants: number; budget_cap_vnd: number | null; cost_scope: "RENT_ONLY" | "TOTAL_COST" | "UNSPECIFIED" };
   ranked_offers: RankedOffer[];
   top2: { saved_id: string; title: string; rank: number }[];
+  minimax_regret_id?: string | null;
+  minimax_regret_vnd?: number | null;
   questions: DecisionQuestion[];
 };
 export type AnswerMutationResponse = {

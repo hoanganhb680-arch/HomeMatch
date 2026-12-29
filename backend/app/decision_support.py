@@ -146,8 +146,12 @@ def _round_vnd(value: float, unit: int) -> int:
 
 
 def _quantile(sorted_vals: list[int], q: float) -> float:
+    return _quantile_float([float(v) for v in sorted_vals], q)
+
+
+def _quantile_float(sorted_vals: list[float], q: float) -> float:
     if len(sorted_vals) == 1:
-        return float(sorted_vals[0])
+        return sorted_vals[0]
     pos = q * (len(sorted_vals) - 1)
     lo = int(pos)
     hi = min(lo + 1, len(sorted_vals) - 1)
@@ -162,8 +166,9 @@ def resolve_uncertainty_bounds(
     scenario: DecisionScenario,
     policy: UncertaintyPolicy = DEFAULT_UNCERTAINTY_POLICY,
 ) -> tuple[int, int, BoundsSource]:
-    """Infer bounded sensitivity intervals from cohort observations, else rent-proportional prior."""
-    samples: list[int] = []
+    """Infer scale-invariant sensitivity intervals from cohort observations, else proportional prior."""
+    raw_samples: list[int] = []
+    ratio_samples: list[float] = []
     for peer in all_offers:
         if peer.source_expired:
             continue
@@ -172,20 +177,29 @@ def resolve_uncertainty_bounds(
         if val is None:
             val = _answer_int(peer.recorded_answers, field)
         if val is not None and val >= 0:
-            samples.append(val)
+            raw_samples.append(val)
+            if peer.rent_vnd and peer.rent_vnd > 0:
+                ratio_samples.append(val / peer.rent_vnd)
 
     unit = policy.rounding_unit_vnd
-    if len(samples) >= policy.min_cohort_samples:
-        ordered = sorted(samples)
-        low = _round_vnd(_quantile(ordered, 0.10), unit)
-        high = _round_vnd(_quantile(ordered, 0.90), unit)
+    rent = offer.rent_vnd or 0
+    if len(raw_samples) >= policy.min_cohort_samples:
+        if rent > 0 and len(ratio_samples) >= policy.min_cohort_samples:
+            ordered_r = sorted(ratio_samples)
+            q_lo = _quantile_float(ordered_r, 0.10)
+            q_hi = _quantile_float(ordered_r, 0.90)
+            low = _round_vnd(q_lo * rent, unit)
+            high = _round_vnd(q_hi * rent, unit)
+        else:
+            ordered = sorted(raw_samples)
+            low = _round_vnd(_quantile(ordered, 0.10), unit)
+            high = _round_vnd(_quantile(ordered, 0.90), unit)
         if high <= low:
             spread = max(unit, _round_vnd(max(low, unit) * 0.15, unit))
             low = max(0, low - spread)
             high = high + spread
         return low, high, "COHORT"
 
-    rent = offer.rent_vnd or 0
     occ_extra = max(0, scenario.occupants - 1) * policy.utilities_occupant_step
     if field == "utilities_vnd":
         low = _round_vnd(rent * (policy.utilities_low_ratio + occ_extra), unit)
@@ -462,6 +476,52 @@ def _mark_dominated(entries: list[dict]) -> None:
             candidate["dominated_by"] = dominators[0]["saved_id"]
 
 
+def _attach_minimax_regret(entries: list[dict], scenario: DecisionScenario) -> None:
+    """Attach exact worst-case cost regret `max_regret_vnd` (Boutilier Minimax Regret under intervals)."""
+    eligible = [
+        e
+        for e in entries
+        if e["effective_group"] not in {"EXCLUDED", "EXPIRED"}
+        and e["cashflow"]["high_month_floor_vnd"] is not None
+    ]
+    for entry in entries:
+        entry["max_regret_vnd"] = None
+
+    cap = scenario.budget_cap_vnd if scenario.cost_scope != "RENT_ONLY" else None
+    for entry in eligible:
+        worst_i = entry["cashflow"]["combined_high_floor_vnd"]
+        floor_i = entry["cashflow"]["high_month_floor_vnd"]
+        if worst_i is None or floor_i is None:
+            continue
+        rival_floors = [
+            other["cashflow"]["high_month_floor_vnd"]
+            for other in eligible
+            if other["saved_id"] != entry["saved_id"]
+            and other["cashflow"]["high_month_floor_vnd"] is not None
+        ]
+        best_rival_floor = min(rival_floors) if rival_floors else floor_i
+        rival_regret = max(0, worst_i - best_rival_floor)
+        cap_regret = max(0, worst_i - cap) if cap is not None else 0
+        entry["max_regret_vnd"] = rival_regret + cap_regret
+
+
+def _select_minimax_regret_choice(entries: list[dict]) -> tuple[str | None, int | None]:
+    eligible = [
+        e
+        for e in entries
+        if e["effective_group"] not in {"EXCLUDED", "EXPIRED"}
+        and e.get("max_regret_vnd") is not None
+    ]
+    if not eligible:
+        return None, None
+    no_hard = [
+        e for e in eligible if not any(g.get("strength") == "HARD" for g in e["remaining_gaps"])
+    ]
+    pool = no_hard or eligible
+    best = min(pool, key=lambda e: (e["max_regret_vnd"], e["rank"], e["saved_id"]))
+    return best["saved_id"], best["max_regret_vnd"]
+
+
 def evaluate_ranking(
     offers: list[OfferFacts],
     scenario: DecisionScenario,
@@ -495,6 +555,7 @@ def evaluate_ranking(
     for idx, entry in enumerate(entries, start=1):
         entry["rank"] = idx
     _mark_dominated(entries)
+    _attach_minimax_regret(entries, scenario)
     return entries
 
 
@@ -612,6 +673,14 @@ def prioritize_questions(
                     probe_overrides={field: high},
                 )
                 high_self = next(r for r in high_rank if r["saved_id"] == offer.saved_id)
+                low_self = next(r for r in low_rank if r["saved_id"] == offer.saved_id)
+                base_regret = row.get("max_regret_vnd") or 0
+                low_regret = low_self.get("max_regret_vnd")
+                high_regret = high_self.get("max_regret_vnd")
+                post_regrets = [v for v in (low_regret, high_regret) if v is not None]
+                regret_reduction = (
+                    max(0, base_regret - min(post_regrets)) if post_regrets else max(0, high - low)
+                )
                 excludes = high_self["effective_group"] == "EXCLUDED"
                 flips_top2 = (
                     _top2_signature(low_rank) != base_top2
@@ -642,10 +711,11 @@ def prioritize_questions(
                         "dominated": dominated,
                         "probe_bounds_vnd": [low, high],
                         "bounds_source": bounds_source,
+                        "regret_reduction_vnd": regret_reduction,
                         "voi_score": _voi_score(
                             impact,
                             dominated=dominated,
-                            span_vnd=max(0, high - low),
+                            span_vnd=max(regret_reduction, high - low),
                             reference_scale_vnd=ref_scale,
                             joint_risk=joint_risk,
                         ),
@@ -699,6 +769,7 @@ def prioritize_questions(
                     "dominated": dominated,
                     "probe_bounds_vnd": None,
                     "bounds_source": None,
+                    "regret_reduction_vnd": row.get("max_regret_vnd"),
                     "voi_score": _voi_score(
                         impact,
                         dominated=dominated,
@@ -775,10 +846,13 @@ def analyze_decision(
         for r in ranked
         if r["effective_group"] not in {"EXCLUDED", "EXPIRED"}
     ][:2]
+    minimax_id, minimax_vnd = _select_minimax_regret_choice(ranked)
     return {
         "versions": profile["versions"],
         "scenario": active_scenario.model_dump(),
         "ranked_offers": ranked,
         "top2": top2,
+        "minimax_regret_id": minimax_id,
+        "minimax_regret_vnd": minimax_vnd,
         "questions": questions,
     }

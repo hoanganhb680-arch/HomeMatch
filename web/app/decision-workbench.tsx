@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ApiError, api, type AnswerMutationResponse, type AnswerSource, type DecisionAnalysis,
   type DecisionQuestion, type RankedOffer, type Versions,
@@ -65,9 +65,10 @@ function statusTone(group: string, headroom: number | null, jointExceedsCap: boo
 }
 
 function CostStackCard({
-  row, scaleMax, budgetCap, busy, onUndo,
+  row, isMinimaxBest, scaleMax, budgetCap, busy, onUndo,
 }: {
   row: RankedOffer;
+  isMinimaxBest: boolean;
   scaleMax: number;
   budgetCap: number | null;
   busy: boolean;
@@ -97,6 +98,11 @@ function CostStackCard({
           <span className={`status-pill tone-${tone}`}>
             {effectiveGroupShortLabels[row.effective_group] ?? row.effective_group}
           </span>
+          {isMinimaxBest && (
+            <span className="status-pill tone-ok" title="Lựa chọn có rủi ro hớ chi phí tối đa thấp nhất (Minimax Regret)">
+              An toàn nhất (Minimax Regret)
+            </span>
+          )}
           {row.dominated_by && (
             <span className="status-pill tone-muted" title="Chi phí xấu nhất của ít nhất 2 phòng xếp trên vẫn tốt hơn phòng này">
               Kém ưu thế hơn Top 2
@@ -158,6 +164,11 @@ function CostStackCard({
             {cf.move_in_cash_vnd != null && (
               <span className="subdued">
                 Nhận phòng: <strong>{formatCompactVnd(cf.move_in_cash_vnd)}</strong>
+              </span>
+            )}
+            {row.max_regret_vnd != null && (
+              <span className="subdued" title="Chênh lệch xấu nhất so với phòng rẻ nhất cộng phần vượt trần nếu có">
+                Rủi ro hớ tối đa: <strong>{formatCompactVnd(row.max_regret_vnd)}</strong>
               </span>
             )}
           </div>
@@ -239,6 +250,11 @@ function QuestionAnswerRow({
           {item.bounds_source && (
             <span className="voi-meta-pill">
               {boundsSourceLabels[item.bounds_source]}
+            </span>
+          )}
+          {item.regret_reduction_vnd != null && item.regret_reduction_vnd > 0 && (
+            <span className="voi-meta-pill">
+              Giảm rủi ro tới {formatCompactVnd(item.regret_reduction_vnd)}
             </span>
           )}
           <strong>{item.offer_title} · {item.label}</strong>
@@ -325,10 +341,20 @@ export function DecisionWorkbench({
   const client = useQueryClient();
   const [occupantsInput, setOccupantsInput] = useState<string>("");
   const [capInput, setCapInput] = useState<string>("");
+  const [sliderDraftCap, setSliderDraftCap] = useState<string | null>(null);
   const [scopeInput, setScopeInput] = useState<"" | "TOTAL_COST" | "RENT_ONLY">("");
   const [feedback, setFeedback] = useState("");
   const [lastMutatedId, setLastMutatedId] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
+
+  useEffect(() => {
+    if (sliderDraftCap === null) return;
+    const timer = window.setTimeout(() => {
+      setCapInput(sliderDraftCap);
+      setSliderDraftCap(null);
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [sliderDraftCap]);
 
   const parsedOccupants = occupantsInput.trim() ? Number(occupantsInput.trim()) : NaN;
   const validOccupants = Number.isInteger(parsedOccupants) && parsedOccupants >= 1 && parsedOccupants <= 20
@@ -400,6 +426,7 @@ export function DecisionWorkbench({
   const data = decision.data;
   const activeOccupants = validOccupants ?? data?.scenario.occupants ?? 1;
   const activeCap = validCap ?? data?.scenario.budget_cap_vnd ?? null;
+  const displayedCap = sliderDraftCap !== null ? Number(sliderDraftCap) : activeCap;
 
   const sliderScale = useMemo(
     () => computeAdaptiveSliderScale(data?.ranked_offers ?? [], activeCap),
@@ -439,13 +466,16 @@ export function DecisionWorkbench({
           </p>
         </div>
         {hasSimulation && (
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => { setOccupantsInput(""); setCapInput(""); setScopeInput(""); }}
-          >
-            Đặt lại theo hồ sơ
-          </button>
+          <div className="voi-item-actions">
+            <span className="status-pill tone-warn">Đang mô phỏng · Không sửa hồ sơ F01</span>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => { setOccupantsInput(""); setCapInput(""); setSliderDraftCap(null); setScopeInput(""); }}
+            >
+              Đặt lại theo hồ sơ
+            </button>
+          </div>
         )}
       </div>
 
@@ -469,7 +499,7 @@ export function DecisionWorkbench({
         <div className="whatif-slider-group">
           <div className="whatif-slider-head">
             <span className="whatif-label">Kéo thử trần ngân sách</span>
-            <strong>{activeCap != null ? formatVnd(activeCap) : "Chưa giới hạn"}</strong>
+            <strong>{displayedCap != null && Number.isFinite(displayedCap) ? formatVnd(displayedCap) : "Chưa giới hạn"}</strong>
           </div>
           <input
             type="range"
@@ -478,8 +508,8 @@ export function DecisionWorkbench({
             min={sliderScale.min}
             max={sliderScale.max}
             step={sliderScale.step}
-            value={Math.min(sliderScale.max, Math.max(sliderScale.min, activeCap ?? sliderScale.max))}
-            onChange={e => setCapInput(e.target.value)}
+            value={Math.min(sliderScale.max, Math.max(sliderScale.min, displayedCap ?? sliderScale.max))}
+            onChange={e => setSliderDraftCap(e.target.value)}
           />
           <div className="whatif-slider-ticks">
             <span>{formatCompactVnd(sliderScale.min)}</span>
@@ -562,6 +592,7 @@ export function DecisionWorkbench({
               <CostStackCard
                 key={row.saved_id}
                 row={row}
+                isMinimaxBest={row.saved_id === data.minimax_regret_id && data.ranked_offers.length >= 2}
                 scaleMax={barScaleMax}
                 budgetCap={activeCap}
                 busy={busy}
