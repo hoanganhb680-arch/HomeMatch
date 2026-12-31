@@ -53,8 +53,26 @@ async def discover_web(
         params = {"q": query, "engines": ",".join(engines), "format": "json"}
         if reader:
             response = await reader.get(url, params=params)
+        elif transport is not None:
+            async with httpx.AsyncClient(
+                timeout=5, transport=transport, follow_redirects=False, trust_env=False
+            ) as client:
+                response = await client.get(url, params=params)
         else:
-            async with httpx.AsyncClient(timeout=5, transport=transport) as client:
+            from .outbound_http import extract_host, safe_async_client
+
+            host = extract_host(endpoint)
+            trusted = (
+                frozenset({host})
+                if host and ("." not in host or host in {"localhost", "127.0.0.1"})
+                else None
+            )
+            async with safe_async_client(
+                timeout=5,
+                allowed_hosts=frozenset({host}) if host else None,
+                allow_loopback=host in {"localhost", "127.0.0.1"},
+                trusted_internal_hosts=trusted,
+            ) as client:
                 response = await client.get(url, params=params)
         if response.status_code == 429:
             report["status"] = "RATE_LIMITED"

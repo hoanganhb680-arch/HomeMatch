@@ -37,6 +37,7 @@ test("a lost date edit receipt is retried with the original operation and date m
   });
 
   await page.goto("/");
+  await page.getByRole("button", { name: "Trợ lý Miu AI", exact: true }).click();
   const fieldRow = page.getByRole("button", { name: /Thời điểm chuyển vào/ });
   await fieldRow.click();
   const dialog = page.getByRole("dialog", { name: "Sửa hồ sơ" });
@@ -98,6 +99,7 @@ test("a conflict keeps the draft and shows the latest value in the selected writ
   });
 
   await page.goto("/");
+  await page.getByRole("button", { name: "Trợ lý Miu AI", exact: true }).click();
   await page.getByRole("button", { name: "Xem lại nhu cầu" }).click();
   await page.getByRole("button", { name: "Mặc định", exact: true }).click();
   const row = page.getByRole("button", { name: /Ngân sách tối đa/ });

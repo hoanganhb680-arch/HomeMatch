@@ -278,6 +278,8 @@ class SavedOffer(Base):
     person_fee_vnd: Mapped[int] = mapped_column(Integer, default=0)
     property_type: Mapped[str | None] = mapped_column(String(32))
     lead_snapshot: Mapped[dict] = mapped_column(Json, default=dict)
+    image_phash: Mapped[str | None] = mapped_column(String(16), index=True, default=None)
+    dedup_cluster_id: Mapped[str | None] = mapped_column(String(36), default=None)
     note: Mapped[str] = mapped_column(Text, default="")
     expires_at: Mapped[float | None] = mapped_column(Float)
     created_at: Mapped[float] = mapped_column(Float, default=time.time)
@@ -303,6 +305,7 @@ class CatalogListing(Base):
     region: Mapped[str | None] = mapped_column(String(120), index=True)
     district: Mapped[str | None] = mapped_column(String(120), index=True)
     ward: Mapped[str | None] = mapped_column(String(120))
+    ward_2025: Mapped[str | None] = mapped_column(String(120), index=True, default=None)
     property_type: Mapped[str | None] = mapped_column(String(32), index=True)
     rent_vnd: Mapped[int | None] = mapped_column(Integer, index=True)
     room_fee_vnd: Mapped[int] = mapped_column(Integer, default=0)
@@ -312,9 +315,76 @@ class CatalogListing(Base):
     lon: Mapped[float | None] = mapped_column(Float)
     availability: Mapped[str] = mapped_column(String(24), default="UNCONFIRMED")
     lead_snapshot: Mapped[dict] = mapped_column(Json, default=dict)
+    embedding_json: Mapped[list | None] = mapped_column(Json, default=None)
+    image_phash: Mapped[str | None] = mapped_column(String(16), index=True, default=None)
+    dedup_cluster_id: Mapped[str | None] = mapped_column(String(36), index=True, default=None)
     observed_at: Mapped[float] = mapped_column(Float, default=time.time, index=True)
     expires_at: Mapped[float] = mapped_column(Float, index=True)
     updated_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
+class GeoCache(Base):
+    __tablename__ = "geo_cache"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    query_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    normalized_query: Mapped[str] = mapped_column(String(320))
+    provider: Mapped[str] = mapped_column(String(32))
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    label: Mapped[str] = mapped_column(String(320))
+    province_2025: Mapped[str | None] = mapped_column(String(120))
+    ward_2025: Mapped[str | None] = mapped_column(String(120))
+    raw_payload: Mapped[dict] = mapped_column(Json, default=dict)
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+    expires_at: Mapped[float] = mapped_column(Float, index=True)
+
+
+class SecurityAuditLog(Base):
+    __tablename__ = "security_audit_logs"
+    __table_args__ = (Index("ix_security_audit_event_time", "event_type", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    event_type: Mapped[str] = mapped_column(String(64), index=True)
+    actor_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    ip_hash: Mapped[str | None] = mapped_column(String(64))
+    detail: Mapped[dict] = mapped_column(Json, default=dict)
+    created_at: Mapped[float] = mapped_column(Float, default=time.time, index=True)
+
+
+class A2ATaskEvent(Base):
+    __tablename__ = "a2a_task_events"
+    __table_args__ = (UniqueConstraint("task_id", "sequence", name="uq_a2a_task_event_seq"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    task_id: Mapped[str] = mapped_column(String(36), index=True)
+    owner_id: Mapped[str] = mapped_column(String(36), index=True)
+    sequence: Mapped[int] = mapped_column(Integer)
+    event_type: Mapped[str] = mapped_column(String(32))
+    payload: Mapped[dict] = mapped_column(Json, default=dict)
+    created_at: Mapped[float] = mapped_column(Float, default=time.time, index=True)
+
+
+class HitlApproval(Base):
+    __tablename__ = "hitl_approvals"
+    __table_args__ = (
+        UniqueConstraint("owner_id", "idempotency_key", name="uq_hitl_owner_idempotency"),
+        Index("ix_hitl_status_expires", "status", "expires_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=uid)
+    owner_id: Mapped[str] = mapped_column(String(36), index=True)
+    search_id: Mapped[str] = mapped_column(String(36), index=True)
+    action_type: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(24), default="PENDING", index=True)
+    idempotency_key: Mapped[str] = mapped_column(String(64))
+    checkpoint_thread_id: Mapped[str] = mapped_column(String(64), unique=True)
+    payload: Mapped[dict] = mapped_column(Json, default=dict)
+    edited_payload: Mapped[dict | None] = mapped_column(Json, default=None)
+    decision_note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[float] = mapped_column(Float, default=time.time, index=True)
+    decided_at: Mapped[float | None] = mapped_column(Float, default=None)
+    expires_at: Mapped[float] = mapped_column(Float, index=True)
 
 
 def build_engine(url: str):
@@ -334,6 +404,26 @@ def make_session_factory(engine):
 
 def lock_account(db, owner_id: str) -> Account | None:
     return db.scalar(select(Account).where(Account.id == owner_id).with_for_update())
+
+
+def lock_search(db, owner_id: str, search_id: str) -> Search | None:
+    return db.scalar(
+        select(Search).where(Search.id == search_id, Search.owner_id == owner_id).with_for_update()
+    )
+
+
+def lock_thread(db, owner_id: str, thread_id: str) -> Thread | None:
+    return db.scalar(
+        select(Thread).where(Thread.id == thread_id, Thread.owner_id == owner_id).with_for_update()
+    )
+
+
+def lock_saved_offer(db, owner_id: str, saved_id: str) -> SavedOffer | None:
+    return db.scalar(
+        select(SavedOffer)
+        .where(SavedOffer.id == saved_id, SavedOffer.owner_id == owner_id)
+        .with_for_update()
+    )
 
 
 @contextmanager

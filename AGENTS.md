@@ -9,7 +9,8 @@ Tài liệu này không phải system prompt của Preference Agent. Không đư
 | Tài liệu | Vai trò |
 | --- | --- |
 | [HANDOFF.md](HANDOFF.md) | Trạng thái đã xác minh, task tiếp theo, lệnh chạy và bằng chứng |
-| [docs/f01-plan.md](docs/f01-plan.md) | Đặc tả F01; baseline v1.1 đã chốt |
+| [docs/f01-plan.md](docs/f01-plan.md) | Đặc tả F01 nền tảng (baseline v1.1) |
+| [docs/homematch-v2-plan.md](docs/homematch-v2-plan.md) | Kiến trúc nâng cấp HomeMatch 2.0 (5 tác tử, CaMeL, MCP 2026-07-28, A2A 1.0, F04 v2, PostGIS/pgvector) |
 | [LESSONS.md](LESSONS.md) | Lý do quyết định và lỗi cần tránh; đọc các mục liên quan |
 
 Tuân thủ chỉ dẫn hệ thống, môi trường và yêu cầu hiện hành của người dùng. Trong tài liệu dự án, chỉ dẫn thư mục áp dụng cho phạm vi tương ứng; plan quy định hành vi sản phẩm, HANDOFF mô tả hiện trạng, LESSONS giải thích quyết định. Không dùng ghi chú cũ để phủ nhận yêu cầu mới. Nếu hai đặc tả mâu thuẫn và ảnh hưởng dữ liệu/quyền, nêu đúng mâu thuẫn và tiếp tục phần không bị chặn.
@@ -32,27 +33,28 @@ Lệnh thực thi được quản lý tại **HANDOFF — Command registry**, sa
 - Pin dependency bằng lockfile sau compatibility check; không thay đồng loạt version ngoài nhu cầu của task.
 - Tách test offline và test cần dịch vụ/model. Thiếu credential không chặn schema, service, contract test dùng fixture; ghi rõ phần tích hợp chưa kiểm chứng.
 
-## 3. Bất biến kiến trúc của F01
+## 3. Bất biến kiến trúc của HomeMatch 2.0
 
 | Hạng mục | Quy tắc |
 | --- | --- |
-| Agent | Một `PreferenceAgent`; vòng lặp hội thoại linh hoạt bằng `create_agent()`/LangGraph |
-| MCP | Chỉ hai business tool: `get_preferences`, `update_preferences` |
-| Business logic | REST và MCP cùng gọi `PreferenceService`; service không phụ thuộc model/LangChain/Zep |
-| Memory | Checkpointer cho thread; một provider dài hạn theo consent (Graphiti local hoặc Zep Cloud); PostgreSQL JSONB cho hồ sơ nghiệp vụ |
-| Harness | Shared code, policy riêng theo agent, execution state riêng theo request |
-| Triển khai | Modular monolith, PostgreSQL outbox và một worker; tạo module khi có trách nhiệm thực tế |
-| Tích hợp | P01 bàn giao P02 qua A2A. Snapshot, hai version và quyền truy cập do backend cấp. ResearchJob lưu task và worker nhận việc sau commit |
+| Agent & Orchestration | Kiến trúc **5 Tác tử chuyên biệt** theo mô hình *Hybrid Orchestrator-Workers* trên LangGraph 1.2 (`Supervisor Router` Read-Only → `Preference Agent`, `Research & Geo Agent`, `Quarantined Multimodal Intake Agent` 0-tool theo **CaMeL**, `Decision & Negotiation Advisor`) kèm `Guardrail Critic` song song; giữ nguyên tắc **Least Agency** |
+| MCP | Chuẩn **MCP 2026-07-28** (OAuth 2.1 + PKCE + RFC 9728/8707 + `ToolAnnotations` + `Resources`) phủ F01–F05, phân tách phạm vi theo **Non-Human Identity (NHI)** riêng cho từng tác tử; `Preference Agent` vẫn giữ đúng 2 business tools ghi/đọc hồ sơ, `Quarantined Intake` tuyệt đối **0 write tools** |
+| Business logic | REST và MCP cùng gọi các service nghiệp vụ xác định (`PreferenceService`, `DecisionEngine`, `CatalogService`, `SavedOfferService`); toàn bộ tính tiền, đối chiếu luật EVN, lọc SQL/PostGIS và kiểm soát quyền không phụ thuộc LLM |
+| Memory | Checkpointer LangGraph `AsyncPostgresSaver` + `PostgresStore` cho bộ nhớ thủ tục; một provider dài hạn theo consent (`Graphiti+FalkorDB` hoặc `Zep`) có gắn nhãn `provenance` chặn đầu độc `ASI06`; PostgreSQL 17 JSONB + PostGIS + `pgvector` cho dữ liệu lõi |
+| Harness & Gateway | AI Gateway xoay vòng đa khóa/đa nhà cung cấp + circuit breaker theo khóa + Valkey Semantic Cache; shared execution guard, policy riêng theo tác tử, OpenTelemetry GenAI |
+| Triển khai | Modular monolith + PostgreSQL 17 (PostGIS + `pgvector`) + Valkey + background worker (`FOR UPDATE SKIP LOCKED`, Outbox); dịch vụ bổ trợ nặng (`Graphiti`, `Obs`, `Hatchet`, `SearXNG`) giữ dưới dạng compose overlay tùy chọn cho máy 16 GB RAM |
+| Tích hợp A2A | Bàn giao bất đồng bộ qua chuẩn **A2A 1.0** (`SendMessage`, `SendStreamingMessage` SSE, `SubscribeToTask`, `CancelTask`, `INPUT_REQUIRED`, Signed Agent Card). Snapshot, hai version và quyền truy cập do backend cấp |
 
-Không đưa search sơ bộ, feasibility, ranking, geocoding hoặc liên hệ chủ nhà vào F01. Không thêm Supervisor LLM, classifier, memory-router, critic hoặc một framework multi-agent thứ hai cho đường phản hồi mặc định. Các mở rộng cần có yêu cầu hoặc bằng chứng và tác động cụ thể; không tự mở rộng scope để hoàn thành lát cắt hiện tại.
-
-Hai tool là business surface của F01; protocol operations, REST endpoints và cơ chế structured output không phải business tool bổ sung. Mọi model call do adapter phát sinh vẫn phải được tính và đo.
+Không đẩy tính toán tài chính, đối chiếu pháp lý, lọc không gian hay cấp quyền sang LLM. Không đưa dữ liệu tin đăng ngoài chưa qua kiểm định vào kênh lệnh đặc quyền hoặc vào bộ nhớ dài hạn. Mọi model call do adapter/tác tử phát sinh vẫn phải được tính, đo và truy vết đầy đủ.
 
 ## 4. Bất biến dữ liệu và quyền
 
 Chi tiết: plan §4, §6, §11. Khi chạm persistence hoặc tool ghi, bảo toàn các quy tắc sau:
 
-- Identity, ownership, search/thread scope, operation ID và deadline do runtime/server xác định; model không tự cấp quyền hoặc gắn `confirmed=true` để vượt policy.
+- Identity, ownership, search/thread scope, operation ID, NHI scope và deadline do runtime/server xác định; model không tự cấp quyền hoặc gắn `confirmed=true` để vượt policy.
+- Mật khẩu băm bằng **Argon2id** (tự rehash mượt từ hash `scrypt` cũ khi đăng nhập), chặn mật khẩu yếu phổ biến và ghi sự kiện thất bại bảo mật vào bảng `security_audit_logs` bất biến.
+- Mọi kết nối HTTP outbound từ backend (`SourceRegistry`, `ResearchGeo`, web fetch) phải đi qua tầng chống **SSRF & DNS rebinding** (`follow_redirects=False`, chặn IP nội bộ/loopback/metadata, ghim IP đã thẩm định).
+- Tách khóa theo thực thể (`Search`, `SavedOffer`, `Thread`) + khóa lạc quan `version` + `FOR UPDATE SKIP LOCKED` cho queue; chỉ giữ `lock_account` ở luồng liên tài khoản (Auth, Privacy, Account deletion, Profile Snapshot).
 - Validate field/type/range, evidence, scope và version ở backend. Schema hợp lệ không chứng minh diễn giải ngôn ngữ đúng.
 - `CURRENT_SEARCH` ghi đè `PERSISTENT` theo field. Mặc định sửa đợt tìm hiện tại; bật memory không đồng nghĩa cho phép lưu mọi sở thích lâu dài.
 - `CLEAR` tạo UNKNOWN che giá trị kế thừa; `RESET_TO_DEFAULT` bỏ override; `MARK_INDIFFERENT` khác UNKNOWN.

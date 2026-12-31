@@ -4,13 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ApiError, api, type CatalogListingItem, type CatalogListingsResponse,
-  type CatalogSyncResponse, type SavedOffer, type Versions,
+  type CatalogSyncResponse, type MapIsochrone, type SavedOffer, type Versions,
 } from "./contracts";
 import {
   effectiveGroupShortLabels, formatCompactVnd, formatObservedTime,
   formatSignedVnd, formatVnd, isHttpUrl,
 } from "./domain-labels";
 import { JourneyMap } from "./listing-journey";
+import { MascotMiu } from "./mascot-miu";
 import { optionLabels } from "./preference-model";
 
 type SortMode = "match" | "price_asc" | "price_desc" | "area_desc" | "newest";
@@ -22,13 +23,27 @@ function matchTone(group: CatalogListingItem["match_group"]): "ok" | "warn" | "d
   return "muted";
 }
 
+export type AttachedListingRef = {
+  id: string;
+  title: string;
+  rent_vnd?: number | null;
+  address?: string | null;
+};
+
+export type AiHandoffPayload = {
+  prompt: string;
+  attachedListing?: AttachedListingRef;
+};
+
 export function CatalogPanel({
-  account, searchId, versions, onOpenSaved,
+  account, searchId, versions, onOpenSaved, onOpenAi, onEnsureSearch,
 }: {
   account: string;
   searchId?: string;
   versions?: Versions;
   onOpenSaved: () => void;
+  onOpenAi: (payload?: string | AiHandoffPayload) => void;
+  onEnsureSearch: () => Promise<string | undefined>;
 }) {
   const client = useQueryClient();
   const [q, setQ] = useState("");
@@ -41,7 +56,11 @@ export function CatalogPanel({
   const [debouncedMaxRent, setDebouncedMaxRent] = useState("");
   const [sort, setSort] = useState<SortMode>("match");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<"split" | "grid">("split");
+  const [isochroneMinutes, setIsochroneMinutes] = useState<number | null>(null);
+  const [scrolledDeep, setScrolledDeep] = useState(false);
   const hoverTimer = useRef<number | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const [mobilePane, setMobilePane] = useState<"list" | "map">("list");
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState("");
@@ -111,18 +130,20 @@ export function CatalogPanel({
   });
 
   const saveListing = useMutation({
-    mutationFn: (listingId: string) => api<SavedOffer>(
-      `/catalog/listings/${encodeURIComponent(listingId)}/save?search_id=${encodeURIComponent(searchId ?? "")}`,
-      { expectedAccount: account, method: "POST" },
-    ),
+    mutationFn: async (listingId: string) => {
+      const targetSearch = searchId || await onEnsureSearch();
+      if (!targetSearch) throw new Error("Chưa khởi tạo được phiên so sánh.");
+      return api<SavedOffer>(
+        `/catalog/listings/${encodeURIComponent(listingId)}/save?search_id=${encodeURIComponent(targetSearch)}`,
+        { expectedAccount: account, method: "POST" },
+      );
+    },
     onSuccess: async (saved) => {
       setProblem("");
       setNotice(`Đã lưu “${saved.title}” vào Kho phòng (F03) để so sánh và phân tích F04.`);
       await client.invalidateQueries({ queryKey: ["catalog-listings", account] });
-      if (searchId) {
-        await client.invalidateQueries({ queryKey: ["saved-offers", account, searchId] });
-        await client.invalidateQueries({ queryKey: ["saved-offers-decision", account, searchId] });
-      }
+      await client.invalidateQueries({ queryKey: ["saved-offers", account] });
+      await client.invalidateQueries({ queryKey: ["saved-offers-decision", account] });
     },
     onError: (err) => {
       setProblem(err instanceof ApiError ? err.message : "Chưa lưu được phòng vào kho so sánh.");
@@ -150,6 +171,61 @@ export function CatalogPanel({
   );
 
   const selectedPinItem = items.find(i => i.id === activeId) ?? items.find(i => i.point != null) ?? null;
+  const isochroneOrigin = selectedPinItem?.point ?? null;
+
+  const isochroneQuery = useQuery({
+    queryKey: [
+      "catalog-isochrone",
+      account,
+      isochroneOrigin ? `${isochroneOrigin.lat.toFixed(3)},${isochroneOrigin.lon.toFixed(3)}` : "none",
+      isochroneMinutes,
+    ],
+    enabled: isochroneMinutes != null && isochroneOrigin != null,
+    staleTime: 300_000,
+    retry: false,
+    queryFn: ({ signal }) => {
+      const contours = isochroneMinutes && isochroneMinutes >= 15
+        ? [Math.max(5, isochroneMinutes - 5), isochroneMinutes]
+        : [isochroneMinutes ?? 10];
+      return api<MapIsochrone>("/research/map/isochrone", {
+        expectedAccount: account,
+        method: "POST",
+        signal,
+        body: JSON.stringify({
+          origin: isochroneOrigin,
+          mode: "MOTORBIKE",
+          contours_minutes: contours,
+        }),
+      });
+    },
+  });
+
+  function buildListingHandoff(item: CatalogListingItem): AiHandoffPayload {
+    // OWASP Agentic ASI01/ASI06: NEVER stuff untrusted external title/address text into the
+    // user's chat prompt. Pass `attachedListing.id` on a separate untrusted reference channel.
+    return {
+      prompt: "Nhờ Miu AI phân tích rủi ro phí ẩn và câu cần hỏi chủ nhà cho căn phòng đang đính kèm.",
+      attachedListing: {
+        id: item.id,
+        title: item.title,
+        rent_vnd: item.rent_vnd,
+        address: item.address,
+      },
+    };
+  }
+
+  const filterPrompt = useMemo(() => {
+    const area = district || region || "Hà Nội";
+    const budgetPart = validMaxRent != null ? `tối đa ${formatCompactVnd(validMaxRent)} trọn gói` : "dưới 4,5 triệu trọn gói cả điện nước";
+    const typePart = propertyType ? (optionLabels[propertyType] ?? propertyType).toLowerCase() : "phòng trọ / studio";
+    return `Tìm giúp mình ${typePart} khu vực ${area}, ngân sách ${budgetPart}, đi xe máy trong 15 phút và minh bạch giá điện nước.`;
+  }, [district, region, validMaxRent, propertyType]);
+
+  function onPanelScroll() {
+    const el = panelRef.current;
+    if (!el) return;
+    setScrolledDeep(el.scrollTop > 180);
+  }
 
   function focusCardFromMap(id: string) {
     setActiveId(id);
@@ -169,7 +245,47 @@ export function CatalogPanel({
   }
 
   return (
-    <section className="catalog-panel" aria-label="Kho phòng sẵn có (F05)">
+    <section
+      ref={panelRef}
+      className="catalog-panel"
+      aria-label="Kho phòng sẵn có (F05)"
+      onScroll={onPanelScroll}
+    >
+      {/* Compact High-Impact Miu AI Concierge Strip (Browse-First -> AI Escalation) */}
+      <div className="miu-concierge-strip" role="region" aria-label="Chuyển nhanh sang trợ lý Miu AI">
+        <div className="miu-strip-lead">
+          <MascotMiu size={52} state="idle" />
+          <div className="miu-strip-copy">
+            <div className="miu-strip-heading">
+              <strong>Muốn lọc thông minh thay vì tự dò từng tin?</strong>
+              <span className="miu-strip-pill">Tự mang theo bộ lọc hiện tại</span>
+            </div>
+            <div className="miu-strip-chips">
+              <button type="button" className="miu-prompt-chip" onClick={() => onOpenAi(filterPrompt)}>
+                ⚡ Lọc theo nhu cầu &amp; trần thực chi
+              </button>
+              <button type="button" className="miu-prompt-chip" onClick={onOpenSaved}>
+                📋 Dán bài Facebook/Zalo soi phí ẩn
+              </button>
+              <button
+                type="button"
+                className="miu-prompt-chip"
+                onClick={() => onOpenAi("Giúp mình đối chiếu và chọn ra 3 căn an toàn nhất theo tổng thực chi và đường đi làm dưới 15 phút.")}
+              >
+                🛡 Xếp hạng 3 căn an toàn nhất
+              </button>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          className="button primary miu-strip-cta"
+          onClick={() => onOpenAi()}
+        >
+          Sang Chatbot tư vấn →
+        </button>
+      </div>
+
       <header className="catalog-header">
         <div>
           <h2>Kho phòng sẵn có {data ? `(${data.total})` : ""}</h2>
@@ -179,6 +295,24 @@ export function CatalogPanel({
           </p>
         </div>
         <div className="catalog-header-actions">
+          <div className="catalog-view-toggle" role="group" aria-label="Kiểu hiển thị kho phòng">
+            <button
+              type="button"
+              className={"seg-pill" + (viewMode === "split" ? " active" : "")}
+              aria-pressed={viewMode === "split"}
+              onClick={() => setViewMode("split")}
+            >
+              Danh sách + Bản đồ
+            </button>
+            <button
+              type="button"
+              className={"seg-pill" + (viewMode === "grid" ? " active" : "")}
+              aria-pressed={viewMode === "grid"}
+              onClick={() => setViewMode("grid")}
+            >
+              Lưới rộng
+            </button>
+          </div>
           <button
             type="button"
             className="button secondary"
@@ -187,11 +321,9 @@ export function CatalogPanel({
           >
             {syncCatalog.isPending ? "Đang cập nhật…" : "↻ Cập nhật nguồn"}
           </button>
-          {searchId && (
-            <button type="button" className="button primary" onClick={onOpenSaved}>
-              Kho lưu & F04 →
-            </button>
-          )}
+          <button type="button" className="button primary" onClick={onOpenSaved}>
+            Kho lưu &amp; F04 →
+          </button>
         </div>
       </header>
 
@@ -326,7 +458,7 @@ export function CatalogPanel({
             </button>
           </div>
 
-          <div className={`catalog-split mobile-${mobilePane}`}>
+          <div className={`catalog-split view-${viewMode} mobile-${mobilePane}`}>
             <div className="catalog-cards">
               {items.length === 0 ? (
                 <p className="preference-empty">
@@ -337,6 +469,10 @@ export function CatalogPanel({
                 items.map((item, idx) => {
                   const tone = matchTone(item.match_group);
                   const selected = activeId === item.id;
+                  const estFloor = item.cost?.high_month_floor
+                    ?? (item.rent_vnd != null && (item.room_fee_vnd > 0 || item.person_fee_vnd > 0)
+                      ? item.rent_vnd + item.room_fee_vnd + item.person_fee_vnd
+                      : null);
                   return (
                     <article
                       key={item.id}
@@ -363,12 +499,15 @@ export function CatalogPanel({
 
                       <h3 className="catalog-card-title">
                         {isHttpUrl(item.url)
-                          ? <a href={item.url} target="_blank" rel="noreferrer">{item.title} ↗</a>
+                          ? <a href={item.url} target="_blank" rel="noreferrer">{item.title}<span aria-hidden="true"> ↗</span></a>
                           : item.title}
                       </h3>
 
                       <div className="catalog-card-price">
                         <strong>{formatVnd(item.rent_vnd)}</strong>
+                        {estFloor != null && item.rent_vnd != null && estFloor > item.rent_vnd && (
+                          <span className="catalog-est-total">· Thực chi ~{formatCompactVnd(estFloor)}/th</span>
+                        )}
                         {item.floor_area_m2 != null && <span>· {item.floor_area_m2} m²</span>}
                         {item.cost?.headroom_vnd != null && (
                           <span className={`headroom-badge tone-${item.cost.headroom_vnd < 0 ? "danger" : "ok"}`}>
@@ -394,6 +533,16 @@ export function CatalogPanel({
                       )}
 
                       <div className="catalog-card-actions">
+                        <button
+                          type="button"
+                          className="button secondary catalog-ask-ai"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenAi(buildListingHandoff(item));
+                          }}
+                        >
+                          ✦ Hỏi Miu AI
+                        </button>
                         {item.saved_offer_id ? (
                           <button
                             type="button"
@@ -402,7 +551,7 @@ export function CatalogPanel({
                           >
                             Đã lưu ✓ · Mở F04
                           </button>
-                        ) : searchId ? (
+                        ) : (
                           <button
                             type="button"
                             className="button primary"
@@ -411,8 +560,6 @@ export function CatalogPanel({
                           >
                             ＋ Lưu để so sánh
                           </button>
-                        ) : (
-                          <span className="subdued">Tạo chat để lưu & so sánh F04</span>
                         )}
                       </div>
                     </article>
@@ -421,26 +568,47 @@ export function CatalogPanel({
               )}
             </div>
 
-            <aside className="catalog-map-pane" aria-label="Bản đồ phân bố kho phòng">
-              {pins.length > 0 ? (
-                <JourneyMap
-                  overview
-                  pins={pins}
-                  selectedUrl={activeId ?? selectedPinItem?.id ?? ""}
-                  onSelect={focusCardFromMap}
-                />
-              ) : (
-                <div className="catalog-map-empty">
-                  <p className="subdued">Các phòng đang lọc chưa có tọa độ ghim bản đồ.</p>
-                </div>
-              )}
-              <small className="subdued">
-                Ghim hiển thị vị trí gần đúng từ nguồn đăng. Nhấn vào ghim để xem nhanh thẻ phòng tương ứng.
-              </small>
-            </aside>
+            {viewMode === "split" && (
+              <aside className="catalog-map-pane" aria-label="Bản đồ phân bố kho phòng">
+                {pins.length > 0 ? (
+                  <JourneyMap
+                    overview
+                    pins={pins}
+                    selectedUrl={activeId ?? selectedPinItem?.id ?? ""}
+                    onSelect={focusCardFromMap}
+                    isochrone={isochroneMinutes != null ? (isochroneQuery.data ?? null) : null}
+                    isochroneMinutes={isochroneMinutes}
+                    isochroneBusy={isochroneQuery.isFetching}
+                    isochroneError={isochroneQuery.isError ? "Chưa dựng được vùng Valhalla lúc này." : undefined}
+                    onSelectIsochrone={isochroneOrigin ? setIsochroneMinutes : undefined}
+                  />
+                ) : (
+                  <div className="catalog-map-empty">
+                    <p className="subdued">Các phòng đang lọc chưa có tọa độ ghim bản đồ.</p>
+                  </div>
+                )}
+                <small className="subdued">
+                  Ghim hiển thị vị trí gần đúng từ nguồn đăng. Bấm 10p / 15p / 20p để xem vùng di chuyển Valhalla từ phòng đang chọn.
+                </small>
+              </aside>
+            )}
           </div>
         </>
       )}
+
+      {/* Floating Miu AI Companion Launcher (always prominent when user scrolls deep) */}
+      <button
+        type="button"
+        className={"miu-floating-fab" + (scrolledDeep ? " is-emphasized" : "")}
+        onClick={() => onOpenAi()}
+        aria-label="Mở Trợ lý Miu AI tư vấn tìm phòng"
+      >
+        <MascotMiu size={34} state="idle" />
+        <span className="miu-fab-copy">
+          <strong>Hỏi Miu AI</strong>
+          <small>Lọc phòng &amp; soi phí ẩn</small>
+        </span>
+      </button>
     </section>
   );
 }

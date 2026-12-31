@@ -4,7 +4,7 @@ import pytest
 
 
 def test_cluster_disjoint_results_do_not_refill_or_drop_empty_queries(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools" / "f02_eval"))
     from f02_pilot_score import exclude_seen
 
     known = {"old": {"cluster": "duplicate"}}
@@ -16,7 +16,7 @@ def test_cluster_disjoint_results_do_not_refill_or_drop_empty_queries(monkeypatc
 
 
 def test_scorer_detects_wrong_acceptance_duplicate_and_empty_search(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools" / "f02_eval"))
     from f02_pilot_score import score
 
     labels = {

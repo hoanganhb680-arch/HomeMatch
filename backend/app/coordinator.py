@@ -87,9 +87,12 @@ class HomeMatchCoordinator:
         self.research = research
 
     @staticmethod
-    def claim_turn(db, run_id):
+    def claim_turn(db, run_id, *, attached_listing_id: str | None = None):
         # Compare-and-set before any external I/O, even if two replicas notice
         # the same orphaned acceptance. Never restart a dispatched model call.
+        next_exec = {"next": "DECIDE"}
+        if attached_listing_id:
+            next_exec["attached_listing_id"] = attached_listing_id
         return (
             db.execute(
                 update(Run)
@@ -100,7 +103,7 @@ class HomeMatchCoordinator:
                     Run.deadline > time.time(),
                     Run.execution["next"].as_string() == "F01",
                 )
-                .values(execution={"next": "DECIDE"})
+                .values(execution=next_exec)
                 .execution_options(synchronize_session=False)
             ).rowcount
             == 1

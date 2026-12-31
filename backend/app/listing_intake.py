@@ -13,6 +13,7 @@ import re
 import unicodedata
 
 from .domain import FIELD_POLICIES, contains_quote
+from .legal_tariffs import audit_electricity_rate, extract_metered_electricity_vnd
 from .listing_evidence import TITLE_AREA
 from .publisher_locality import parent_candidates, region_name
 from .rent_evidence import (
@@ -60,13 +61,53 @@ def _extract_area(text: str) -> tuple[float | None, str | None]:
     return None, None
 
 
+_PROPERTY_TYPE_ALIASES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "SHARED_ROOM",
+        re.compile(
+            r"(?<!\w)(?:ký\s*túc\s*xá|ky\s*tuc\s*xa|ktx|sleep\s*box|sleepbox|giường\s*tầng|giuong\s*tang)(?!\w)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "APARTMENT",
+        re.compile(
+            r"(?<!\w)(?:chung\s*cư\s*mini|chung\s*cu\s*mini|ccmn|căn\s*hộ\s*dịch\s*vụ|chdv)(?!\w)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "HOUSE",
+        re.compile(
+            r"(?<!\w)(?:nhà\s*nguyên\s*căn|nha\s*nguyen\s*can|nguyên\s*căn)(?!\w)", re.IGNORECASE
+        ),
+    ),
+)
+
+_PRIVATE_BATHROOM_RE = re.compile(
+    r"(?<!\w)(?:khép\s*kín|khep\s*kin|vsđt\s*riêng|vsdt\s*rieng|vs\s*riêng|vệ\s*sinh\s*riêng|vệ\s*sinh\s*khép\s*kín)(?!\w)",
+    re.IGNORECASE,
+)
+
+
 def _extract_property_type(text: str) -> tuple[str | None, str | None]:
+    # Check explicit Vietnamese industry abbreviations & compound types first (CCMN, KTX, sleepbox).
+    nfc = unicodedata.normalize("NFC", text)
+    for code, alias_re in _PROPERTY_TYPE_ALIASES:
+        if code not in _VALID_PROPERTY_TYPES:
+            continue
+        match = alias_re.search(nfc)
+        if match:
+            quote = nfc[match.start() : match.end()].strip()
+            if contains_quote(text, quote):
+                return code, quote
+
     # Order longest label first so "phòng ở ghép" matches before "phòng trọ".
     ordered = sorted(
         ((code, label) for code, label in TYPE_LABELS.items() if code in _VALID_PROPERTY_TYPES),
         key=lambda item: -len(item[1]),
     )
-    folded = unicodedata.normalize("NFC", text).casefold()
+    folded = nfc.casefold()
     for code, label in ordered:
         pattern = re.compile(rf"(?<!\w){re.escape(label.casefold())}(?!\w)")
         match = pattern.search(folded)
@@ -164,16 +205,29 @@ def _extract_rent_and_fees(text: str) -> tuple[dict[str, int | None], dict[str, 
         # Evaluate monthly rent candidates via verified rent_evidence.read_prices.
         for sub in FIELD_END.split(raw_clause)[:12]:
             prices = read_prices(sub, omit_metered_rates=True)
-            if len(prices) != 1:
+            if len(prices) == 1:
+                price = prices[0]
+                if not (500_000 <= price.lower <= 1_000_000_000):
+                    continue
+                # Prefer explicit monthly mention, then single exact value over open range.
+                priority = (2 if price.monthly else 1) + (1 if price.upper == price.lower else 0)
+                quote = sub.strip()[:160]
+                if best_rent is None or priority > best_rent[0]:
+                    best_rent = (priority, price.lower, quote)
                 continue
-            price = prices[0]
-            if not (500_000 <= price.lower <= 1_000_000_000):
-                continue
-            # Prefer explicit monthly mention, then single exact value over open range.
-            priority = (2 if price.monthly else 1) + (1 if price.upper == price.lower else 0)
-            quote = sub.strip()[:160]
-            if best_rent is None or priority > best_rent[0]:
-                best_rent = (priority, price.lower, quote)
+            # Fallback for compact Vietnamese rent shorthand like "2tr8", "3tr5", "4cu2".
+            compact = re.search(
+                r"(?<!\w)(\d{1,2})\s*(?:tr|củ|cu)\s*(\d)(?!\d)",
+                sub,
+                re.IGNORECASE,
+            )
+            if compact:
+                val = int(compact.group(1)) * 1_000_000 + int(compact.group(2)) * 100_000
+                quote = compact.group(0).strip()
+                if 500_000 <= val <= 1_000_000_000 and contains_quote(text, quote):
+                    priority = 2 if ("tháng" in sub.casefold() or "/th" in sub.casefold()) else 1
+                    if best_rent is None or priority > best_rent[0]:
+                        best_rent = (priority, val, quote)
 
     if best_rent is not None and contains_quote(text, best_rent[2]):
         values["rent_vnd"] = best_rent[1]
@@ -211,6 +265,16 @@ def parse_manual_listing_text(text: str, *, url: str | None = None) -> dict:
     money, money_quotes = _extract_rent_and_fees(cleaned)
     quotes.update(money_quotes)
 
+    elec_unit = extract_metered_electricity_vnd(cleaned)
+    legal_alert = audit_electricity_rate(elec_unit, occupants=1)
+    legal_alerts = [legal_alert] if legal_alert else []
+    private_bath_match = _PRIVATE_BATHROOM_RE.search(unicodedata.normalize("NFC", cleaned))
+    private_bathroom = True if private_bath_match else None
+    if private_bath_match:
+        pb_quote = private_bath_match.group(0).strip()
+        if contains_quote(cleaned, pb_quote):
+            quotes["private_bathroom"] = pb_quote
+
     missing_fields = [
         name
         for name, val in (
@@ -231,6 +295,9 @@ def parse_manual_listing_text(text: str, *, url: str | None = None) -> dict:
         "person_fee_vnd": money["person_fee_vnd"] or 0,
         "floor_area_m2": area,
         "property_type": prop_type,
+        "private_bathroom": private_bathroom,
+        "electricity_unit_vnd": elec_unit,
+        "legal_alerts": legal_alerts,
         "source_text": cleaned,
         "quotes": quotes,
         "missing_fields": missing_fields,

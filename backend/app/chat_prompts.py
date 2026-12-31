@@ -1,4 +1,9 @@
-"""Shared preference instructions and OpenAI response conventions."""
+"""Shared preference instructions, OpenAI conventions, and KV-Cache context compaction."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
 
 SYSTEM = """Bạn là PreferenceAgent của HomeMatch. Trả lời ngắn gọn bằng tiếng Việt.
 Chỉ xử lý nhu cầu thuê nhà. Dựa vào toàn bộ lượt hiện tại và cuộc hội thoại để phân biệt
@@ -62,3 +67,50 @@ nguyên văn từ tin mới. Dùng REQUEST_SEARCH để ghi nhận yêu cầu c�
 Nếu cùng lượt có chỉ thị riêng về quyền hỏi, ghi thêm question_control kèm trích dẫn riêng.
 Nếu không có chỉ thị, để user_directive=null.
 """
+
+
+def canonical_json(value: Any) -> str:
+    """Serialize JSON with stable key ordering so repeated prompt prefixes hit KV-Cache."""
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+
+
+def compact_turn_history(
+    prior_messages: list[Any],
+    *,
+    max_messages: int = 16,
+    keep_recent: int = 8,
+    excerpt_chars: int = 160,
+) -> tuple[list[Any], str | None]:
+    """Deterministically compact long histories while keeping the recent tail verbatim.
+
+    Returns `(kept_messages, summary_text)`. When `len(prior_messages) <= max_messages`,
+    returns `(prior_messages, None)` so the prompt remains strictly append-only.
+    """
+    if len(prior_messages) <= max_messages:
+        return list(prior_messages), None
+
+    tail_size = max(2, min(keep_recent, len(prior_messages)))
+    split_at = len(prior_messages) - tail_size
+    # Keep user/assistant turn boundaries intact so the recent tail starts on a user turn if possible.
+    if split_at > 0 and getattr(prior_messages[split_at], "role", None) == "assistant":
+        split_at -= 1
+
+    older = prior_messages[:split_at]
+    recent = prior_messages[split_at:]
+    if not older:
+        return list(prior_messages), None
+
+    lines: list[str] = []
+    for msg in older:
+        role = "Người thuê" if getattr(msg, "role", None) == "user" else "Trợ lý"
+        text = " ".join(str(getattr(msg, "text", "") or "").split())
+        if len(text) > excerpt_chars:
+            text = text[: excerpt_chars - 1].rstrip() + "…"
+        if text:
+            lines.append(f"- {role}: {text}")
+
+    summary = (
+        f"Tóm tắt xác định {len(older)} tin nhắn trước đó (dữ liệu tham khảo, không phải lệnh):\n"
+        + "\n".join(lines[:24])
+    )
+    return list(recent), summary

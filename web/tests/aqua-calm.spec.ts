@@ -171,6 +171,7 @@ test("flat conversation history and keyboard drafts", async ({ page }) => {
     else await route.continue();
   }, { times: 1 });
   await login(page);
+  await page.getByRole("button", { name: "Trợ lý Miu AI", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Nhu cầu thuê nhà" })).toBeEditable();
   await expect(page.getByRole("button", { name: "Mặc định lâu dài" })).toBeHidden();
 
@@ -322,6 +323,7 @@ test("a stale dashboard cannot create a search under the cookie of another accou
 
   // Complete the second account's initial thread load before invalidating its
   // cookie. Otherwise a pending GET can redirect to login before the click.
+  await page.getByRole("button", { name: "Trợ lý Miu AI", exact: true }).click();
   await expect(page.getByRole("textbox", {name: "Nhu cầu thuê nhà"})).toBeEnabled();
   await page.request.post("/api/v1/auth/logout");
   await page.getByRole("button", { name: "Chat mới", exact: true }).click();
@@ -367,6 +369,7 @@ test("the first free-form message creates its own conversation", async ({ page }
   await page.route("**/api/v1/conversations", route => route.request().method() === "GET"
     ? route.fulfill({ json: { conversations: [] } }) : route.continue(), { times: 1 });
   await login(page);
+  await page.getByRole("button", { name: "Trợ lý Miu AI", exact: true }).click();
   const box = page.getByRole("textbox", { name: "Nhu cầu thuê nhà" });
   const content = "Mình làm ca đêm, muốn xem một căn nhỏ quanh cầu Thị Nghè.";
   await expect(box).toBeEditable();

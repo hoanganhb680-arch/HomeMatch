@@ -102,11 +102,12 @@ test("F01 chat stream 503 outage & 409 RUN_ACTIVE recovery + multi-device sessio
   await page1.setViewportSize({ width: 1366, height: 900 });
   await page1.goto("/");
   await page1.getByRole("button", { name: "Tiếp tục với tư cách khách" }).click();
-  await expect(page1.getByLabel("Nhu cầu thuê nhà")).toBeVisible();
+  await expect(page1.locator(".catalog-panel")).toBeVisible();
 
   // Create thread first so we can inject stream faults on it.
   await page1.getByRole("button", { name: "Chat mới", exact: true }).click();
   const composer = page1.getByLabel("Nhu cầu thuê nhà");
+  await expect(composer).toBeVisible();
 
   // 1. Inject 409 RUN_ACTIVE on messages:stream -> draft is preserved & clear notice shown!
   let injectConflict = true;
@@ -167,7 +168,7 @@ test("F01 chat stream 503 outage & 409 RUN_ACTIVE recovery + multi-device sessio
   await page2.getByLabel("Tài khoản").fill(username);
   await page2.getByLabel("Mật khẩu", { exact: true }).fill(password);
   await page2.getByRole("button", { name: "Đăng nhập", exact: true }).click();
-  await expect(page2.getByLabel("Nhu cầu thuê nhà")).toBeVisible();
+  await expect(page2.locator(".catalog-panel")).toBeVisible();
 
   // Context 1 refreshes dialog and revokes other sessions.
   await page1.getByRole("button", { name: "Đóng", exact: true }).click();

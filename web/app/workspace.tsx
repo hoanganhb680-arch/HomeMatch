@@ -4,9 +4,16 @@ import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tan
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { clearDrafts } from "./chat-drafts";
 import { Icon, Mark } from "./interface-icon";
+import { MascotMiu } from "./mascot-miu";
 import { ApiError, api, sessionChangedEvent, type Session } from "./contracts";
 import { Recovery } from "./personal-access";
 import { Dashboard } from "./dashboard";
+
+const LOGIN_STEPS = [
+  { code: "01", title: "Xem kho phòng sẵn có & bản đồ di chuyển", detail: "Lướt ngay phòng công khai đã lọc và vùng 10–15 phút thực tế." },
+  { code: "02", title: "Nhờ Miu AI lọc gu & soi phí ẩn", detail: "Chuyển sang trợ lý đa tác tử hoặc dán bài Facebook/Zalo kiểm tra điện nước." },
+  { code: "03", title: "Chốt phòng an toàn bằng Minimax Regret", detail: "So sánh tổng thực chi và nhận câu hỏi ưu tiên hỏi chủ nhà trước khi xem." },
+] as const;
 
 function Login({ allowGuest, initialUsername, onLogin, unavailable }: {
   allowGuest: boolean; initialUsername: string; onLogin: (session: Session) => void; unavailable: boolean;
@@ -17,9 +24,27 @@ function Login({ allowGuest, initialUsername, onLogin, unavailable }: {
   const [showPassword, setShowPassword] = useState(false);
   const [problem, setProblem] = useState<"credentials" | "connection" | null>(null);
   const [busy, setBusy] = useState(false);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
   const submitting = useRef(false);
   const passwordInput = useRef<HTMLInputElement>(null);
   const invalid = problem === "credentials";
+
+  useEffect(() => {
+    const prefersReduced = typeof window !== "undefined"
+      && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) {
+      setPaused(true);
+      return;
+    }
+    if (paused) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        setStepIndex(current => (current + 1) % LOGIN_STEPS.length);
+      }
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [paused]);
   async function submit(event: FormEvent, guest=false) {
     event.preventDefault();
     if (submitting.current) return;
@@ -78,15 +103,55 @@ function Login({ allowGuest, initialUsername, onLogin, unavailable }: {
           <button type="submit" className="button primary login-submit" disabled={busy}>
             {busy ? "Đang đăng nhập…" : "Đăng nhập"} <Icon name="arrow" size={19}/>
           </button>
-          {allowGuest && <div className="identity-entry">
-            <button type="button" className="text-button" disabled={busy} onClick={event=>void submit(event,true)}>Tiếp tục với tư cách khách</button>
-            <button type="button" className="text-button" disabled={busy} onClick={()=>setRestore(true)}>Quên mật khẩu?</button>
+          {allowGuest && <div className="login-guest-block">
+            <button type="button" className="button secondary login-guest" disabled={busy} onClick={event=>void submit(event,true)}>
+              Tiếp tục với tư cách khách
+            </button>
+            <div className="identity-entry">
+              <span className="login-guest-hint">Xem phòng ngay · Giữ nguyên hồ sơ khi tạo tài khoản sau</span>
+              <button type="button" className="text-button" disabled={busy} onClick={()=>setRestore(true)}>Quên mật khẩu?</button>
+            </div>
           </div>}
         </form>
         {restore && <Recovery close={()=>setRestore(false)}/>}
       </section>
-      <div className="welcome-scene">
-        <p>Tìm nơi hợp với mình.</p>
+      <div className="welcome-scene" data-paused={paused || undefined}>
+        <div className="welcome-scene-top">
+          <div className="welcome-mascot-pill">
+            <MascotMiu size={34} state={stepIndex === 1 ? "search" : stepIndex === 2 ? "happy" : "idle"} />
+            <span>Trợ lý Miu AI · F01–F05</span>
+          </div>
+          <button
+            type="button"
+            className="welcome-pause"
+            aria-pressed={paused}
+            aria-label={paused ? "Tiếp tục chuyển bước quy trình" : "Tạm dừng chuyển bước quy trình"}
+            onClick={() => setPaused(current => !current)}
+          >
+            {paused ? "▶ Tiếp tục" : "⏸ Tạm dừng"}
+          </button>
+        </div>
+        <div className="welcome-scene-bottom">
+          <p className="welcome-headline">Tìm nơi hợp với mình.</p>
+          <ol className="welcome-steps" aria-label="Quy trình tìm phòng an toàn">
+            {LOGIN_STEPS.map((step, idx) => (
+              <li key={step.code} className={idx === stepIndex ? "is-active" : undefined}>
+                <button
+                  type="button"
+                  className="welcome-step-btn"
+                  aria-current={idx === stepIndex ? "step" : undefined}
+                  onClick={() => { setStepIndex(idx); setPaused(true); }}
+                >
+                  <span className="welcome-step-code">{step.code}</span>
+                  <span>
+                    <strong>{step.title}</strong>
+                    <small>{step.detail}</small>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </div>
   </main>;

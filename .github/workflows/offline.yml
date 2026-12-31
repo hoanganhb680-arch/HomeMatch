@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:17
+        image: postgis/postgis:17-3.5
         env:
           POSTGRES_DB: homematch_test
           POSTGRES_USER: homematch
@@ -25,13 +25,23 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U homematch -d homematch_test"
           --health-interval 5s
-          --health-timeout 3s
+          --health-timeout 5s
           --health-retries 12
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: backend
     env:
       TEST_DATABASE_URL: postgresql+psycopg://homematch:homematch-ci-only@127.0.0.1:5432/homematch_test
+      REDIS_URL: redis://127.0.0.1:6379/0
       MODEL_MODE: fixture
     steps:
       - uses: actions/checkout@v6
@@ -42,23 +52,43 @@ jobs:
           version: "0.13.13"
       - name: Install locked Python dependencies
         run: uv sync --locked --python 3.11
-      - name: Check lint, formatting and dependency compatibility
+      - name: Check lint, formatting, anti-cheating guards, and dependency compatibility
         run: |
           uv pip check
-          uv run --no-sync ruff check app tests migrations
-          uv run --no-sync ruff format --check app tests migrations
-      - name: Verify Alembic migrations and schema sync
+          uv run --no-sync ruff check app tests migrations ../tools/evals ../tools/ab_benchmark.py ../tools/homematch_v2_benchmark.py
+          uv run --no-sync ruff format --check app tests migrations ../tools/evals ../tools/ab_benchmark.py ../tools/homematch_v2_benchmark.py
+          python -c "
+          import pathlib, re, sys
+          bad = []
+          for p in pathlib.Path('tests').rglob('*.py'):
+              txt = p.read_text(encoding='utf-8')
+              if re.search(r'pytest\.mark\.(?:skip|xfail)\b|sys\.exit\s*\(\s*0\s*\)|--no-verify', txt):
+                  bad.append(str(p))
+          if bad:
+              print('BLOCKED: anti-cheating pattern detected in tests:', bad)
+              sys.exit(1)
+          print('Anti-cheating test guard OK')
+          "
+      - name: Verify Alembic migrations and schema sync (PostGIS 17)
         env:
           DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
         run: |
           uv run --no-sync alembic upgrade head
           uv run --no-sync alembic check
-      - name: Run unit and PostgreSQL integration tests
-        run: uv run --no-sync pytest -q -m "not live"
-      - name: Check evaluator and corpus without a model
+      - name: Run unit, 40-case Golden/MAST/PBT audit, and PostgreSQL/PostGIS/Valkey integration tests
+        run: |
+          uv run --no-sync pytest -q tests/test_audit_golden_40_and_mast.py
+          uv run --no-sync pytest -q -m "not live"
+      - name: Check evaluator, corpus, and HomeMatch 2.0 Red-Team & n=160 statistical gate
         run: |
           uv run --no-sync pytest -q ../tests/agent_evals
           uv run --no-sync python ../tools/f01_evaluate.py --validate-only --split all
+          uv run --no-sync python ../tools/homematch_v2_benchmark.py --n 160
+      - name: Validate Compose overlays (core + observability)
+        working-directory: .
+        run: |
+          docker compose config --quiet
+          docker compose -f compose.yaml -f compose.obs.yaml config --quiet
 
   web:
     runs-on: ubuntu-latest

@@ -239,6 +239,24 @@ Chỉ đọc nhóm liên quan: scope/integration L001–L004; semantics/state L0
 - **Cách xử lý:** đặt `view === "saved"` và `.catalog-panel` vào khung chính rộng `min(100%, 1160px)`, đổi `.whatif-bar` sang `repeat(auto-fit, minmax(240px, 1fr))`, đổi `.compare-dock` sang bố cục inline không chồng lấp, và luôn xác minh hình học + ảnh chụp ở `1440px` Light/Night + `390px` Mobile.
 - **VALIDATED:** [dashboard.tsx](web/app/dashboard.tsx), [discovery.css](web/app/discovery.css), [live-exhaustive-qa.spec.ts](web/tests/live-exhaustive-qa.spec.ts).
 
+### L030 — Mô hình chi phí thành phần vật lý + Empirical Bayes thay thế ngoại suy tỷ lệ giá thuê (cập nhật L024)
+
+- **DESIGN_DECISION & OBSERVED · 31/12/2026 · F04.** Ngoại suy `val / peer_rent * target_rent` (L024) tạo sai số `37,88%` MAPE (tới `150–400%` trên căn hộ 20 triệu đi xe máy do phí gửi xe máy gần như bất biến ~100–160k và điện chung cư theo biểu EVN 5 bậc thay vì tuyến tính theo tiền thuê).
+- **Cách xử lý:** dùng mô hình thành phần vật lý theo phân khúc (`ROOM`/`MINI_APARTMENT`/`APARTMENT`), biểu giá EVN 5 bậc QĐ 2892/QĐ-BCT + phương tiện (`MOTORBIKE`/`CAR`/`NONE`), kết hợp Empirical Bayes Shrinkage chỉ trong cùng phân khúc → giảm MAPE từ `37,88%` xuống `5,01%` (`n=160`, $p = 1{,}54 \times 10^{-22}$).
+- **VALIDATED:** [cost_model.py](backend/app/cost_model.py), [legal_tariffs.py](backend/app/legal_tariffs.py), [test_v2_domain_engines.py](backend/tests/test_v2_domain_engines.py), [benchmark_v2.py](tools/evals/benchmark_v2.py).
+
+### L031 — Cách ly tác dụng phụ `load_dotenv()` khi import `graphiti_core`
+
+- **OBSERVED · 31/12/2026 · Memory & Tests.** Khi `test_memory.py` import `graphiti_core`, thư viện này tự gọi `load_dotenv()` đọc `.env` gốc (`MODEL_MODE=live`, `F01_MODEL_PROVIDER=gemini`) vào `os.environ`, làm vỡ các bài test fixture chạy sau trong cùng tiến trình (`test_multi_agent_v2.py`, `test_chat_model.py`).
+- **Cách xử lý:** chụp `os.environ` trước khi import `graphiti_core` trong [graphiti_memory.py](backend/app/graphiti_memory.py) và gỡ các biến bị nạp lén ngay sau dòng import.
+- **VALIDATED:** `pytest tests/test_m*.py` trong `backend` (`50 passed, 3 skipped, 0 failed`).
+
+### L032 — Đồng bộ cooldown giữa `LiveAgent` và `AIGateway`
+
+- **OBSERVED · 31/12/2026 · AI Gateway / F01.** Sau khi nối đa khóa Gemini (`AIGateway`) vào `LiveAgent`, thao tác đặt lại `agent.gemini_retry_after = 0` không xóa `KeySlot.cooldown_until` trong gateway khiến lượt thăm dò phục hồi sau 503 tiếp tục bị chặn.
+- **Cách xử lý:** chuyển `gemini_retry_after` thành `@property` đồng bộ xóa `slot.cooldown_until` khi giá trị $\le 0$.
+- **VALIDATED:** [chat_model.py](backend/app/chat_model.py), `test_gemini_cooldown_skips_paid_attempts_and_recovers_on_one_provider_probe` + [test_v2_agents_and_protocols.py](backend/tests/test_v2_agents_and_protocols.py).
+
 ## 8. Mẫu thêm bài học mới
 
 Chỉ thêm khi có quyết định đã chốt hoặc lỗi thật có bằng chứng; không ghi secret, PII hoặc raw user chat.

@@ -25,6 +25,7 @@ test("switch accounts and traverse old browser history without opening the old c
   await page.goBack();
   await expect(page.getByText("nháp riêng của tài khoản trước")).toHaveCount(0);
   await expect(page.locator('[data-thread-id="'+prior+'"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Trợ lý Miu AI", exact: true }).click();
   await expect(box).not.toHaveValue("nháp riêng của tài khoản trước");
   expect(paths.some(path=>path.endsWith("/"+prior))).toBe(false);
   expect((await (await page.request.get("/api/v1/auth/session")).json()).account).toBe("an");

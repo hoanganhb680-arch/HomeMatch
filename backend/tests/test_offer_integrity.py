@@ -280,7 +280,7 @@ def test_merge_never_turns_price_disagreement_into_a_recommendation(reverse):
 async def test_observer_isolates_different_versions_of_same_ad(monkeypatch):
     from pathlib import Path
 
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools" / "f02_eval"))
     from f02_normalized_trial import Observer
 
     class Reader:

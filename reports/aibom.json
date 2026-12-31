@@ -1,0 +1,158 @@
+{
+  "schema": "HomeMatch-AIBOM-2026-v1",
+  "generated_at_iso": "2026-12-31T23:05:00+07:00",
+  "otel_genai_semconv_version": "0.1.0",
+  "models": {
+    "primary_gemini": "gemini-3.1-flash-lite",
+    "secondary_openai": "gpt-5.4-mini-2026-03-17",
+    "embedding_live": "gemini-embedding-001 (768d)",
+    "embedding_offline": "deterministic-vn-concept-ngram-768d"
+  },
+  "mcp_servers": [
+    {
+      "mount": "/mcp",
+      "protocol": "2026-07-28",
+      "auth": "HMAC internal key",
+      "tools": [
+        "get_preferences",
+        "update_preferences"
+      ]
+    },
+    {
+      "mount": "/mcp/v2",
+      "protocol": "2026-07-28",
+      "auth": "OAuth 2.1 + PKCE S256 + RFC 9728/8707 + HTTP 401 Gate + JTI/Owner Revocation + NHI",
+      "trace_propagation": "W3C traceparent via params._meta",
+      "tools": 5,
+      "resources": 3
+    }
+  ],
+  "agents": [
+    {
+      "nhi": "nhi:supervisor",
+      "role": "Read-Only Hybrid Orchestrator Router",
+      "scopes": [],
+      "max_steps": 6,
+      "owner": "homematch-maintainers",
+      "review_expiry": "2027-06-30",
+      "kill_switch_tested": true
+    },
+    {
+      "nhi": "nhi:pref-agent",
+      "role": "F01 Preference Elicitation & Management",
+      "scopes": [
+        "profile:read",
+        "profile:write"
+      ],
+      "max_steps": 6,
+      "owner": "homematch-maintainers",
+      "review_expiry": "2027-06-30",
+      "kill_switch_tested": true
+    },
+    {
+      "nhi": "nhi:research-agent",
+      "role": "F02/F05 Research, Geo & Catalog Search",
+      "scopes": [
+        "snapshot:read",
+        "catalog:read",
+        "catalog:write"
+      ],
+      "max_steps": 6,
+      "owner": "homematch-maintainers",
+      "review_expiry": "2027-06-30",
+      "kill_switch_tested": true
+    },
+    {
+      "nhi": "nhi:intake-agent",
+      "role": "CaMeL Quarantined Multimodal Intake & Deposit Scam Verifier (0-tool)",
+      "scopes": [],
+      "max_steps": 6,
+      "owner": "homematch-maintainers",
+      "review_expiry": "2027-06-30",
+      "kill_switch_tested": true
+    },
+    {
+      "nhi": "nhi:decision-agent",
+      "role": "F04 Deterministic Cashflow, SMAA & VOI Advisor",
+      "scopes": [
+        "saved_offers:read",
+        "decision:compute"
+      ],
+      "max_steps": 6,
+      "owner": "homematch-maintainers",
+      "review_expiry": "2027-06-30",
+      "kill_switch_tested": true
+    },
+    {
+      "nhi": "nhi:guardrail-critic",
+      "role": "Parallel Guardrail Critic (HMAC-SHA256, Numeric Grounding, ASI09 Deposit Block)",
+      "scopes": [
+        "audit:write"
+      ],
+      "max_steps": 1,
+      "owner": "homematch-maintainers",
+      "review_expiry": "2027-06-30",
+      "kill_switch_tested": true
+    }
+  ],
+  "python_locked_packages_count": 114,
+  "python_key_packages": [
+    {
+      "name": "argon2-cffi",
+      "version": "25.1.0"
+    },
+    {
+      "name": "fastapi",
+      "version": "0.165.2"
+    },
+    {
+      "name": "graphiti-core",
+      "version": "0.31.2"
+    },
+    {
+      "name": "hypothesis",
+      "version": "6.179.0"
+    },
+    {
+      "name": "langchain",
+      "version": "1.5.2"
+    },
+    {
+      "name": "langgraph",
+      "version": "1.2.25"
+    },
+    {
+      "name": "mcp",
+      "version": "2.3.0"
+    },
+    {
+      "name": "numpy",
+      "version": "2.4.6"
+    },
+    {
+      "name": "opentelemetry-api",
+      "version": "1.46.1"
+    },
+    {
+      "name": "pillow",
+      "version": "12.3.0"
+    },
+    {
+      "name": "psycopg",
+      "version": "3.3.9"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.14.4"
+    },
+    {
+      "name": "redis",
+      "version": "7.4.1"
+    },
+    {
+      "name": "sqlalchemy",
+      "version": "2.1.10"
+    }
+  ],
+  "web_locked_packages_count": 107
+}

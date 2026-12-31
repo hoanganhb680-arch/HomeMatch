@@ -283,9 +283,11 @@ def test_f04_voi_v2_cohort_empirical_bounds_proportional_scaling_joint_and_pruni
     """Verify Data-Driven VOI v2: empirical COHORT quantiles, PROPORTIONAL scaling, joint risk, and Top-2 pruning."""
     profile = {"versions": {"current_search": 0, "persistent": 0}, "profile": {"items": {}}}
 
-    # 1. PROPORTIONAL scaling adapts naturally from a 3M room to a 20M apartment (no hardcoded VND bounds).
-    budget_room = _offer_facts("budget-3m", "Phòng 3tr", rent_vnd=3_000_000)
-    luxury_apt = _offer_facts("lux-20m", "Căn hộ 20tr", rent_vnd=20_000_000)
+    # 1. Component-based priors adapt realistically by segment (not linear rent ratios!):
+    # a 20M apartment uses EVN + management fee (~1.8-2.5M), NOT 22% of 20M (4.4M), and motorbike
+    # parking stays realistic (~100-160k) rather than exploding with rent.
+    budget_room = _offer_facts("budget-3m", "Phòng 3tr", rent_vnd=3_000_000, floor_area_m2=20.0)
+    luxury_apt = _offer_facts("lux-20m", "Căn hộ 20tr", rent_vnd=20_000_000, floor_area_m2=65.0)
     res_budget = analyze_decision(
         [budget_room],
         profile,
@@ -298,11 +300,12 @@ def test_f04_voi_v2_cohort_empirical_bounds_proportional_scaling_joint_and_pruni
     )
     q_budget = next(q for q in res_budget["questions"] if q["field"] == "utilities_vnd")
     q_lux = next(q for q in res_lux["questions"] if q["field"] == "utilities_vnd")
-    assert q_budget["bounds_source"] == "PROPORTIONAL"
-    assert q_lux["bounds_source"] == "PROPORTIONAL"
-    assert q_lux["probe_bounds_vnd"][1] > q_budget["probe_bounds_vnd"][1] * 4
+    assert q_budget["bounds_source"] == "COMPONENT"
+    assert q_lux["bounds_source"] == "COMPONENT"
+    assert q_lux["probe_bounds_vnd"][1] > q_budget["probe_bounds_vnd"][1] * 2
+    assert q_lux["probe_bounds_vnd"][1] < 3_000_000
 
-    # 2. COHORT empirical bounds kick in automatically once >= 2 sibling rooms have recorded values.
+    # 2. Same-segment Empirical Bayes hierarchical shrinkage kicks in smoothly from sibling rooms.
     obs_1 = _offer_facts(
         "obs-1",
         "Phòng đã biết 1",
@@ -356,8 +359,8 @@ def test_f04_voi_v2_cohort_empirical_bounds_proportional_scaling_joint_and_pruni
         for q in res_cohort["questions"]
         if q["saved_id"] == "unk-3" and q["field"] == "utilities_vnd"
     )
-    assert unk_util["bounds_source"] == "COHORT"
-    assert 600_000 <= unk_util["probe_bounds_vnd"][0] <= unk_util["probe_bounds_vnd"][1] <= 900_000
+    assert unk_util["bounds_source"] == "EMPIRICAL_BAYES"
+    assert unk_util["probe_bounds_vnd"][0] < 750_000 < unk_util["probe_bounds_vnd"][1]
     unk_row = next(r for r in res_cohort["ranked_offers"] if r["saved_id"] == "unk-3")
     assert (
         unk_row["cashflow"]["combined_high_floor_vnd"] > unk_row["cashflow"]["high_month_floor_vnd"]

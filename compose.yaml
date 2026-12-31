@@ -4,6 +4,7 @@ x-backend: &backend
   build: ./backend
   environment: &backend-env
     DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-homematch}:${POSTGRES_PASSWORD:-homematch-local-only}@db:5432/${POSTGRES_DB:-homematch}
+    REDIS_URL: ${REDIS_URL:-redis://valkey:6379/0}
     DEMO_USERNAME: ${DEMO_USERNAME:-}
     DEMO_PASSWORD: ${DEMO_PASSWORD:-homematch-demo}
     AUTH_ORIGIN: ${AUTH_ORIGIN:-http://localhost:${WEB_PORT:-3030}}
@@ -37,10 +38,13 @@ x-backend: &backend
     F02_CANTHOLAND_LOCAL_REFERENCES: ${F02_CANTHOLAND_LOCAL_REFERENCES:-0}
     F02_LOCAL_MATRIX_URL: ${F02_LOCAL_MATRIX_URL:-}
     F02_VALHALLA_URL: ${F02_VALHALLA_URL:-https://valhalla1.openstreetmap.de}
+    VIETMAP_API_KEY: ${VIETMAP_API_KEY:-}
+    TRACKASIA_API_KEY: ${TRACKASIA_API_KEY:-}
+    F05_RERANKER_ENABLED: ${F05_RERANKER_ENABLED:-0}
 
 services:
   db:
-    image: postgres:17
+    image: ${POSTGRES_IMAGE:-postgis/postgis:17-3.5}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-homematch}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-homematch-local-only}
@@ -54,6 +58,14 @@ services:
       interval: 2s
       timeout: 3s
       retries: 20
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
   migrate:
     <<: *backend
     command: ["python", "-m", "app.bootstrap"]
@@ -65,9 +77,15 @@ services:
     environment:
       <<: *backend-env
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_API_KEY_BACKUP_1: ${GEMINI_API_KEY_BACKUP_1:-}
+      GEMINI_API_KEY_BACKUP_2: ${GEMINI_API_KEY_BACKUP_2:-}
+      GEMINI_API_KEY_BACKUP_3: ${GEMINI_API_KEY_BACKUP_3:-}
+      AI_GATEWAY_BASE_URL: ${AI_GATEWAY_BASE_URL:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz', timeout=2)"]
       interval: 5s
@@ -79,6 +97,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
   web:
     build: ./web
     environment:

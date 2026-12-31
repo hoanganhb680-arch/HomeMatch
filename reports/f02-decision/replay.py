@@ -5,9 +5,10 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-from app import research_scheduler as api
 from f02_trial_setup import is_candidate
 from pool import pools
+
+from app import research_scheduler as api
 
 ROOT = Path(__file__).parent
 

@@ -43,7 +43,7 @@ async def run_arm(monkeypatch, engine, transport=route):
     monkeypatch.setattr(
         httpx,
         "AsyncClient",
-        lambda **kwargs: client(**kwargs, transport=httpx.MockTransport(observe)),
+        lambda **kwargs: client(**{**kwargs, "transport": httpx.MockTransport(observe)}),
     )
     monkeypatch.delenv("F02_WEB_SEARCH_URL", raising=False)
     doc = {
@@ -126,7 +126,7 @@ async def test_all_engines_search_supplied_area_and_exclude_unscoped_portal_card
     monkeypatch.setattr(
         httpx,
         "AsyncClient",
-        lambda **kwargs: client(**kwargs, transport=httpx.MockTransport(respond)),
+        lambda **kwargs: client(**{**kwargs, "transport": httpx.MockTransport(respond)}),
     )
     monkeypatch.delenv("F02_WEB_SEARCH_URL", raising=False)
     doc = {"items": {"location.area": {"state": "KNOWN", "strength": "HARD", "value": area}}}

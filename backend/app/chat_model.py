@@ -31,6 +31,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.engine import make_url
 
+from .ai_gateway import AIGateway
 from .chat import MAX_MODEL_DECISIONS, MAX_MODEL_HTTP_ATTEMPTS, BudgetExceeded, ModelUnavailable
 from .chat_evidence import (
     AMOUNT_REVIEW,
@@ -309,12 +310,18 @@ def _apply_search_review_decision(turn, reply, answer, disputed_wait, ending, ch
 class LiveAgent:
     def __init__(self, settings, saver, http=None, *, api_key=None, gemini_transport=None):
         self.gemini = settings.model_provider == "gemini"
+        self.gateway = AIGateway.from_settings(
+            settings, explicit_gemini_key=api_key if self.gemini else None
+        )
         if self.gemini:
             self.narrow_deferred_review = settings.narrow_deferred_review
             self.residual_catalog = catalog_prompt("description", compact=True)
             self.gemini_consecutive_503 = 0
-            self.gemini_retry_after = 0.0
+            self._gemini_retry_after = 0.0
             self.gemini_backoff_until = 0.0
+            initial_key = api_key or (
+                self.gateway.gemini_slots[0].api_key if self.gateway.gemini_slots else None
+            )
             client_args = {
                 "event_hooks": {
                     "request": [self.gemini_attempt],
@@ -325,7 +332,7 @@ class LiveAgent:
                 client_args["transport"] = gemini_transport
             self.model = HomeMatchGemini(
                 model=settings.gemini_model,
-                api_key=api_key,
+                api_key=initial_key,
                 vertexai=False,
                 api_version="v1beta",
                 thinking_level="low",
@@ -450,8 +457,29 @@ class LiveAgent:
             duration_ms=round((time.monotonic() - started) * 1000),
         )
 
+    @property
+    def gemini_retry_after(self) -> float:
+        return getattr(self, "_gemini_retry_after", 0.0)
+
+    @gemini_retry_after.setter
+    def gemini_retry_after(self, value: float) -> None:
+        self._gemini_retry_after = float(value)
+        gateway = getattr(self, "gateway", None)
+        if gateway is not None and value <= 0:
+            for slot in gateway.gemini_slots:
+                slot.cooldown_until = 0.0
+
     async def gemini_attempt(self, request):
         now = time.monotonic()
+        if self.gateway.gemini_slots:
+            slot = self.gateway.acquire_gemini_key()
+            if slot is None:
+                active_turn.get().counters["model_cooldown"] = True
+                raise ModelUnavailable
+            request.headers["x-goog-api-key"] = slot.api_key
+            request.extensions["homematch_key_slot"] = slot.slot_id
+            await self.http_attempt(request)
+            return
         if max(self.gemini_retry_after, self.gemini_backoff_until) > now:
             active_turn.get().counters["model_cooldown"] = True
             raise ModelUnavailable
@@ -462,21 +490,36 @@ class LiveAgent:
 
     async def gemini_response(self, response):
         await self.http_response(response)
+        slot_id = response.request.extensions.get("homematch_key_slot")
         if response.status_code in (429, 503):
             delay = await gemini_retry_delay(response)
             if response.status_code == 429 or delay > 0:
-                # A concurrent in-flight success cannot cancel the provider's embargo.
                 wait = delay if delay > 0 else GEMINI_COOLDOWN_SECONDS
-                self.gemini_backoff_until = max(self.gemini_backoff_until, time.monotonic() + wait)
                 counters = active_turn.get().counters
-                counters["model_cooldown"] = True
                 counters["model_http_trace"][-1]["retry_delay_ms"] = math.ceil(wait * 1000)
+                if slot_id and self.gateway.gemini_slots:
+                    has_backup = self.gateway.mark_key_cooldown(slot_id, wait)
+                    if not has_backup:
+                        self.gemini_backoff_until = max(
+                            self.gemini_backoff_until, time.monotonic() + wait
+                        )
+                        counters["model_cooldown"] = True
+                else:
+                    self.gemini_backoff_until = max(
+                        self.gemini_backoff_until, time.monotonic() + wait
+                    )
+                    counters["model_cooldown"] = True
                 return
         if response.status_code == 503:
-            self.gemini_consecutive_503 += 1
-            if self.gemini_consecutive_503 >= 2:
-                self.gemini_retry_after = time.monotonic() + GEMINI_COOLDOWN_SECONDS
+            if slot_id and self.gateway.gemini_slots:
+                self.gateway.mark_key_503(slot_id)
+            else:
+                self.gemini_consecutive_503 += 1
+                if self.gemini_consecutive_503 >= 2:
+                    self.gemini_retry_after = time.monotonic() + GEMINI_COOLDOWN_SECONDS
         else:
+            if slot_id and self.gateway.gemini_slots:
+                self.gateway.mark_key_success(slot_id)
             self.gemini_consecutive_503 = 0
             self.gemini_retry_after = 0.0
 
@@ -1239,10 +1282,17 @@ class LiveAgent:
                     .order_by(Message.created_at, Message.id)
                 )
             )
+        from .chat_prompts import compact_turn_history
+
+        kept_prior, compacted_summary = compact_turn_history(prior)
         history = [
             (HumanMessage if m.role == "user" else AIMessage)(id=m.id, content=m.text)
-            for m in prior
+            for m in kept_prior
         ]
+        if compacted_summary:
+            history.insert(
+                0, HumanMessage(id="compacted-history-summary", content=compacted_summary)
+            )
         messages = [
             RemoveMessage(id=REMOVE_ALL_MESSAGES),
             *history,

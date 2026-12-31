@@ -127,8 +127,10 @@ async def test_disconnect_after_commit_then_replay(clients, interrupted_connecti
     "method,expected",
     [
         ("ListTasks", -32004),
-        ("SubscribeToTask", -32004),
-        ("SendStreamingMessage", -32004),
+        # HomeMatch 2.0 (Task 10 / E13) implements SubscribeToTask & SendStreamingMessage:
+        # empty params {} fail schema validation (-32602) cleanly without creating any jobs.
+        ("SubscribeToTask", -32602),
+        ("SendStreamingMessage", -32602),
         ("CreateTaskPushNotificationConfig", -32003),
     ],
 )

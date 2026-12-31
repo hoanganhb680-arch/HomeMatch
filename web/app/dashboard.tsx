@@ -5,12 +5,13 @@ import { BackLayer, useWorkspaceHistory, type Panel, type View } from "./workspa
 import { useAppearance } from "./appearance";
 import { useConversations, useProfiles } from "./use-workspace-data";
 import { Mark } from "./interface-icon";
+import { MascotMiu } from "./mascot-miu";
 import { AquaDialog } from "./aqua-dialog";
 import { ApiError, api, type Session, type Conversation, type ViewScope } from "./contracts";
 import { ConversationPane } from "./conversation-pane";
 import { ConversationSidebar } from "./conversation-sidebar";
 import ProfilePanel from "./profile";
-import { CatalogPanel } from "./catalog-panel";
+import { CatalogPanel, type AiHandoffPayload, type AttachedListingRef } from "./catalog-panel";
 import { ManualAssessmentPanel } from "./manual-assessment";
 import { SavedOffersPanel } from "./saved-offers";
 import { MapIcon, ResearchMapPanel, ResearchReport } from "./research-preview";
@@ -27,7 +28,10 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
   const [creation, setCreation] = useState(false);
   const [focusThread, setFocusThread] = useState("");
   const [creationProblem, setCreationProblem] = useState("");
-  const [view, setView] = useState<View>("chat");
+  const [view, setView] = useState<View>("catalog");
+  const [pendingPrompt, setPendingPrompt] = useState<{
+    id: string; text: string; attachedListing?: AttachedListingRef;
+  } | null>(null);
   const [drawer, setDrawer] = useState<Panel | null>(null);
   const [closedPanels, setClosedPanels] = useState<Panel[]>([]);
   const [threadFilter, setThreadFilter] = useState("");
@@ -45,6 +49,7 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
   const account = session.account;
   const accountName = session.display_name ?? (account === "an" ? "An" : "Bình");
   const selectedKey = "homematch-selected-thread:" + account;
+  const viewKey = "homematch-view:" + account;
   const layoutKey = "homematch-panels:" + account;
   const {
     conversations, visibleConversations, queryText, filter, searching, matching, threadId, thread, entry, search,
@@ -77,9 +82,13 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
     setClosedPanels((["navigation", "profile"] as const).filter(panel => layout?.includes(panel)));
     const lastThread = tabStorage.getItem(selectedKey);
     if (lastThread) setSelected(lastThread);
+    const savedView = tabStorage.getItem(viewKey);
+    if (savedView === "chat" || savedView === "catalog" || savedView === "saved") {
+      setView(savedView);
+    }
     setLayoutReady(true);
     return () => query.removeEventListener("change", update);
-  }, [layoutKey, selectedKey]);
+  }, [layoutKey, selectedKey, viewKey]);
 
   useEffect(() => {
     if (selected && thread.error instanceof ApiError && [403, 404].includes(thread.error.httpStatus)) {
@@ -95,10 +104,17 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
     setSelected(id);
   }
 
+  function rememberView(next: View) {
+    if (next === "chat" || next === "catalog" || next === "saved") {
+      tabStorage.setItem(viewKey, next);
+    }
+  }
+
   function selectThread(id: string, focus = false) {
     setFocusThread(focus ? id : "");
     navigation.current++;
     rememberThread(id);
+    rememberView("chat");
     setSelectedPin(null);
     setPinFocus(null);
     setScope("EFFECTIVE");
@@ -121,9 +137,56 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
     if (desktop && (next === "review" || next === "defaults" || next === "assessment" || next === "research")) {
       setPanel("profile", true);
     }
+    rememberView(next);
     setView(next);
     setDrawer(!desktop && ["review", "defaults", "assessment", "research"].includes(next) ? "profile" : null);
     setCreationProblem("");
+  }
+
+  async function ensureSearch(): Promise<string | undefined> {
+    if (search) return search;
+    if (createBusy.current) return undefined;
+    createBusy.current = true;
+    try {
+      await client.cancelQueries({ queryKey: ["conversations", account] });
+      const created = await api<Conversation>("/conversations", {
+        expectedAccount: account, method: "POST", body: JSON.stringify({ title: "Cuộc trò chuyện mới" }),
+      });
+      client.setQueryData<{ conversations: Conversation[] }>(["conversations", account], previous => ({
+        conversations: [created, ...(previous?.conversations ?? []).filter(candidate => candidate.id !== created.id)],
+      }));
+      rememberThread(created.id);
+      void client.invalidateQueries({ queryKey: ["conversations", account] });
+      return created.search_id;
+    } catch {
+      await conversations.refetch();
+      return undefined;
+    } finally {
+      createBusy.current = false;
+    }
+  }
+
+  async function openAiAssistant(handoff?: string | AiHandoffPayload) {
+    if (typeof handoff === "string") {
+      if (handoff.trim()) {
+        setPendingPrompt({ id: crypto.randomUUID(), text: handoff.trim() });
+      }
+    } else if (handoff && handoff.prompt.trim()) {
+      setPendingPrompt({
+        id: crypto.randomUUID(),
+        text: handoff.prompt.trim(),
+        attachedListing: handoff.attachedListing,
+      });
+    }
+    openView("chat");
+  }
+
+  async function openSavedView() {
+    if (!search) {
+      const createdSearch = await ensureSearch();
+      if (!createdSearch) return;
+    }
+    openView("saved");
   }
 
   function returnFromHistory() {
@@ -167,6 +230,8 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
     const navigationAtStart = navigation.current;
     // Pin the current chat before the list is reordered by the create response.
     if (!selected && threadId) setSelected(threadId);
+    rememberView("chat");
+    setView("chat");
     setCreation(true);
     setCreationProblem("");
     setThreadFilter("");
@@ -268,7 +333,9 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
         </div>
       </div>;
 
-  return <BackLayer.Provider value={registerLayer}><div className="workspace" data-tone={appearance.tone} data-navigation={desktop && leftOpen} data-profile={desktop && rightOpen}
+  return <BackLayer.Provider value={registerLayer}><div className="workspace" data-tone={appearance.tone}
+    data-reduced-transparency={appearance.reducedTransparency ? "true" : undefined}
+    data-navigation={desktop && leftOpen} data-profile={desktop && rightOpen}
     data-research-map={desktop && rightOpen && showMap}>
     <header className="topbar">
       <div className="topbar-actions">
@@ -278,14 +345,42 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <rect x="3.5" y="5" width="17" height="14" rx="2" /><path d="M9 5v14" />
           </svg>
-          <span>Chat</span>
+          <span>Menu</span>
         </button>
         <div className="brand"><Mark /><span>HomeMatch</span></div>
       </div>
+      <nav className="topbar-pillars" aria-label="Điều hướng chính">
+        <button
+          type="button"
+          className={"pillar-tab" + (view === "catalog" ? " is-active" : "")}
+          aria-current={view === "catalog" ? "page" : undefined}
+          onClick={() => openView("catalog")}
+        >
+          Phòng có sẵn
+        </button>
+        <button
+          type="button"
+          className={"pillar-tab pillar-ai" + (!management ? " is-active" : "")}
+          aria-current={!management ? "page" : undefined}
+          onClick={() => void openAiAssistant()}
+        >
+          <MascotMiu size={20} state={chat.waiting ? "search" : "idle"} />
+          <span>Trợ lý Miu AI</span>
+        </button>
+        <button
+          type="button"
+          className={"pillar-tab" + (view === "saved" ? " is-active" : "")}
+          aria-current={view === "saved" ? "page" : undefined}
+          onClick={() => void openSavedView()}
+        >
+          Đã lưu &amp; F04
+        </button>
+      </nav>
       {desktop && heading}
       <div className="topbar-actions">
         {desktop && !leftOpen && <button className="button secondary topbar-create" data-create-thread onClick={() => void newConversation()}
           disabled={creation || !hasList}>Chat mới</button>}
+        {appearance.transparencyControl}
         {appearance.control}
         {showProfile && <button type="button" className="button panel-toggle" aria-label={showMap ? "Bản đồ" : "Nhu cầu"}
           aria-haspopup={desktop ? undefined : "dialog"} aria-expanded={rightOpen} aria-controls="profile-panel"
@@ -317,22 +412,26 @@ export function Dashboard({ session, onLogout, updateSession }: { session: Sessi
         else void newConversation(true);
       }} account={account} threadId={threadId} thread={thread.data} versions={effective.data?.versions} chat={chat} onOpenResearch={(id,region) => {
         if (search) { setSelectedJob({search, id, region}); openView("assessment"); }
-      }} onReview={() => openView("review")}
+      }} onReview={() => openView("review")} onOpenCatalog={() => openView("catalog")} onOpenSaved={() => void openSavedView()}
+        prefillPrompt={pendingPrompt} onConsumePrefill={() => setPendingPrompt(null)}
         problem={creationProblem} threadError={thread.isError && !thread.data} onRetryThread={() => void thread.refetch()}
         loading={!hasList && !conversations.isError || !!threadId && thread.isPending}
         researchUpdate={activeResearch?.cursor}
         research={activeResearch && <ResearchReport run={activeResearch} selectedId={selectedPin}
           onOpenMap={() => openView("research")} onShowOnMap={showOnMap}
           onStop={stopResearchPreview} />}
-        hidden={management} focusThread={focusThread} creation={creation} canCreate={hasList} onFirstMessage={async content => {
+        hidden={management} focusThread={focusThread} creation={creation} canCreate={hasList} onFirstMessage={async (content, attachedListingId) => {
           const created = await newConversation();
-          return !!created && chat.submitTo(created.id, created.search_id, content);
+          return !!created && chat.submitTo(created.id, created.search_id, content, attachedListingId);
         }} />
       {view === "history" && search && <HistoryPanel key={search} account={account} search={search} fields={fields.data?.fields ?? []}
         onSave={(receipt, target) => reconcile(receipt, target)} />}
       {view === "privacy" && <MemorySettings account={account} guest={session.guest} />}
       {view === "catalog" && <CatalogPanel key={account + "/" + (search || "all")} account={account}
-        searchId={search || undefined} versions={effective.data?.versions} onOpenSaved={() => openView("saved")} />}
+        searchId={search || undefined} versions={effective.data?.versions}
+        onOpenSaved={() => void openSavedView()}
+        onOpenAi={(prompt) => void openAiAssistant(prompt)}
+        onEnsureSearch={ensureSearch} />}
       {view === "saved" && search && <SavedOffersPanel key={account + "/" + search} account={account} searchId={search}
         fields={fields.data?.fields ?? []} versions={effective.data?.versions} />}
     </main>

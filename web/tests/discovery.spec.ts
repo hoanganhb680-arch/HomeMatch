@@ -40,6 +40,8 @@ test("guest keeps the same search through registration, revocation and one-use r
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto("/");
   await page.getByRole("button", { name: "Tiếp tục với tư cách khách" }).click();
+  await expect(page.locator(".catalog-panel")).toBeVisible();
+  await page.getByRole("button", { name: /Sang Chatbot tư vấn/ }).click();
   const explore = page.getByRole("button", { name: "Khám phá phòng trọ" });
   await expect(explore).toBeVisible();
   const creating = page.waitForResponse(

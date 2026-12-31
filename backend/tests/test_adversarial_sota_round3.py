@@ -232,14 +232,17 @@ def test_minimax_regret_scale_invariant_cohort_and_property_fuzzing():
         profile,
         DecisionScenario(occupants=2, budget_cap_vnd=25_000_000, cost_scope="TOTAL_COST"),
     )
+    # 1. Cross-segment immunity (HomeMatch 2.0 E02): two 4M boarding rooms must NOT extrapolate
+    #    linear rent ratios onto a 20M 90m² commercial apartment; the apartment uses physical
+    #    COMPONENT priors (EVN 5-tier + building management fee), while a same-segment 4.1M room
+    #    smoothly refines via EMPIRICAL_BAYES.
     pent_q = next(
         q
         for q in scaled_res["questions"]
         if q["saved_id"] == "pent-20m" and q["field"] == "utilities_vnd"
     )
-    assert pent_q["bounds_source"] == "COHORT"
-    assert pent_q["probe_bounds_vnd"][0] >= 2_800_000
-    assert pent_q["probe_bounds_vnd"][1] >= 3_800_000
+    assert pent_q["bounds_source"] == "COMPONENT"
+    assert 1_500_000 <= pent_q["probe_bounds_vnd"][0] < pent_q["probe_bounds_vnd"][1] <= 3_500_000
 
     # 2. 25 randomized multi-tier scenarios: verify Minimax Regret non-negativity, valid choice,
     #    and strict permutation invariance.

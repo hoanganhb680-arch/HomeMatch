@@ -100,7 +100,6 @@ test("F05 Catalog adversarial fault injection: 503 outage shows Retry and zero p
   page.on("pageerror", (err) => pageErrors.push(err.message));
 
   await page.setViewportSize({ width: 1280, height: 800 });
-  await signInFromHome(page);
 
   let failCatalog = true;
   await page.route("**/api/v1/catalog/listings*", (route) => {
@@ -114,12 +113,15 @@ test("F05 Catalog adversarial fault injection: 503 outage shows Retry and zero p
     return route.continue();
   });
 
+  await signInFromHome(page);
   await page.getByRole("button", { name: "Kho phòng sẵn có" }).first().click();
   const panel = page.locator(".catalog-panel");
   await expect(panel.getByRole("alert")).toContainText("Kho phòng đang bảo trì.");
+  const retryBtn = panel.getByRole("button", { name: "Thử lại" });
+  await expect(retryBtn).toBeVisible();
 
   failCatalog = false;
-  await panel.getByRole("button", { name: "Thử lại" }).click();
+  await retryBtn.click();
   await expect(panel.getByRole("alert")).toHaveCount(0);
   expect(pageErrors).toEqual([]);
 });

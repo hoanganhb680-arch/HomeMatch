@@ -908,8 +908,25 @@ async def scheduled_search(ceiling, area, document, on_source, engine, hooks, ab
         "schedule",
     }:
         raise ValueError("Unsupported research configuration")
+    from .outbound_http import extract_host, safe_async_client
+
     search = Search(ceiling, area, document, engine, hooks, ablate)
-    async with httpx.AsyncClient(timeout=6) as client:
+    trusted_internal = frozenset(
+        host
+        for host in (
+            extract_host(os.getenv("F02_WEB_SEARCH_URL")),
+            extract_host(os.getenv("F02_PHOTON_URL")),
+            extract_host(os.getenv("F02_VALHALLA_URL")),
+            extract_host(os.getenv("F02_INVENTORY_PUBLIC_URL")),
+        )
+        if host and (host in {"searxng", "localhost", "127.0.0.1"} or "." not in host)
+    )
+    allow_loopback = bool(os.getenv("F02_PORTAL_LOCAL_PORT"))
+    async with safe_async_client(
+        timeout=6,
+        allow_loopback=allow_loopback,
+        trusted_internal_hosts=trusted_internal or None,
+    ) as client:
         return await search.run(
             PublisherReads(
                 client,

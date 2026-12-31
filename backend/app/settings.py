@@ -10,6 +10,15 @@ class Settings:
             "postgresql+psycopg://homematch:homematch-local-only@localhost:5432/homematch",
         )
     )
+    redis_url: str | None = field(
+        default_factory=lambda: os.getenv("REDIS_URL") or None, repr=False
+    )
+    ai_gateway_base_url: str | None = field(
+        default_factory=lambda: os.getenv("AI_GATEWAY_BASE_URL") or None
+    )
+    multi_agent_v2: bool = field(
+        default_factory=lambda: os.getenv("HOMEMATCH_MULTI_AGENT_V2", "1") == "1"
+    )
     auth_origin: str = field(
         default_factory=lambda: os.getenv("AUTH_ORIGIN", "http://localhost:3030")
     )
@@ -113,6 +122,18 @@ class Settings:
     )
     catalog_sync_rate_limit_max: int = field(
         default_factory=lambda: max(0, int(os.getenv("CATALOG_SYNC_RATE_LIMIT_MAX", "30")))
+    )
+    vietmap_api_key: str | None = field(
+        default_factory=lambda: os.getenv("VIETMAP_API_KEY") or None, repr=False
+    )
+    trackasia_api_key: str | None = field(
+        default_factory=lambda: os.getenv("TRACKASIA_API_KEY") or None, repr=False
+    )
+    f05_reranker_enabled: bool = field(
+        default_factory=lambda: os.getenv("F05_RERANKER_ENABLED", "0") == "1"
+    )
+    f05_visual_dedup_dino: bool = field(
+        default_factory=lambda: os.getenv("F05_VISUAL_DEDUP_DINO", "0") == "1"
     )
 
     def selected_memory_provider(self) -> str:

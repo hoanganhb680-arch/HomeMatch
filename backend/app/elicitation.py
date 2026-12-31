@@ -7,6 +7,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field
 
 from .domain import FIELD_POLICIES, contains_quote
+from .grounding_v2 import select_high_infogain_fields
 
 CORE = (("location.area", "location.anchor"), ("budget.target", "budget.max"), ("property_type",))
 SEARCH_QUESTION_DIRECTIVES = {"REQUEST_SEARCH", "CONTINUE_SEARCH"}
@@ -144,6 +145,15 @@ def eligible(profile, state, *, include_defaults=True):
         profile, include_defaults=include_defaults
     )
     return {k for k, p in FIELD_POLICIES.items() if p.priority != "LEARNED" and k not in excluded}
+
+
+def rank_eligible_by_infogain(
+    candidate_fields: list[str] | set[str],
+    inventory_rows: list[dict],
+) -> list[str]:
+    """Order eligible fields by Shannon Entropy over active F05 inventory, skipping near-constant ones."""
+    scored = select_high_infogain_fields(list(candidate_fields), inventory_rows)
+    return [row["field"] for row in scored if not row["low_infogain_skip"]]
 
 
 def current_dialogue_state(profile, state):

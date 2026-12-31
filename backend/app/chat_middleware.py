@@ -1,7 +1,6 @@
 """Context, model-call budget and staged MCP operations for one preference turn."""
 
 import asyncio
-import json
 import time
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
@@ -17,6 +16,7 @@ from openai import APIConnectionError, InternalServerError, RateLimitError
 from sqlalchemy import or_, select
 
 from .chat import FINAL_RESERVE, MAX_MODEL_HTTP_ATTEMPTS, BudgetExceeded
+from .chat_prompts import canonical_json
 from .db import Message
 from .domain import open_conditions
 from .elicitation import control, current_dialogue_state, eligible
@@ -27,7 +27,7 @@ active_turn = ContextVar("homematch_active_turn")
 
 
 def packed(value):
-    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    return canonical_json(value)
 
 
 def profile_data(profile):
@@ -174,6 +174,8 @@ def _with_profile(request, turn, gemini: bool):
         del context["eligible_question_fields_if_resumed"]
     if gemini and getattr(turn, "trial_options", None):
         context["available_trials"] = turn.trial_options
+    if getattr(turn, "attached_listing_untrusted", None):
+        context["attached_listing_untrusted"] = turn.attached_listing_untrusted
     # Inject untrusted context as a data message only. The checkpoint stores the short
     # dialogue and paired tool exchanges, not an extra copy of long-term memory.
     messages = list(request.messages)

@@ -14,6 +14,7 @@ from .chat_completion import complete_turn
 from .chat_research import ChatResearch, ResearchError, interrupt_search, visible_research
 from .coordinator import ACTIVE
 from .db import (
+    CatalogListing,
     Message,
     Privacy,
     Receipt,
@@ -99,6 +100,7 @@ class Turn:
         self.memory_facts = []
         self.trial_source: str | None = None
         self.trial_options: list[dict] = []
+        self.attached_listing_untrusted: dict | None = None
 
     def remaining(self):
         remaining = self.deadline - time.time() - FINAL_RESERVE
@@ -294,16 +296,33 @@ class ChatRuntime:
             if run.cancelled or run.status != "RUNNING":
                 raise BudgetExceeded("cancelled")
             run.counters = dict(turn.counters)
+            attached_id = (run.execution or {}).get("attached_listing_id")
             if checkpoint:
-                run.execution = checkpoint
+                run.execution = (
+                    {**checkpoint, "attached_listing_id": attached_id}
+                    if attached_id
+                    else checkpoint
+                )
             elif kind == "tool.finished":
-                run.execution = {"next": "DECIDE"}
+                run.execution = (
+                    {"next": "DECIDE", "attached_listing_id": attached_id}
+                    if attached_id
+                    else {"next": "DECIDE"}
+                )
             if kind:
                 self.event(db, run, kind, payload)
                 self.report_receipts(db, run)
 
     async def start(
-        self, owner, thread_id, request_id, content, *, parent_deadline=None, parent_usage=None
+        self,
+        owner,
+        thread_id,
+        request_id,
+        content,
+        *,
+        parent_deadline=None,
+        parent_usage=None,
+        attached_listing_id=None,
     ):
         """Parent limits can only be supplied by trusted runtime callers, outside HTTP inputs."""
         deadline = time.time() + DEADLINE_SECONDS
@@ -328,7 +347,14 @@ class ChatRuntime:
             ):
                 raise ValueError("invalid parent budget")
             counters[key] = consumed
-        signature = fingerprint(content)
+        signature = (
+            fingerprint([content, attached_listing_id])
+            if attached_listing_id
+            else fingerprint(content)
+        )
+        execution_state = {"next": "F01"}
+        if attached_listing_id:
+            execution_state["attached_listing_id"] = attached_listing_id
         with self.sessions.begin() as db:
             lock_account(db, owner)
             thread = self.owned_thread(db, owner, thread_id)
@@ -361,7 +387,7 @@ class ChatRuntime:
                 owner_id=owner,
                 fingerprint=signature,
                 status="RUNNING",
-                execution={"next": "F01"},
+                execution=execution_state,
                 deadline=deadline,
                 counters=counters,
             )
@@ -703,6 +729,7 @@ class ChatRuntime:
             )
 
         db.add(answer)
+        has_external_attachment = bool((run.execution or {}).get("attached_listing_id"))
         self.memory.enqueue_turn(
             db,
             run.owner_id,
@@ -710,6 +737,7 @@ class ChatRuntime:
             source,
             answer,
             accepted_revision=run.memory_consent_revision,
+            untrusted_external=has_external_attachment,
         )
         run.status = status
         run.counters = counters
@@ -754,15 +782,38 @@ class ChatRuntime:
                 asyncio.timeout(max(0, run.deadline - time.time() - FINAL_RESERVE)),
                 self.capacity,
             ):
+                attached_listing = None
                 with self.sessions.begin() as db:
-                    if not self.coordinator.claim_turn(db, run_id):
+                    pre = db.get(Run, run_id)
+                    attached_id = (pre.execution or {}).get("attached_listing_id") if pre else None
+                    if not self.coordinator.claim_turn(db, run_id, attached_listing_id=attached_id):
                         return
+                    db.expire(pre)
                     run = db.get(Run, run_id)
                     thread = self.owned_thread(db, run.owner_id, run.thread_id)
                     source = db.scalar(
                         select(Message).where(Message.run_id == run_id, Message.role == "user")
                     )
+                    if attached_id:
+                        row = db.get(CatalogListing, attached_id)
+                        if row is not None and row.expires_at > time.time():
+                            attached_listing = {
+                                "provenance": "untrusted_external",
+                                "id": row.id,
+                                "source": row.source,
+                                "title": row.title,
+                                "address": row.address,
+                                "region": row.region,
+                                "district": row.district,
+                                "ward": row.ward,
+                                "property_type": row.property_type,
+                                "rent_vnd": row.rent_vnd,
+                                "room_fee_vnd": row.room_fee_vnd,
+                                "person_fee_vnd": row.person_fee_vnd,
+                                "floor_area_m2": row.floor_area_m2,
+                            }
                 turn = Turn(self, run, source, thread, None)
+                turn.attached_listing_untrusted = attached_listing
                 turn.counters["queue_delay_ms"] = round((time.time() - run.created_at) * 1000, 2)
                 # A queued turn belongs to the mode that accepted it. A restarted
                 # process must never send fixture data to a provider or substitute

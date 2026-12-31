@@ -209,6 +209,26 @@ export function SavedOffersPanel({
 
       {problem && <p className="alert" role="alert">{problem}</p>}
 
+      {!adding && (
+        <div className="start-anywhere-bar" role="region" aria-label="Dán nhanh bài đăng Facebook hoặc Zalo">
+          <div className="start-anywhere-copy">
+            <span className="start-anywhere-pill">Start Anywhere</span>
+            <span>Dán bài đăng Facebook, tin nhắn Zalo hoặc link bất kỳ để AI tự bóc tách tiền thuê &amp; phí ẩn.</span>
+          </div>
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => {
+              setAdding(true);
+              setProblem("");
+              setManualRequestId(crypto.randomUUID());
+            }}
+          >
+            Dán tin soi phí →
+          </button>
+        </div>
+      )}
+
       {adding && (
         <form className="saved-manual-form" onSubmit={submitManual}>
           <h3>Thêm phòng từ nguồn ngoài</h3>

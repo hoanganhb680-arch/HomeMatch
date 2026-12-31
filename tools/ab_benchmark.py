@@ -13,21 +13,31 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BACKEND = ROOT / "backend"
-if str(BACKEND) not in sys.path:
-    sys.path.insert(0, str(BACKEND))
+TOOLS = ROOT / "tools"
+for _p in (str(BACKEND), str(TOOLS)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
-from app.ab_eval import render_markdown_report, run_ab_benchmark
 from app.decision_support import UncertaintyPolicy
 from app.settings import Settings
+from evals.ab_eval import render_markdown_report, run_ab_benchmark
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run reproducible HomeMatch A/B/C H1-H3 benchmark")
-    parser.add_argument(
-        "--output-md", type=Path, default=None, help="Optional path to save Markdown summary"
+    parser = argparse.ArgumentParser(
+        description="Run reproducible HomeMatch A/B/C H1-H3 benchmark"
     )
     parser.add_argument(
-        "--output-json", type=Path, default=None, help="Optional path to save raw JSON metrics"
+        "--output-md",
+        type=Path,
+        default=None,
+        help="Optional path to save Markdown summary",
+    )
+    parser.add_argument(
+        "--output-json",
+        type=Path,
+        default=None,
+        help="Optional path to save raw JSON metrics",
     )
     args = parser.parse_args(argv)
 

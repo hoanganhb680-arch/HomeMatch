@@ -373,3 +373,182 @@
   .main-panel:has(.lakeside) .composer { margin-top: 6px; width: 100%; }
   .main-panel:has(.chat-empty) .main-heading { padding-bottom: 0; }
 }
+
+/* 3-Pillar Topbar Navigation, Miu AI Agent Stages, Restrained Liquid Glass & Reduced Transparency */
+.topbar-pillars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--soft) 80%, var(--paper));
+  border: 1px solid var(--border);
+  flex: none;
+}
+.pillar-tab {
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pillar-tab:hover { color: var(--ink); background: color-mix(in srgb, var(--paper) 65%, transparent); }
+.pillar-tab.is-active {
+  background: var(--paper);
+  color: var(--primary-dark);
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--border));
+  box-shadow: 0 2px 6px rgb(35 17 75 / .08);
+  font-weight: 700;
+}
+.pillar-tab.pillar-ai {
+  background: linear-gradient(110deg, var(--primary-hover), var(--primary));
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgb(80 55 172 / .28);
+  font-weight: 700;
+}
+.pillar-tab.pillar-ai:hover {
+  background: linear-gradient(110deg, var(--primary-dark), var(--primary-hover));
+  color: #ffffff;
+}
+.pillar-tab.pillar-ai.is-active {
+  background: linear-gradient(110deg, var(--primary-hover), var(--primary));
+  color: #ffffff;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent), 0 4px 14px rgb(80 55 172 / .34);
+}
+.topbar .transparency-button {
+  color: var(--muted);
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+}
+.topbar .transparency-button:hover,
+.topbar .transparency-button[aria-pressed=true] {
+  background: var(--soft);
+  color: var(--primary-dark);
+}
+@media (max-width: 900px) {
+  .topbar-pillars { display: none; }
+}
+
+.message-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.message.user .message-head { justify-content: flex-end; }
+.agent-stage-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.stage-chip {
+  min-height: 28px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--paper);
+  font-size: .72rem;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+.stage-chip.stage-ok { border-color: color-mix(in srgb, #0b6e69 36%, var(--border)); color: #085752; }
+.stage-chip.stage-run { background: var(--important-bg); color: var(--important-ink); }
+.stage-chip:hover { background: var(--soft); }
+.workspace[data-tone=night] .stage-chip.stage-ok { color: #8de2be; border-color: #2f5b4e; }
+
+.chat-quick-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+@media (max-height: 620px) {
+  .chat-quick-bar { display: none; }
+}
+
+/* Restrained Liquid Glass Composer (only when browser supports it & reduced transparency is off) */
+@supports (backdrop-filter: blur(12px)) {
+  .workspace:not([data-reduced-transparency=true]) .main-panel .composer {
+    background: color-mix(in srgb, var(--paper) 84%, transparent);
+    backdrop-filter: blur(12px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .72), 0 8px 24px rgb(54 35 90 / .08);
+  }
+  .workspace[data-tone=night]:not([data-reduced-transparency=true]) .main-panel .composer {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 10px 28px rgb(10 6 26 / .32);
+  }
+}
+
+.workspace[data-reduced-transparency=true] .topbar,
+.workspace[data-reduced-transparency=true] .main-panel .composer,
+.workspace[data-reduced-transparency=true] .isochrone-toolbar,
+.workspace[data-reduced-transparency=true] .scene-change {
+  backdrop-filter: none !important;
+  background: var(--paper) !important;
+}
+
+.mascot-miu { flex: 0 0 auto; display: block; }
+
+.attached-listing-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  font-size: 0.84rem;
+}
+.attached-listing-tag {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 0.74rem;
+}
+.attached-listing-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.attached-listing-remove {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+}
+
+.legal-risk-banner {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #d97706;
+  border-left: 4px solid #b45309;
+  background: rgba(217, 119, 6, 0.1);
+  color: var(--ink);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.legal-risk-banner p {
+  margin: 4px 0 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-miu { transition: transform 180ms var(--motion-arrive); }
+  .pillar-ai:hover .mascot-miu, .miu-floating-fab:hover .mascot-miu { transform: translateY(-1px) scale(1.05); }
+}

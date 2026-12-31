@@ -1,9 +1,8 @@
 import os
 
 import pytest
-
-from tools.f02_discovery_trial import trial_sources
-from tools.f02_review_sample import review_sample, summarize
+from tools.f02_eval.f02_discovery_trial import trial_sources
+from tools.f02_eval.f02_review_sample import review_sample, summarize
 
 
 def test_inventory_runs_require_explicit_mode_and_workspace_settings(monkeypatch):

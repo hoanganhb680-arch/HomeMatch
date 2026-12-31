@@ -1,8 +1,10 @@
 import { useChatDraft } from "./chat-drafts";
 import { Icon } from "./interface-icon";
+import { MascotMiu } from "./mascot-miu";
 import { Neighborhood } from "./neighborhood";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ChatResearchResult } from "./chat-research-result";
+import type { AttachedListingRef } from "./catalog-panel";
 import type { Message, Thread, Versions } from "./contracts";
 import { isResearchActive } from "./research-job";
 import type { useChat } from "./use-chat";
@@ -36,14 +38,28 @@ const WelcomeScene = memo(function WelcomeScene({onExplore,disabled}:{onExplore:
 });
 
 export function ConversationPane({ account, threadId, thread, versions, chat, hidden, loading, focusThread, creation, canCreate, problem,
-  threadError, onRetryThread, onFirstMessage, onReview, onOpenResearch, onExplore, research, researchUpdate }: {
+  threadError, onRetryThread, onFirstMessage, onReview, onOpenResearch, onExplore, onOpenCatalog, onOpenSaved,
+  prefillPrompt, onConsumePrefill, research, researchUpdate }: {
   account: string; threadId: string; thread?: Thread; versions?: Versions; chat: ReturnType<typeof useChat>; hidden: boolean;
   loading: boolean; focusThread: string; creation: boolean; canCreate: boolean; problem: string; threadError: boolean;
-  onExplore: () => void; onOpenResearch: (id: string, region?: string) => void; onReview: () => void; onRetryThread: () => void; onFirstMessage: (content: string) => Promise<boolean>;
+  onExplore: () => void; onOpenResearch: (id: string, region?: string) => void; onReview: () => void;
+  onOpenCatalog?: () => void; onOpenSaved?: () => void;
+  prefillPrompt?: { id: string; text: string; attachedListing?: AttachedListingRef } | null; onConsumePrefill?: () => void;
+  onRetryThread: () => void; onFirstMessage: (content: string, attachedListingId?: string) => Promise<boolean>;
   research?: ReactNode; researchUpdate?: number;
 }) {
   const {draft, write, flush} = useChatDraft(account, threadId);
+  const [attachedListing, setAttachedListing] = useState<AttachedListingRef | null>(null);
   const {rejected, removeRejected} = chat;
+  const lastAppliedPrefill = useRef("");
+  useLayoutEffect(() => {
+    if (!prefillPrompt || prefillPrompt.id === lastAppliedPrefill.current || hidden) return;
+    lastAppliedPrefill.current = prefillPrompt.id;
+    write(prefillPrompt.text);
+    setAttachedListing(prefillPrompt.attachedListing ?? null);
+    onConsumePrefill?.();
+    requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }));
+  }, [prefillPrompt, hidden, write, onConsumePrefill]);
   useLayoutEffect(() => {
     if (!rejected || draft) return;
     write(rejected.content);
@@ -173,9 +189,11 @@ export function ConversationPane({ account, threadId, thread, versions, chat, hi
     event.preventDefault();
     const content = draft.trim();
     if (!ready || !content) return;
-    const sent = threadId ? chat.submit(content) : await onFirstMessage(content);
+    const attachedId = attachedListing?.id;
+    const sent = threadId ? chat.submit(content, attachedId) : await onFirstMessage(content, attachedId);
     if (sent) {
       write("");
+      setAttachedListing(null);
       autofollow();
     }
   }
@@ -201,7 +219,7 @@ export function ConversationPane({ account, threadId, thread, versions, chat, hi
           <span className="message-by">Bạn</span><p>{chat.currentDraft.content}</p>
         </article>}
         {chat.waiting && <article className="message assistant">
-          <span className="message-by">HomeMatch</span><p className={chat.text ? undefined : "work-status"}>{chat.text || "Đang xử lý…"}</p>
+          <span className="message-by"><MascotMiu size={20} state="search" /> HomeMatch</span><p className={chat.text ? undefined : "work-status"}>{chat.text || "Đang xử lý…"}</p>
         </article>}
         {thread?.id === threadId && thread.state?.pending_search?.interrupted &&
           messages.at(-1)?.role === "assistant" && !chat.waiting && !chat.canReconnect &&
@@ -219,6 +237,20 @@ export function ConversationPane({ account, threadId, thread, versions, chat, hi
       }}>{unreadUpdate === "message" ? "Tin nhắn mới" : "Kết quả tìm đã cập nhật"}</button>
     </div>}
     <form className="composer" onSubmit={send} hidden={hidden}>
+      {attachedListing && (
+        <div className="attached-listing-pill" role="status" aria-label="Phòng đính kèm để tham khảo">
+          <span className="attached-listing-tag">Dữ liệu ngoài · tham khảo</span>
+          <strong className="attached-listing-title">{attachedListing.title}</strong>
+          <button
+            type="button"
+            className="text-button attached-listing-remove"
+            onClick={() => setAttachedListing(null)}
+            aria-label="Gỡ phòng đính kèm"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       {rejected && <div className="retry">
         <div role="status">Tin chưa gửi<p style={{overflowWrap:"anywhere", maxHeight:"5em", overflow:"auto"}}>{rejected.content}</p></div>
         <button type="button" className="button secondary" onClick={() => removeRejected(rejected.requestId)}>Bỏ tin này</button>
@@ -246,6 +278,15 @@ export function ConversationPane({ account, threadId, thread, versions, chat, hi
         </div>
       </div>
     </form>
+    {!hidden && !chat.waiting && !messages.length && (
+      <div className="chat-quick-bar" aria-label="Gợi ý nhanh">
+        {onOpenCatalog && <button type="button" className="quick-chip" onClick={onOpenCatalog}>🏠 Xem kho phòng sẵn có</button>}
+        {onOpenSaved && <button type="button" className="quick-chip" onClick={onOpenSaved}>📋 Dán bài Facebook/Zalo soi phí</button>}
+        <button type="button" className="quick-chip" onClick={() => { write("Tìm studio Cầu Giấy tối đa 4,5 triệu trọn gói cả điện nước, đi xe máy dưới 15 phút."); composer.current?.focus(); }}>
+          ⚡ Thử mẫu: Studio Cầu Giấy ≤ 4,5tr
+        </button>
+      </div>
+    )}
   </>;
 }
 
@@ -254,15 +295,47 @@ const ChatTranscript = memo(function ChatTranscript({account, threadId, messages
   onReview: () => void; onOpenResearch: (id: string, region?: string) => void;
 }) {
   return <div role="log" aria-label="Cuộc trò chuyện" aria-live="polite" aria-relevant="additions">
-    {messages.map(message => <article key={message.id} className={"message " + message.role}>
-      <span className="message-by">{message.role === "user" ? "Bạn" : "HomeMatch"}</span><p>{message.text}</p>
-      {message.research && <ChatResearchResult account={account} threadId={threadId} message={message}
-        versions={versions} onOpen={onOpenResearch} />}
-      {message.role === "assistant" && typeof message.profile_written === "boolean" &&
-        <div className="message-outcome">
-          <span>{message.profile_written ? "Đã lưu thay đổi vào hồ sơ" : "Lượt này chưa thay đổi hồ sơ"}</span>
-          {message.profile_written && <button type="button" className="text-button" onClick={onReview}>Xem nhu cầu</button>}
-        </div>}
-    </article>)}
+    {messages.map(message => {
+      const hasStages = message.role === "assistant" && (message.profile_written || !!message.research);
+      const mascotState = message.research && isResearchActive(message.research.status)
+        ? "search"
+        : message.profile_written
+          ? "happy"
+          : "idle";
+      return <article key={message.id} className={"message " + message.role}>
+        <div className="message-head">
+          <span className="message-by">
+            {message.role === "assistant" && <MascotMiu size={20} state={mascotState} />}
+            {message.role === "user" ? "Bạn" : "HomeMatch"}
+          </span>
+          {hasStages && (
+            <div className="agent-stage-chips" aria-label="Trạng thái phối hợp tác tử">
+              {message.profile_written && (
+                <button type="button" className="stage-chip stage-ok" onClick={onReview}>
+                  ✓ Hồ sơ F01
+                </button>
+              )}
+              {message.research && (
+                <button
+                  type="button"
+                  className={"stage-chip " + (isResearchActive(message.research.status) ? "stage-run" : "stage-info")}
+                  onClick={() => message.research_job_id && onOpenResearch(message.research_job_id)}
+                >
+                  {isResearchActive(message.research.status) ? "⟳ Đang đọc nguồn F02" : "✓ Nguồn thật F02"}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <p>{message.text}</p>
+        {message.research && <ChatResearchResult account={account} threadId={threadId} message={message}
+          versions={versions} onOpen={onOpenResearch} />}
+        {message.role === "assistant" && typeof message.profile_written === "boolean" &&
+          <div className="message-outcome">
+            <span>{message.profile_written ? "Đã lưu thay đổi vào hồ sơ" : "Lượt này chưa thay đổi hồ sơ"}</span>
+            {message.profile_written && <button type="button" className="text-button" onClick={onReview}>Xem nhu cầu</button>}
+          </div>}
+      </article>;
+    })}
   </div>;
 });

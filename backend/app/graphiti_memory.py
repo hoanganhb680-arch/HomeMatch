@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 import re
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
@@ -9,14 +10,23 @@ from falkordb.asyncio import FalkorDB
 from google import genai
 from google.genai import types
 from google.genai.errors import APIError
+
+# Prevent graphiti_core's import-time load_dotenv() from polluting os.environ (e.g. MODEL_MODE).
+_env_before_graphiti = dict(os.environ)
 from graphiti_core import Graphiti
-from graphiti_core.cross_encoder.gemini_reranker_client import GeminiRerankerClient
+from graphiti_core.cross_encoder.gemini_reranker_client import (
+    GeminiRerankerClient,
+)
 from graphiti_core.driver.falkordb_driver import FalkorDriver
 from graphiti_core.embedder.gemini import GeminiEmbedder, GeminiEmbedderConfig
 from graphiti_core.llm_client.config import LLMConfig
 from graphiti_core.llm_client.gemini_client import GeminiClient
 from graphiti_core.nodes import EpisodeType, EpisodicNode
 from graphiti_core.search.search_filters import SearchFilters
+
+for _k in list(os.environ):
+    if _k not in _env_before_graphiti:
+        os.environ.pop(_k, None)
 
 from .memory import IngestionRejected
 

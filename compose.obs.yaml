@@ -1,0 +1,28 @@
+# Optional Observability Overlay (Arize Phoenix OTLP traces UI for 16 GB dev hosts)
+# Usage: docker compose -f compose.yaml -f compose.obs.yaml up -d
+services:
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    environment:
+      PHOENIX_WORKING_DIR: /phoenix-data
+    ports:
+      - "127.0.0.1:${PHOENIX_PORT:-6006}:6006"
+      - "127.0.0.1:${PHOENIX_GRPC_PORT:-4317}:4317"
+    volumes:
+      - phoenix-data:/phoenix-data
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:6006/healthz', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://phoenix:6006/v1/traces
+    depends_on:
+      phoenix:
+        condition: service_healthy
+
+volumes:
+  phoenix-data:

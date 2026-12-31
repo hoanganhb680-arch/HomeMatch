@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import time
 from contextlib import asynccontextmanager
 from typing import Literal
 from uuid import UUID, uuid4
@@ -18,6 +19,7 @@ from .chat import ChatError, ChatRuntime
 from .chat_research import ACTIVE, ResearchError
 from .db import Message, Run, Search, Thread, build_engine, lock_account, make_session_factory
 from .domain import Mutation, Versions, catalog
+from .durable_hitl import DurableHitlService, mount_hitl
 from .memory import MemoryConflict, MemoryService
 from .offer_questions import mount_questions
 from .personal_access import describe, mount_access
@@ -29,6 +31,7 @@ from .research_geo import mount_geo
 from .research_pilot import HanoiSearchRequest, PilotRequest
 from .saved_offers import SavedOfferService, mount_saved_offers
 from .settings import Settings
+from .telemetry import GenAITelemetry
 
 READ_SCOPE = Literal[
     "effective", "current_search", "persistent", "EFFECTIVE", "CURRENT_SEARCH", "PERSISTENT"
@@ -59,6 +62,7 @@ class ConversationInput(Input):
 class MessageInput(Input):
     request_id: UUID
     content: str = Field(min_length=1, max_length=4_000)
+    attached_listing_id: UUID | None = None
 
 
 class RestoreInput(Input):
@@ -86,6 +90,21 @@ class RefreshRequest(VersionCheck):
 
 class PrivacyInput(Input):
     memory_enabled: StrictBool
+
+
+class AgentOrchestrateInput(Input):
+    search_id: UUID
+    message: str = Field(min_length=1, max_length=4_000)
+    pasted_text: str | None = Field(default=None, max_length=12_000)
+    attached_listing_id: UUID | None = None
+
+
+class OAuthTokenExchangeInput(Input):
+    grant_type: Literal["authorization_code"] = "authorization_code"
+    code: str = Field(min_length=10, max_length=256)
+    client_id: str = Field(min_length=1, max_length=120)
+    code_verifier: str = Field(min_length=43, max_length=128)
+    resource: str = Field(min_length=1, max_length=512)
 
 
 def thread_view(row: Thread, search: Search, first_text: str | None = None) -> dict:
@@ -320,7 +339,13 @@ def _mount_conversations(
 
     @app.post("/v1/conversations/{thread_id}/messages:stream")
     async def message_stream(thread_id: UUID, body: MessageInput, owner: str = Depends(principal)):
-        run_id = await chat.start(owner, str(thread_id), str(body.request_id), body.content)
+        run_id = await chat.start(
+            owner,
+            str(thread_id),
+            str(body.request_id),
+            body.content,
+            attached_listing_id=str(body.attached_listing_id) if body.attached_listing_id else None,
+        )
         return StreamingResponse(
             chat.stream(run_id),
             media_type="text/event-stream",
@@ -518,21 +543,72 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     saved_offers = SavedOfferService(sessions, preferences, settings)
     catalog_service = CatalogService(sessions, preferences, saved_offers, settings)
     chat.research.on_report_completed = catalog_service.ingest_report
+    from .agents import MultiAgentOrchestrator
+    from .auth import record_security_event
+    from .mcp_auth import McpAuthError, protected_resource_metadata
+    from .mcp_tools import McpV2Bus
+    from .memory import ProceduralMemoryStore
+
+    def _audit(event: str, detail: dict):
+        record_security_event(sessions, event, detail=detail)
+
+    telemetry = GenAITelemetry()
+    procedural_memory = ProceduralMemoryStore()
+    orchestrator = MultiAgentOrchestrator(
+        preferences=preferences,
+        catalog=catalog_service,
+        saved_offers=saved_offers,
+        audit_hook=_audit,
+        telemetry=telemetry,
+    )
+    mcp_v2 = McpV2Bus(
+        sessions,
+        preferences,
+        catalog_service,
+        saved_offers,
+        settings,
+        audit_hook=_audit,
+        telemetry=telemetry,
+    )
 
     @asynccontextmanager
     async def lifespan(_):
         try:
-            async with chat.lifespan():
+            async with chat.lifespan(), mcp_v2.app.router.lifespan_context(mcp_v2.app):
                 yield
         finally:
             engine.dispose()
 
-    app = FastAPI(title="HomeMatch F01", version="1.1", lifespan=lifespan)
+    app = FastAPI(title="HomeMatch 2.0", version="2.0", lifespan=lifespan)
     app.state.sessions = sessions
     app.state.chat = chat
     app.state.memory = memory
+    app.state.procedural_memory = procedural_memory
+    app.state.telemetry = telemetry
     app.state.catalog = catalog_service
+    app.state.orchestrator = orchestrator
+    app.state.mcp_v2 = mcp_v2
+    # Mount specific `/mcp/v2` BEFORE `/mcp` so Starlette's prefix matcher never shadows `/mcp/v2`!
+    app.mount("/mcp/v2", mcp_v2.http_app)
     chat.mount_mcp(app)
+
+    @app.get("/.well-known/oauth-protected-resource")
+    def oauth_protected_resource():
+        return protected_resource_metadata(settings.auth_origin)
+
+    @app.post("/v1/oauth/token")
+    def oauth_token(body: OAuthTokenExchangeInput):
+        try:
+            return mcp_v2.authority.exchange_authorization_code(
+                code=body.code,
+                client_id=body.client_id,
+                code_verifier=body.code_verifier,
+                resource=body.resource,
+            )
+        except McpAuthError as exc:
+            headers = {"WWW-Authenticate": exc.www_authenticate} if exc.www_authenticate else None
+            raise HTTPException(exc.status_code, exc.detail, headers=headers) from None
+
     _register_middleware_and_errors(app, settings)
     principal = _make_principal(sessions, settings)
 
@@ -542,17 +618,59 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             db.execute(text("SELECT 1"))
         return {"status": "ok"}
 
-    mount_a2a(app, chat.research_a2a, principal, settings.auth_origin)
+    mount_a2a(
+        app,
+        chat.research_a2a,
+        principal,
+        settings.auth_origin,
+        signing_key=chat.mcp.key,
+        oauth_authority=mcp_v2.authority,
+    )
     mount_access(app, sessions, settings, principal)
     mount_questions(app, chat.research, principal, settings)
     _mount_auth(app, sessions, settings, principal)
     _mount_conversations(app, sessions, preferences, chat, principal)
     _mount_preferences(app, preferences, principal)
-    mount_geo(app, principal)
+    mount_geo(app, principal, settings=settings)
     _mount_research(app, preferences, chat, principal)
     mount_saved_offers(app, saved_offers, principal)
     mount_catalog(app, catalog_service, principal)
+    mount_hitl(app, DurableHitlService(sessions), principal)
     _mount_privacy(app, sessions, settings, memory, principal)
+
+    @app.get("/v1/observability/summary")
+    def observability_summary(_owner: str = Depends(principal)):
+        return telemetry.summary()
+
+    @app.post("/v1/agents/orchestrate")
+    async def orchestrate_agents(body: AgentOrchestrateInput, owner: str = Depends(principal)):
+        if preferences.read(owner, str(body.search_id)) is None:
+            raise HTTPException(403, "Bạn không có quyền truy cập đợt tìm nhà này.")
+        attached_listing = None
+        if body.attached_listing_id:
+            from .db import CatalogListing
+
+            with sessions() as db:
+                row = db.get(CatalogListing, str(body.attached_listing_id))
+                if row is not None and row.expires_at > time.time():
+                    attached_listing = {
+                        "id": row.id,
+                        "source": row.source,
+                        "title": row.title,
+                        "address": row.address,
+                        "rent_vnd": row.rent_vnd,
+                        "room_fee_vnd": row.room_fee_vnd,
+                        "person_fee_vnd": row.person_fee_vnd,
+                        "floor_area_m2": row.floor_area_m2,
+                    }
+        return await orchestrator.ainvoke(
+            owner_id=owner,
+            search_id=str(body.search_id),
+            user_message=body.message,
+            pasted_text=body.pasted_text,
+            attached_listing_untrusted=attached_listing,
+        )
+
     return app
 
 

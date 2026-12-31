@@ -5,7 +5,7 @@ import time
 from uuid import uuid4
 
 from fastapi import Depends, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 
@@ -15,11 +15,13 @@ from .auth import (
     PRIMARY_DEMO_ACCOUNT,
     SESSION_SECONDS,
     authenticate,
+    check_password_strength,
     hash_password,
     login,
     logout,
     new_session,
     password_matches,
+    record_security_event,
     token_hash,
 )
 from .db import (
@@ -59,6 +61,13 @@ class Registration(Credentials):
     @classmethod
     def canonical_name(cls, value):
         return value.lower()
+
+    @model_validator(mode="after")
+    def verify_password_strength(self):
+        issue = check_password_strength(self.password, username=self.account)
+        if issue:
+            raise ValueError(issue)
+        return self
 
 
 class Recovery(Registration):
@@ -182,6 +191,10 @@ def mount_access(app, sessions, settings, principal):
     limiter = SlidingWindowRateLimiter(
         max_requests=settings.auth_rate_limit_max,
         window_seconds=settings.auth_rate_limit_window_seconds,
+        redis_url=settings.redis_url,
+        audit_hook=lambda bucket, ip: record_security_event(
+            sessions, "RATE_LIMIT_EXCEEDED", client_ip=ip, detail={"bucket": bucket}
+        ),
     )
     app.state.auth_rate_limiter = limiter
 
@@ -221,7 +234,8 @@ def mount_access(app, sessions, settings, principal):
         handle = body.account
         if settings.demo_username is not None:
             handle = PRIMARY_DEMO_ACCOUNT if handle == settings.demo_username else None
-        result = login(sessions, handle, body.password)
+        client_ip = request.client.host if request.client else None
+        result = login(sessions, handle, body.password, client_ip=client_ip)
         if not result:
             raise HTTPException(401, "Tài khoản hoặc mật khẩu không đúng.")
         owner, token = result
@@ -268,6 +282,8 @@ def mount_access(app, sessions, settings, principal):
 
     @app.post("/v1/auth/recovery-code")
     def regenerate(body: Confirmation, request: Request, owner: str = Depends(principal)):
+        client_ip = request.client.host if request.client else None
+        denied_detail: dict | None = None
         with sessions.begin() as db:
             account, _ = current(db, owner, request)
             access = db.get(PersonalAccess, owner)
@@ -276,13 +292,26 @@ def mount_access(app, sessions, settings, principal):
                 or not access.username
                 or not password_matches(body.password, account.password_hash)
             ):
-                raise HTTPException(403)
-            return {"recovery_code": issue_code(access)}
+                denied_detail = {"has_personal_access": bool(access and access.username)}
+            else:
+                return {"recovery_code": issue_code(access)}
+        record_security_event(
+            sessions,
+            "AUTH_RECOVERY_CODE_DENIED",
+            actor_id=owner,
+            client_ip=client_ip,
+            detail=denied_detail,
+        )
+        raise HTTPException(403)
 
     @app.post("/v1/auth/recover")
     def recover(body: Recovery, request: Request):
         limiter.enforce("recover", request)
         anonymous(request)
+        client_ip = request.client.host if request.client else None
+        failed_actor: str | None = None
+        failed_known = False
+        succeeded = False
         with sessions.begin() as db:
             owner = db.scalar(
                 select(PersonalAccess.owner_id).where(PersonalAccess.username == body.account)
@@ -301,9 +330,21 @@ def mount_access(app, sessions, settings, principal):
                 ).rowcount
                 != 1
             ):
-                raise HTTPException(400, "Tên tài khoản hoặc mã khôi phục không đúng.")
-            account.password_hash = hash_password(body.password)
-            db.execute(delete(LoginSession).where(LoginSession.owner_id == owner))
+                failed_actor = owner
+                failed_known = bool(account)
+            else:
+                account.password_hash = hash_password(body.password)
+                db.execute(delete(LoginSession).where(LoginSession.owner_id == owner))
+                succeeded = True
+        if not succeeded:
+            record_security_event(
+                sessions,
+                "AUTH_RECOVERY_FAILED",
+                actor_id=failed_actor,
+                client_ip=client_ip,
+                detail={"known_account": failed_known},
+            )
+            raise HTTPException(400, "Tên tài khoản hoặc mã khôi phục không đúng.")
         return {"status": "SUCCESS"}
 
     @app.get("/v1/auth/sessions")

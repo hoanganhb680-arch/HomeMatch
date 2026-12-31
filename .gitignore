@@ -1,26 +1,38 @@
+# Environment & secrets
 .env
 .env.local
+.env.*.local
+
+# Python
 .venv/
 __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.py[cod]
 *.sqlite*
+.coverage
+coverage/
+
+# Node & Next.js
 node_modules/
 .next/
 next-env.d.ts
 *.tsbuildinfo
-~$*
+
+# Testing & Playwright
 .playwright/
 playwright-report/
 test-results/
+
+# OS, Editor & Temp
+.DS_Store
+Thumbs.db
+~$*
+*.log
 .superpowers/
 
-# Local per-listing evaluation data (addresses, prices and links to individual ads)
+# Local per-listing evaluation captures (never publish raw addresses/prices/URLs)
 reports/f02-research-engine/*/observations.jsonl
 reports/f02-research-engine/*/packet.jsonl
 reports/f02-research-engine/*/holdout-unseen.jsonl
 reports/f02-research-engine/*/review-sample.json
-
-# Local trial output with individual listing URLs
-reports/f02-lease-1225/portal2.jsonl

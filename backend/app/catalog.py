@@ -22,13 +22,15 @@ from fastapi import Depends, FastAPI, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import IntegrityError
 
 from .catalog_fixtures import fixture_catalog_leads as _fixture_catalog_leads
 from .catalog_fixtures import lead_from_catalog_row
-from .db import CatalogListing, SavedOffer, Search, lock_account, uid
+from .db import CatalogListing, SavedOffer, Search, lock_search, uid
+from .geo_providers import extract_geojson_geometry, point_in_geojson, postgis_covered_ids
+from .hybrid_search import embed_text_768, hybrid_rank_documents
 from .listing_evidence import Lead
 from .preferences import PreferenceService
 from .rate_limit import SlidingWindowRateLimiter
@@ -37,6 +39,7 @@ from .research_pilot import discover
 from .saved_offers import SavedOfferService
 from .settings import Settings
 from .source_registry import SourceRegistry, default_source_registry
+from .vn_admin_v2 import canonical_ward_2025, matches_bitemporal_area, normalize_province_2025
 
 logger = logging.getLogger("homematch.catalog")
 
@@ -149,6 +152,25 @@ class CatalogService:
                 lat = float(point.lat) if point is not None else None
                 lon = float(point.lon) if point is not None else None
                 offer_key = (lead.offer_id or _canonical_url(lead.url) or lead.url)[:512]
+                _, ward_2025 = canonical_ward_2025(
+                    lead.published_region,
+                    lead.published_district or lead.published_locality,
+                    lead.published_ward,
+                    address,
+                )
+                searchable_text = " ".join(
+                    part
+                    for part in (
+                        lead.title,
+                        address,
+                        lead.published_ward,
+                        ward_2025,
+                        lead.published_district or lead.published_locality,
+                        lead.published_region,
+                        lead.offer_excerpt,
+                    )
+                    if part
+                )
                 values = {
                     "id": uid(),
                     "unit_fingerprint": fp,
@@ -160,6 +182,7 @@ class CatalogService:
                     "region": lead.published_region or None,
                     "district": lead.published_district or lead.published_locality or None,
                     "ward": lead.published_ward or None,
+                    "ward_2025": ward_2025,
                     "property_type": lead.published_property_type or None,
                     "rent_vnd": lead.rent_vnd if lead.rent_vnd > 0 else None,
                     "room_fee_vnd": max(0, int(lead.room_fee_vnd or 0)),
@@ -169,6 +192,7 @@ class CatalogService:
                     "lon": lon,
                     "availability": lead.availability or "UNCONFIRMED",
                     "lead_snapshot": snapshot,
+                    "embedding_json": embed_text_768(searchable_text),
                     "observed_at": ts,
                     "expires_at": expires_at,
                     "updated_at": ts,
@@ -188,6 +212,9 @@ class CatalogService:
                             "region": func.coalesce(excluded.region, CatalogListing.region),
                             "district": func.coalesce(excluded.district, CatalogListing.district),
                             "ward": func.coalesce(excluded.ward, CatalogListing.ward),
+                            "ward_2025": func.coalesce(
+                                excluded.ward_2025, CatalogListing.ward_2025
+                            ),
                             "property_type": func.coalesce(
                                 excluded.property_type, CatalogListing.property_type
                             ),
@@ -201,6 +228,7 @@ class CatalogService:
                             "lon": func.coalesce(excluded.lon, CatalogListing.lon),
                             "availability": excluded.availability,
                             "lead_snapshot": excluded.lead_snapshot,
+                            "embedding_json": excluded.embedding_json,
                             "observed_at": excluded.observed_at,
                             "expires_at": excluded.expires_at,
                             "updated_at": excluded.updated_at,
@@ -224,6 +252,24 @@ class CatalogService:
                             if k not in {"id", "unit_fingerprint"} and v is not None:
                                 setattr(existing, k, v)
                         updated += 1
+
+            if dialect_name == "postgresql":
+                # Keep PostGIS `geom` synchronized with (lon, lat) inside a SAVEPOINT so
+                # ST_Covers queries always see newly upserted listings on PostgreSQL 17!
+                try:
+                    with db.begin_nested():
+                        db.execute(
+                            text(
+                                """
+                                UPDATE catalog_listings
+                                SET geom = ST_SetSRID(ST_MakePoint(lon, lat), 4326)
+                                WHERE lat IS NOT NULL AND lon IS NOT NULL
+                                  AND (geom IS NULL OR ST_X(geom) <> lon OR ST_Y(geom) <> lat)
+                                """
+                            )
+                        )
+                except Exception as err:  # noqa: BLE001 - safe fallback when PostGIS extension absent
+                    logger.debug("catalog_geom_sync_skipped err=%s", type(err).__name__)
 
             total_active = int(
                 db.scalar(
@@ -338,6 +384,8 @@ class CatalogService:
         q: str | None = None,
         region: str | None = None,
         district: str | None = None,
+        ward: str | None = None,
+        isochrone_geojson: str | None = None,
         property_type: str | None = None,
         min_rent: int | None = None,
         max_rent: int | None = None,
@@ -351,6 +399,7 @@ class CatalogService:
         profile_doc: dict | None = None
         versions: dict | None = None
         saved_by_key: dict[str, str] = {}
+        pg_covered: set[str] | None = None
 
         with self.sessions() as db:
             if search_id is not None:
@@ -371,6 +420,15 @@ class CatalogService:
                 ):
                     saved_by_key[saved.offer_key] = saved.id
 
+            if isochrone_geojson:
+                if extract_geojson_geometry(isochrone_geojson) is None:
+                    raise CatalogError(
+                        422,
+                        "INVALID_ISOCHRONE",
+                        "Dữ liệu vùng isochrone GeoJSON không hợp lệ.",
+                    )
+                pg_covered = postgis_covered_ids(db, isochrone_geojson)
+
             all_active = list(
                 db.scalars(
                     select(CatalogListing)
@@ -389,19 +447,51 @@ class CatalogService:
                 and (not region or (r.region and r.region.casefold() == region.casefold()))
             }
         )
+        wards_set = sorted(
+            {
+                (r.ward_2025 or r.ward)
+                for r in all_active
+                if (r.ward_2025 or r.ward)
+                and (not region or (r.region and r.region.casefold() == region.casefold()))
+            }
+        )
         types_set = sorted({r.property_type for r in all_active if r.property_type})
         sources_set = sorted({r.source for r in all_active if r.source})
         rents = [r.rent_vnd for r in all_active if r.rent_vnd is not None]
         last_observed = max((r.observed_at for r in all_active), default=None)
 
-        # Apply user query filters.
-        q_folded = q.strip().casefold() if q else ""
-        filtered: list[CatalogListing] = []
+        # Apply deterministic structured & spatial filters first.
+        region_norm = normalize_province_2025(region) if region else None
+        pre_q_filtered: list[CatalogListing] = []
         for row in all_active:
-            if region and (row.region or "").casefold() != region.casefold():
+            if region:
+                row_region_norm = normalize_province_2025(row.region)
+                if (row.region or "").casefold() != region.casefold() and (
+                    not region_norm or row_region_norm != region_norm
+                ):
+                    continue
+            if district and not matches_bitemporal_area(
+                f"{district}, {region}" if region else district,
+                region=row.region,
+                district=row.district,
+                ward=row.ward,
+                ward_2025=row.ward_2025,
+            ):
                 continue
-            if district and (row.district or "").casefold() != district.casefold():
+            if ward and not matches_bitemporal_area(
+                f"{ward}, {region}" if region else ward,
+                region=row.region,
+                district=row.district,
+                ward=row.ward,
+                ward_2025=row.ward_2025,
+            ):
                 continue
+            if isochrone_geojson:
+                if pg_covered is not None:
+                    if row.id not in pg_covered:
+                        continue
+                elif not point_in_geojson(row.lat, row.lon, isochrone_geojson):
+                    continue
             if property_type and (row.property_type or "").casefold() != property_type.casefold():
                 continue
             if source and row.source.casefold() != source.casefold():
@@ -412,22 +502,56 @@ class CatalogService:
                 continue
             if min_area is not None and (row.floor_area_m2 is None or row.floor_area_m2 < min_area):
                 continue
-            if q_folded:
-                haystack = " ".join(
-                    part
-                    for part in (
-                        row.title,
-                        row.address,
-                        row.district,
-                        row.ward,
-                        row.region,
-                        row.source,
-                    )
-                    if part
-                ).casefold()
-                if q_folded not in haystack:
-                    continue
-            filtered.append(row)
+            pre_q_filtered.append(row)
+
+        # Tier 1 + Tier 2 Hybrid Search (BM25 + 768-dim Vector + RRF k=60) when `q` is given.
+        search_score_map: dict[str, dict] = {}
+        if q and q.strip():
+            soft_notes = [
+                n.get("text", "")
+                for n in ((profile_doc or {}).get("unresolved_notes") or [])
+                if isinstance(n, dict) and n.get("text")
+            ]
+            docs_for_search = [
+                {
+                    "id": row.id,
+                    "text": " ".join(
+                        part
+                        for part in (
+                            row.title,
+                            row.address,
+                            row.district,
+                            row.ward,
+                            row.ward_2025,
+                            row.region,
+                            row.source,
+                            (row.lead_snapshot or {}).get("offer_excerpt"),
+                        )
+                        if part
+                    ),
+                    "embedding": row.embedding_json,
+                }
+                for row in pre_q_filtered
+            ]
+            ranked_hits = hybrid_rank_documents(
+                docs_for_search,
+                q.strip(),
+                soft_constraints=soft_notes or None,
+                reranker_enabled=self.settings.f05_reranker_enabled,
+            )
+            by_row_id = {r.id: r for r in pre_q_filtered}
+            filtered = []
+            for hit in ranked_hits:
+                search_score_map[hit["id"]] = {
+                    "rrf": hit["rrf_score"],
+                    "bm25": hit["bm25_score"],
+                    "vector": hit["vector_score"],
+                    "reranked": hit["reranked"],
+                }
+                if hit["id"] in by_row_id:
+                    filtered.append(by_row_id[hit["id"]])
+        else:
+            filtered = pre_q_filtered
 
         # Live profile matching via F02's single-source-of-truth `assess_leads()`.
         leads_by_id: dict[str, Lead] = {}
@@ -469,6 +593,7 @@ class CatalogService:
                     "region": row.region,
                     "district": row.district,
                     "ward": row.ward,
+                    "ward_2025": row.ward_2025,
                     "property_type": row.property_type,
                     "rent_vnd": row.rent_vnd,
                     "room_fee_vnd": row.room_fee_vnd,
@@ -486,6 +611,7 @@ class CatalogService:
                     "cost": cost,
                     "criteria_gaps": jsonable_encoder(lead.criteria_gaps) if profile_doc else [],
                     "saved_offer_id": saved_by_key.get(row.offer_key),
+                    "search_scores": search_score_map.get(row.id),
                 }
             )
 
@@ -499,6 +625,15 @@ class CatalogService:
             )
         elif sort == "newest":
             items.sort(key=lambda x: (-x["observed_at"], x["id"]))
+        elif search_score_map:
+            items.sort(
+                key=lambda x: (
+                    -((x.get("search_scores") or {}).get("rrf") or 0.0),
+                    _GROUP_RANK.get(x["match_group"], 4),
+                    -x["observed_at"],
+                    x["id"],
+                )
+            )
         else:
             items.sort(
                 key=lambda x: (
@@ -519,6 +654,7 @@ class CatalogService:
             "facets": {
                 "regions": regions_set,
                 "districts": districts_set,
+                "wards": wards_set,
                 "property_types": types_set,
                 "sources": sources_set,
                 "price_min_vnd": min(rents) if rents else None,
@@ -533,11 +669,10 @@ class CatalogService:
         """1-click idempotent save from F05 Catalog into F03 SavedOffers."""
         now = time.time()
         with self.sessions.begin() as db:
-            lock_account(db, owner_id)
-            search_row = db.get(Search, search_id)
+            search_row = lock_search(db, owner_id, search_id)
             if search_row is None:
-                raise CatalogError(404, "NOT_FOUND", "Không tìm thấy đợt tìm kiếm.")
-            if search_row.owner_id != owner_id:
+                if db.get(Search, search_id) is None:
+                    raise CatalogError(404, "NOT_FOUND", "Không tìm thấy đợt tìm kiếm.")
                 raise CatalogError(403, "FORBIDDEN", "Bạn không có quyền truy cập đợt tìm này.")
 
             listing = db.get(CatalogListing, listing_id)
@@ -633,6 +768,7 @@ def mount_catalog(app: FastAPI, service: CatalogService, principal) -> None:
     sync_limiter = SlidingWindowRateLimiter(
         max_requests=service.settings.catalog_sync_rate_limit_max,
         window_seconds=service.settings.auth_rate_limit_window_seconds,
+        redis_url=service.settings.redis_url,
     )
     app.state.catalog_sync_rate_limiter = sync_limiter
 
@@ -653,6 +789,8 @@ def mount_catalog(app: FastAPI, service: CatalogService, principal) -> None:
         q: str | None = Query(default=None, max_length=160),
         region: str | None = Query(default=None, max_length=120),
         district: str | None = Query(default=None, max_length=120),
+        ward: str | None = Query(default=None, max_length=120),
+        isochrone_geojson: str | None = Query(default=None, max_length=65_536),
         property_type: str | None = Query(default=None, max_length=32),
         min_rent: int | None = Query(default=None, ge=0, le=1_000_000_000),
         max_rent: int | None = Query(default=None, ge=0, le=1_000_000_000),
@@ -668,6 +806,8 @@ def mount_catalog(app: FastAPI, service: CatalogService, principal) -> None:
             q=q,
             region=region,
             district=district,
+            ward=ward,
+            isochrone_geojson=isochrone_geojson,
             property_type=property_type,
             min_rent=min_rent,
             max_rent=max_rent,

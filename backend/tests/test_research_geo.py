@@ -3,7 +3,14 @@ import pytest
 from pydantic import ValidationError
 
 from app.listing_evidence import published_point
-from app.research_geo import PlaceQuery, RouteQuery, lookup_places, measure_route
+from app.research_geo import (
+    IsochroneQuery,
+    PlaceQuery,
+    RouteQuery,
+    lookup_places,
+    measure_isochrone,
+    measure_route,
+)
 
 
 def test_coordinates_belong_to_advertised_unit_and_stay_approximate():
@@ -87,3 +94,65 @@ def test_coordinates_outside_hanoi_work_and_invalid_inputs_cannot_route():
     assert route.origin.lat == 16.05
     with pytest.raises(ValidationError):
         RouteQuery(origin={"lat": 91, "lon": 0}, destination=request().destination, mode="CAR")
+
+
+async def test_isochrone_returns_validated_geojson_polygons():
+    import json
+
+    def respond(req):
+        assert req.url.path.endswith("/isochrone")
+        args = json.loads(req.url.params["json"])
+        assert args["costing"] == "motorcycle"
+        assert args["polygons"] is True
+        assert args["contours"] == [{"time": 10}, {"time": 15}]
+        ring = [[105.78, 21.03], [105.80, 21.03], [105.80, 21.04], [105.78, 21.03]]
+        return httpx.Response(
+            200,
+            json={
+                "type": "FeatureCollection",
+                "features": [
+                    {
+                        "type": "Feature",
+                        "properties": {"contour": 15},
+                        "geometry": {"type": "Polygon", "coordinates": [ring]},
+                    },
+                    {
+                        "type": "Feature",
+                        "properties": {"contour": 10},
+                        "geometry": {"type": "Polygon", "coordinates": [ring]},
+                    },
+                ],
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+        iso = await measure_isochrone(
+            client,
+            IsochroneQuery(
+                origin={"lat": 21.036, "lon": 105.782},
+                mode="MOTORBIKE",
+                contours_minutes=[15, 10],
+            ),
+        )
+    assert iso.contours_minutes == [10, 15]
+    assert len(iso.features) == 2
+    assert iso.features[0]["geometry"]["type"] == "Polygon"
+
+
+async def test_isochrone_rejects_empty_or_invalid_contours():
+    from fastapi import HTTPException
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json={"features": []}))
+    ) as client:
+        with pytest.raises(HTTPException) as exc:
+            await measure_isochrone(
+                client,
+                IsochroneQuery(origin={"lat": 21.036, "lon": 105.782}, contours_minutes=[99]),
+            )
+        assert exc.value.status_code == 422
+        with pytest.raises(ValueError):
+            await measure_isochrone(
+                client,
+                IsochroneQuery(origin={"lat": 21.036, "lon": 105.782}, contours_minutes=[10]),
+            )

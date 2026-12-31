@@ -3,7 +3,7 @@
 import * as L from "leaflet";
 import {useEffect, useRef, useState} from "react";
 import {addOverview, streetLayer, type LayerStatus} from "./map-base";
-import type {MapJourney, MapPlace, MapPoint} from "./contracts";
+import type {MapIsochrone, MapJourney, MapPlace, MapPoint} from "./contracts";
 
 export type PinRole = "origin" | "destination";
 const coords = (p: MapPoint): L.LatLngTuple => [p.lat, p.lon];
@@ -11,7 +11,15 @@ const labels = {origin: "Điểm đi", destination: "Điểm đến"};
 
 type ListingPin = {url: string; rank: number; title: string; point: MapPoint; price?: string};
 
-type MapProps = {
+type IsochroneOverlayProps = {
+  isochrone?: MapIsochrone | null;
+  isochroneMinutes?: number | null;
+  isochroneBusy?: boolean;
+  isochroneError?: string;
+  onSelectIsochrone?: (minutes: number | null) => void;
+};
+
+type MapProps = IsochroneOverlayProps & {
   pins: ListingPin[]; selectedUrl: string; onSelect: (url: string) => void;
 } & ({
   overview: true; origin?: never; destination?: never; journey?: never; picking?: never; onPick?: never;
@@ -26,7 +34,10 @@ function fitPins(map: L.Map, pins: ListingPin[], overview: boolean) {
     {animate: false, maxZoom: overview ? 16 : 18, padding: overview ? [68, 54] : [32, 32]});
 }
 
-export default function JourneyMap({origin, destination, journey, picking, onPick, pins, selectedUrl, onSelect, overview}: MapProps) {
+export default function JourneyMap({
+  origin, destination, journey, picking, onPick, pins, selectedUrl, onSelect, overview,
+  isochrone, isochroneMinutes, isochroneBusy, isochroneError, onSelectIsochrone,
+}: MapProps) {
   const initial = useRef({pins, overview});
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -134,6 +145,44 @@ export default function JourneyMap({origin, destination, journey, picking, onPic
 
   useEffect(() => {
     const m = map.current;
+    if (!m || !isochrone?.features?.length) return;
+    const sorted = [...isochrone.features].sort(
+      (a, b) => Number(b.properties?.contour ?? 0) - Number(a.properties?.contour ?? 0),
+    );
+    const maxContour = Math.max(...sorted.map(f => Number(f.properties?.contour ?? 0)), 1);
+    const layer = L.geoJSON(
+      {type: "FeatureCollection", features: sorted} as unknown as GeoJSON.GeoJsonObject,
+      {
+        interactive: false,
+        style: (feature) => {
+          const contour = Number((feature?.properties as {contour?: number} | undefined)?.contour ?? maxContour);
+          const isOuter = sorted.length > 1 && contour === maxContour;
+          return {
+            color: "#6442ce",
+            weight: isOuter ? 1.8 : 2.2,
+            dashArray: isOuter ? "6 4" : undefined,
+            fillColor: "#6442ce",
+            fillOpacity: isOuter ? 0.08 : 0.16,
+          };
+        },
+      },
+    ).addTo(m);
+    const originPin = L.circleMarker(coords(isochrone.origin), {
+      radius: 6,
+      color: "#ffffff",
+      weight: 2.5,
+      fillColor: "#0b6e69",
+      fillOpacity: 1,
+      interactive: false,
+    }).addTo(m);
+    return () => {
+      layer.remove();
+      originPin.remove();
+    };
+  }, [isochrone]);
+
+  useEffect(() => {
+    const m = map.current;
     if (!m || !picking || !onPick) return;
     const handler = (e: L.LeafletMouseEvent) => onPick({lat: e.latlng.lat, lon: e.latlng.lng});
     m.on("click", handler);
@@ -143,7 +192,36 @@ export default function JourneyMap({origin, destination, journey, picking, onPic
   return <div className="map-explorer" data-expanded={expanded}>
     <div className="research-map-frame journey-frame" data-basemap={status} data-picking={!!picking}>
       <div className="research-map-canvas" ref={element} role="group" aria-label={overview ? "Vị trí các tin thuê" : "Bản đồ đường đi"} />
-      {status === "loading" && <span className="map-layer-message" role="status">Đang tải chi tiết đường phố…</span>}
+      {onSelectIsochrone && (
+        <div className="isochrone-toolbar" role="group" aria-label="Vùng thời gian di chuyển Valhalla">
+          <span className="isochrone-label">Isochrone</span>
+          {[10, 15, 20].map(mins => (
+            <button
+              key={mins}
+              type="button"
+              className={"isochrone-pill" + (isochroneMinutes === mins ? " active" : "")}
+              aria-pressed={isochroneMinutes === mins}
+              disabled={isochroneBusy}
+              onClick={() => onSelectIsochrone(isochroneMinutes === mins ? null : mins)}
+            >
+              {mins}p
+            </button>
+          ))}
+          {isochroneMinutes != null && (
+            <button
+              type="button"
+              className="isochrone-pill isochrone-clear"
+              onClick={() => onSelectIsochrone(null)}
+              aria-label="Ẩn vùng thời gian di chuyển"
+            >
+              Tắt
+            </button>
+          )}
+        </div>
+      )}
+      {isochroneBusy && <span className="map-layer-message" role="status">Đang dựng vùng di chuyển Valhalla…</span>}
+      {!isochroneBusy && isochroneError && <span className="map-layer-message" role="status">{isochroneError}</span>}
+      {!isochroneBusy && !isochroneError && status === "loading" && <span className="map-layer-message" role="status">Đang tải chi tiết đường phố…</span>}
       {!picking && pins.length > 0 && <button type="button" className="research-fit" onClick={() => {
         if (map.current) fitPins(map.current, pins, !!overview);
       }}>Xem {pins.length} tin có ghim</button>}

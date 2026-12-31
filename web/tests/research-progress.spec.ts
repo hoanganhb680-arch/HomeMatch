@@ -38,6 +38,7 @@ for (const ending of ["CANCELLED", "STALE", "EXPIRED", "COMPLETED"] as const) {
       }
     });
     await page.goto("/");
+    await page.getByRole("button", { name: "Trợ lý Miu AI", exact: true }).click();
     const chat = page.getByRole("log", {name: "Cuộc trò chuyện"});
     await expect(chat).toContainText("đã xét 4 thẻ tin");
     await expect(chat.getByRole("link", {name: "Phòng có sân"})).toHaveCount(0);

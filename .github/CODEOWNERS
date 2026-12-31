@@ -1,0 +1,8 @@
+# Protect audit gates, test suites, rubrics, and CI workflows against unauthorized agent modification.
+/backend/tests/ @homematch-maintainers
+/tests/agent_evals/ @homematch-maintainers
+/.github/workflows/ @homematch-maintainers
+/AUDIT_PROTOCOL.md @homematch-maintainers
+/tools/homematch_v2_benchmark.py @homematch-maintainers
+/tools/f01_evaluate.py @homematch-maintainers
+/reports/aibom.json @homematch-maintainers

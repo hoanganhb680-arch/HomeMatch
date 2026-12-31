@@ -571,9 +571,10 @@ class ChatResearch:
             query = select(ResearchJob.owner_id, ResearchJob.id).where(ready)
             if job_id:
                 query = query.where(ResearchJob.id == job_id)
-            selected = db.execute(
-                query.order_by(ResearchJob.created_at, ResearchJob.id).limit(1)
-            ).first()
+            query = query.order_by(ResearchJob.created_at, ResearchJob.id).limit(1)
+            if db.bind is not None and db.bind.dialect.name == "postgresql":
+                query = query.with_for_update(skip_locked=True)
+            selected = db.execute(query).first()
             if not selected:
                 return None
             owner, selected_id = selected

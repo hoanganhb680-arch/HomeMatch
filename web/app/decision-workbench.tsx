@@ -23,6 +23,8 @@ export function DecisionWorkbench({
   const [capInput, setCapInput] = useState<string>("");
   const [sliderDraftCap, setSliderDraftCap] = useState<string | null>(null);
   const [scopeInput, setScopeInput] = useState<"" | "TOTAL_COST" | "RENT_ONLY">("");
+  const [vehicleInput, setVehicleInput] = useState<"" | "MOTORBIKE" | "CAR" | "NONE">("");
+  const [copiedBundleId, setCopiedBundleId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
   const [lastMutatedId, setLastMutatedId] = useState<string | null>(null);
   const [problem, setProblem] = useState("");
@@ -47,11 +49,12 @@ export function DecisionWorkbench({
   const invalidSimInput =
     (occupantsInput.trim() !== "" && validOccupants === undefined)
     || (capInput.trim() !== "" && validCap === undefined);
-  const hasSimulation = occupantsInput !== "" || capInput !== "" || scopeInput !== "";
+  const hasSimulation = occupantsInput !== "" || capInput !== "" || scopeInput !== "" || vehicleInput !== "";
   const scenarioBody = {
     ...(validOccupants !== undefined ? { occupants: validOccupants } : {}),
     ...(validCap !== undefined ? { budget_cap_vnd: validCap } : {}),
     ...(scopeInput ? { cost_scope: scopeInput } : {}),
+    ...(vehicleInput ? { vehicle_type: vehicleInput } : {}),
   };
 
   const decision = useQuery({
@@ -153,7 +156,7 @@ export function DecisionWorkbench({
             <button
               type="button"
               className="text-button"
-              onClick={() => { setOccupantsInput(""); setCapInput(""); setSliderDraftCap(null); setScopeInput(""); }}
+              onClick={() => { setOccupantsInput(""); setCapInput(""); setSliderDraftCap(null); setScopeInput(""); setVehicleInput(""); }}
             >
               Đặt lại theo hồ sơ
             </button>
@@ -229,6 +232,14 @@ export function DecisionWorkbench({
             <option value="RENT_ONLY">Riêng tiền thuê</option>
           </select>
         </label>
+        <label>Phương tiện gửi xe
+          <select value={vehicleInput} onChange={e => setVehicleInput(e.target.value as "" | "MOTORBIKE" | "CAR" | "NONE")}>
+            <option value="">Mặc định (Xe máy)</option>
+            <option value="MOTORBIKE">Xe máy (~100–160k)</option>
+            <option value="CAR">Ô tô (~1,4–2,0tr)</option>
+            <option value="NONE">Không gửi xe (0 ₫)</option>
+          </select>
+        </label>
       </div>
 
       {invalidSimInput && (
@@ -259,6 +270,13 @@ export function DecisionWorkbench({
 
       {data && (
         <>
+          {data.legal_alerts && data.legal_alerts.length > 0 && (
+            <div className="legal-risk-banner" role="alert" aria-label="Cảnh báo pháp lý biểu giá điện EVN">
+              <strong>Cảnh báo pháp lý điện sinh hoạt (QĐ 2892/QĐ-BCT &amp; Thông tư 60/2025/TT-BCT):</strong>
+              <p>{data.legal_alerts[0].summary} {data.legal_alerts[0].penalty_reference}</p>
+            </div>
+          )}
+
           <div className="cost-legend" aria-label="Chú giải thanh dòng tiền">
             <span><i className="swatch seg-rent" />Tiền thuê</span>
             <span><i className="swatch seg-fixed" />Phí cố định</span>
@@ -325,6 +343,41 @@ export function DecisionWorkbench({
               </table>
             </div>
           </details>
+
+          {data.bundled_questions && data.bundled_questions.length > 0 && (
+            <div className="voi-section" aria-label="Gói tin nhắn Zalo tối ưu theo EVSI">
+              <h4>Gói hỏi chủ nhà gộp 1 tin nhắn Zalo (Correlated Bundled EVSI)</h4>
+              <ol className="voi-list">
+                {data.bundled_questions.slice(0, 3).map(bundle => (
+                  <li key={bundle.saved_id} className="voi-bundle-item">
+                    <div className="voi-item-head">
+                      <div className="voi-badges">
+                        <span className="voi-meta-pill">
+                          EVSI: {formatCompactVnd(bundle.evsi_vnd)}
+                        </span>
+                        <span className="voi-meta-pill">
+                          Xác suất #1: {bundle.rank1_acceptability_pct.toFixed(1)}%
+                        </span>
+                        <strong>{bundle.offer_title}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(bundle.zalo_draft_message);
+                          setCopiedBundleId(bundle.saved_id);
+                          window.setTimeout(() => setCopiedBundleId(null), 1800);
+                        }}
+                      >
+                        {copiedBundleId === bundle.saved_id ? "Đã chép gói tin ✓" : "Chép gói tin Zalo"}
+                      </button>
+                    </div>
+                    <p className="subdued">{bundle.zalo_draft_message}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
 
           {data.questions.length > 0 && (
             <div className="voi-section">

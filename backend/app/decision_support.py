@@ -16,10 +16,18 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .cost_model import (
+    VehicleType,
+    component_cost_prior,
+    empirical_bayes_interval,
+    infer_property_segment,
+)
 from .domain import FIELD_POLICIES
+from .legal_tariffs import audit_electricity_rate
+from .smaa_evsi import run_smaa_and_evsi
 
 AnswerSource = Literal["LANDLORD_REPLY", "USER_CHECKED", "LISTING_TEXT"]
-BoundsSource = Literal["COHORT", "PROPORTIONAL"]
+BoundsSource = Literal["EMPIRICAL_BAYES", "COMPONENT", "COHORT", "PROPORTIONAL"]
 ImpactLevel = Literal[
     "EXCLUDES_AND_FLIPS_TOP2",
     "FLIPS_TOP2",
@@ -101,6 +109,10 @@ class DecisionScenario(BaseModel):
     occupants: int = Field(default=1, ge=1, le=20)
     budget_cap_vnd: int | None = Field(default=None, ge=1, le=1_000_000_000)
     cost_scope: Literal["RENT_ONLY", "TOTAL_COST", "UNSPECIFIED"] = "TOTAL_COST"
+    vehicle_type: VehicleType = "MOTORBIKE"
+    vehicle_count: int = Field(default=1, ge=0, le=10)
+    max_commute_minutes: int | None = Field(default=None, ge=1, le=180)
+    criteria_weights: dict[str, float] | None = None
     simulated_fees: dict[str, SimulatedFees] = Field(default_factory=dict)
 
 
@@ -121,6 +133,11 @@ class OfferFacts:
     recorded_answers: dict[str, dict]
     answer_history_depth: int
     availability: str | None = None
+    property_type: str | None = None
+    electricity_unit_vnd: int | None = None
+    commute_minutes: float | None = None
+    soft_match_score: float | None = None
+    trust_score: float | None = None
 
 
 def _answer_int(answers: dict[str, dict], key: str) -> int | None:
@@ -166,52 +183,48 @@ def resolve_uncertainty_bounds(
     scenario: DecisionScenario,
     policy: UncertaintyPolicy = DEFAULT_UNCERTAINTY_POLICY,
 ) -> tuple[int, int, BoundsSource]:
-    """Infer scale-invariant sensitivity intervals from cohort observations, else proportional prior."""
-    raw_samples: list[int] = []
-    ratio_samples: list[float] = []
+    """Infer component-based priors refined by same-segment Empirical Bayes hierarchical shrinkage.
+
+    Replaces linear rent-ratio scaling (which distorted high-rent condos and extrapolated
+    3M boarding rooms onto 15M apartments).
+    """
+    unit = policy.rounding_unit_vnd
+    if offer.rent_vnd is None or offer.rent_vnd <= 0:
+        return 0, 0, "COMPONENT"
+
+    prior = component_cost_prior(field, offer, scenario, rounding_unit_vnd=unit)
+    if prior.high_vnd == 0 and prior.low_vnd == 0:
+        return 0, 0, "COMPONENT"
+
+    # Gather observations strictly from sibling offers in the SAME property segment
+    # so boarding-room costs never contaminate commercial apartment priors.
+    same_segment_samples: list[int] = []
     for peer in all_offers:
-        if peer.source_expired:
+        if peer.source_expired or peer.saved_id == offer.saved_id:
+            continue
+        peer_seg = infer_property_segment(
+            peer.property_type, peer.rent_vnd, peer.floor_area_m2, peer.title
+        )
+        if peer_seg != prior.segment:
             continue
         sim = scenario.simulated_fees.get(peer.saved_id)
         val = getattr(sim, field, None) if sim is not None else None
         if val is None:
             val = _answer_int(peer.recorded_answers, field)
         if val is not None and val >= 0:
-            raw_samples.append(val)
-            if peer.rent_vnd and peer.rent_vnd > 0:
-                ratio_samples.append(val / peer.rent_vnd)
+            same_segment_samples.append(val)
 
-    unit = policy.rounding_unit_vnd
-    rent = offer.rent_vnd or 0
-    if len(raw_samples) >= policy.min_cohort_samples:
-        if rent > 0 and len(ratio_samples) >= policy.min_cohort_samples:
-            ordered_r = sorted(ratio_samples)
-            q_lo = _quantile_float(ordered_r, 0.10)
-            q_hi = _quantile_float(ordered_r, 0.90)
-            low = _round_vnd(q_lo * rent, unit)
-            high = _round_vnd(q_hi * rent, unit)
-        else:
-            ordered = sorted(raw_samples)
-            low = _round_vnd(_quantile(ordered, 0.10), unit)
-            high = _round_vnd(_quantile(ordered, 0.90), unit)
-        if high <= low:
-            spread = max(unit, _round_vnd(max(low, unit) * 0.15, unit))
-            low = max(0, low - spread)
-            high = high + spread
-        return low, high, "COHORT"
+    if same_segment_samples:
+        eb = empirical_bayes_interval(
+            prior.mean_vnd,
+            prior.prior_tau_vnd,
+            prior.obs_sigma_vnd,
+            same_segment_samples,
+            rounding_unit_vnd=unit,
+        )
+        return eb.low_vnd, eb.high_vnd, "EMPIRICAL_BAYES"
 
-    occ_extra = max(0, scenario.occupants - 1) * policy.utilities_occupant_step
-    if field == "utilities_vnd":
-        low = _round_vnd(rent * (policy.utilities_low_ratio + occ_extra), unit)
-        high = _round_vnd(rent * (policy.utilities_high_ratio + occ_extra), unit)
-    elif field == "parking_fee_vnd":
-        low = _round_vnd(rent * policy.parking_low_ratio, unit)
-        high = _round_vnd(rent * policy.parking_high_ratio, unit)
-    else:
-        low, high = 0, unit
-    low = max(unit, low) if rent > 0 else 0
-    high = max(low + unit, high) if rent > 0 else 0
-    return low, high, "PROPORTIONAL"
+    return prior.low_vnd, prior.high_vnd, "COMPONENT"
 
 
 def project_cashflow(
@@ -538,15 +551,28 @@ def evaluate_ranking(
         group, gaps = _effective_status(
             offer, cashflow, cost_scope=scenario.cost_scope, probe_overrides=overrides
         )
+        elec_alert = (
+            None
+            if offer.source_expired
+            else audit_electricity_rate(offer.electricity_unit_vnd, occupants=scenario.occupants)
+        )
+        legal_alerts = [elec_alert] if elec_alert else []
+        segment = infer_property_segment(
+            offer.property_type, offer.rent_vnd, offer.floor_area_m2, offer.title
+        )
         entries.append(
             {
                 "saved_id": offer.saved_id,
                 "title": offer.title,
                 "floor_area_m2": offer.floor_area_m2,
+                "property_type": offer.property_type,
+                "cost_model_segment": segment,
+                "commute_minutes": offer.commute_minutes,
                 "source_expired": offer.source_expired,
                 "effective_group": group,
                 "remaining_gaps": gaps,
                 "cashflow": cashflow,
+                "legal_alerts": legal_alerts,
                 "recorded_answers": offer.recorded_answers,
                 "can_undo": offer.answer_history_depth > 0,
             }
@@ -847,6 +873,15 @@ def analyze_decision(
         if r["effective_group"] not in {"EXCLUDED", "EXPIRED"}
     ][:2]
     minimax_id, minimax_vnd = _select_minimax_regret_choice(ranked)
+    smaa_result = run_smaa_and_evsi(offers, ranked, active_scenario)
+    per_offer_smaa = smaa_result["per_offer"]
+    for row in ranked:
+        row["smaa"] = per_offer_smaa.get(row["saved_id"])
+    all_legal_alerts = [
+        {**alert, "saved_id": r["saved_id"], "offer_title": r["title"]}
+        for r in ranked
+        for alert in (r.get("legal_alerts") or [])
+    ]
     return {
         "versions": profile["versions"],
         "scenario": active_scenario.model_dump(),
@@ -855,4 +890,12 @@ def analyze_decision(
         "minimax_regret_id": minimax_id,
         "minimax_regret_vnd": minimax_vnd,
         "questions": questions,
+        "legal_alerts": all_legal_alerts,
+        "smaa": {
+            "samples": smaa_result["samples"],
+            "copula_rho": smaa_result["copula_rho"],
+            "recommended_id": smaa_result["recommended_id"],
+            "evpi_vnd": smaa_result["evpi_vnd"],
+        },
+        "bundled_questions": smaa_result["bundled_questions"],
     }

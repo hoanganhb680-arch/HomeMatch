@@ -37,8 +37,8 @@ Trong thư mục `backend` (dùng `uv sync --project backend --locked` trước 
 ```powershell
 # Kiểm tra dependency, lint & format
 uv pip check
-uv run --no-sync ruff check app tests migrations ../tools/ab_benchmark.py
-uv run --no-sync ruff format --check app tests migrations
+uv run --no-sync ruff check app tests migrations ../tools/evals ../tools/ab_benchmark.py ../tools/homematch_v2_benchmark.py
+uv run --no-sync ruff format --check app tests migrations ../tools/evals ../tools/ab_benchmark.py ../tools/homematch_v2_benchmark.py
 
 # Test unit & contract offline (không cần PostgreSQL hay API key)
 uv run --no-sync pytest -q -m "not postgres and not live"
@@ -54,8 +54,9 @@ uv run --no-sync pytest -q -m postgres
 uv run --no-sync pytest -q ../tests/agent_evals
 uv run --no-sync python ../tools/f01_evaluate.py --validate-only --split all
 
-# Chạy thực nghiệm đối chứng A/B/C (H1–H3) tái lập 100%
+# Chạy thực nghiệm đối chứng A/B/C (H1–H3) & HomeMatch 2.0 Benchmark (n=160 + Red-Team 100 ca)
 uv run --no-sync python ../tools/ab_benchmark.py
+uv run --no-sync python ../tools/homematch_v2_benchmark.py --n 160
 ```
 
 ### 2. Frontend (Node 24 + Playwright E2E)
@@ -99,11 +100,27 @@ Sao chép `.env.example` thành `.env` rồi tái tạo service `api` và `worke
 
 Endpoint Agent Card công khai tại `/.well-known/agent-card.json` (theo `AUTH_ORIGIN`). Client dùng cookie phiên HomeMatch kèm header `A2A-Version: 1.0` gửi JSON-RPC tới `/api/v1/a2a/research` với 3 thao tác chuẩn [A2A 1.0.1](https://a2a-protocol.org/v1.0.1/specification/): `SendMessage`, `GetTask`, `CancelTask`.
 
+## Cấu trúc thư mục
+
+```text
+homematch/
+├── backend/              # FastAPI Modular Monolith, 5-Agent LangGraph, MCP 2026-07-28, A2A 1.0, Alembic (0001–0013), tests/
+├── web/                  # Next.js 16.5 App Router + BFF Proxy, Browse-First UI, Miu Nhà, Playwright tests/
+├── tools/                # 5 CLI vận hành/benchmark (start-homematch.ps1, ab_benchmark, homematch_v2_benchmark, f01_evaluate, f01_benchmark)
+│   ├── evals/            # Bộ thực nghiệm đối chứng & benchmark thống kê offline (ab_eval, benchmark_v2)
+│   └── f02_eval/         # Bộ thư viện chấm điểm nội bộ F02 dùng cho backend/tests & tests/agent_evals
+├── tests/agent_evals/    # Bộ kiểm thử corpus offline F01/F02 (111 hội thoại / 169 lượt)
+├── docs/                 # Đặc tả kiến trúc & thiết kế (HomeMatch 2.0, F01–F02, DESIGN.md)
+├── reports/              # HomeMatch-Final-Report.md, ADVERSARIAL-AUDIT-REPORT.md, aibom.json, đề xuất (de-tai/) & fixture eval
+├── ops/searxng/          # Cấu hình tùy chọn cho compose.searxng.yaml
+└── compose*.yaml         # Docker Compose: lõi (PostGIS 17 + Valkey + API + Worker + Web), Graphiti, Obs (Phoenix), SearXNG
+```
+
 ## Tài liệu chính trong repository
 
 - [Hướng dẫn coding agent & bất biến kiến trúc](AGENTS.md)
-- [Bàn giao hiện trạng & Command Registry](HANDOFF.md)
-- [Bài học thiết kế & lỗi thực chiến đã vá](LESSONS.md)
-- [Báo cáo Kỹ thuật, Thuật toán & Thực nghiệm A/B/C Tổng hợp](reports/HomeMatch-Report.md)
-- [Kịch bản Thuyết trình & Phản biện Giảng viên](reports/HomeMatch-Presentation-Guide.md)
+- [Kiến trúc HomeMatch 2.0](docs/homematch-v2-plan.md) · [Hệ thống thiết kế UI/UX & Linh vật Miu Nhà](docs/DESIGN.md)
+- [Bàn giao hiện trạng & Command Registry](HANDOFF.md) · [Bài học thiết kế & lỗi thực chiến đã vá](LESSONS.md)
+- [Giao thức Tự kiểm toán Đối kháng](AUDIT_PROTOCOL.md) · [Báo cáo Kiểm toán Đối kháng](reports/ADVERSARIAL-AUDIT-REPORT.md)
+- [Báo cáo Kỹ thuật, Kiến trúc, Thuật toán & Hướng dẫn Bảo vệ Tổng hợp (Final Report)](reports/HomeMatch-Final-Report.md)
 - Đặc tả cốt lõi: [F01 Plan v1.1](docs/f01-plan.md) · [F01 Contracts](docs/f01-contracts.md) · [F01 Policies](docs/f01-policies.md) · [F02 Plan](docs/f02-plan.md) · [F02 UI](docs/f02-research-ui.md) · [F02 Source Permissions](docs/f02-source-permissions.md)

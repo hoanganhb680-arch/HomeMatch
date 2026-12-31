@@ -4,7 +4,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api, consumeEvents, type Receipt, type Run, type Thread } from "./contracts";
 
-type Draft = { requestId: string; content: string; threadId: string; searchId: string };
+type Draft = {
+  requestId: string; content: string; threadId: string; searchId: string;
+  attachedListingId?: string;
+};
 type ActiveRun = { draft: Draft; id: string };
 type ThreadSendState = {
   hydrated?: boolean; turn?: Draft | null; run?: ActiveRun | null;
@@ -150,9 +153,14 @@ export function useChat(account: string, threadId: string, searchId: string | un
       saved = true;
     }
     try {
+      const bodyPayload: { request_id: string; content: string; attached_listing_id?: string } = {
+        request_id: draft.requestId,
+        content: draft.content,
+      };
+      if (draft.attachedListingId) bodyPayload.attached_listing_id = draft.attachedListingId;
       const response = await fetch("/api/v1/conversations/" + target + "/messages:stream", {
         method: "POST", headers: { "Content-Type": "application/json", Accept: "text/event-stream", "X-HomeMatch-Account": account },
-        body: JSON.stringify({ request_id: draft.requestId, content: draft.content }),
+        body: JSON.stringify(bodyPayload),
         signal: AbortSignal.any([transport.signal, AbortSignal.timeout(20_000)]),
       });
       await consumeEvents(response, event => {
@@ -269,9 +277,15 @@ export function useChat(account: string, threadId: string, searchId: string | un
   }
 
   const canSend = !!hydrated && !retry && !waiting;
-  function submitTo(target: string, search: string, content: string) {
+  function submitTo(target: string, search: string, content: string, attachedListingId?: string) {
     if (transports.current.has(target)) return false;
-    void send({ requestId: crypto.randomUUID(), threadId: target, searchId: search, content });
+    void send({
+      requestId: crypto.randomUUID(),
+      threadId: target,
+      searchId: search,
+      content,
+      ...(attachedListingId ? { attachedListingId } : {}),
+    });
     return true;
   }
 
@@ -283,8 +297,8 @@ export function useChat(account: string, threadId: string, searchId: string | un
       if (retry) void send(retry);
       else if (currentRunId) void live.refetch();
     },
-    submit(content: string) {
-      return !!(canSend && threadId && searchId && submitTo(threadId, searchId, content));
+    submit(content: string, attachedListingId?: string) {
+      return !!(canSend && threadId && searchId && submitTo(threadId, searchId, content, attachedListingId));
     },
     submitTo,
     stop,

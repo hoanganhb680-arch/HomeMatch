@@ -42,6 +42,17 @@ export const travelModes = {WALK: "Đi bộ", MOTORBIKE: "Xe máy", BICYCLE: "Xe
 export type MapPoint = {lat: number; lon: number};
 export type MapPlace = MapPoint & {label: string; kind: string};
 export type MapJourney = {km: number; seconds: number; path: [number, number][]; origin_offset_m: number; destination_offset_m: number};
+export type IsochroneFeature = {
+  type: "Feature";
+  properties?: {contour?: number | null};
+  geometry: {type: "Polygon" | "MultiPolygon"; coordinates: unknown};
+};
+export type MapIsochrone = {
+  mode: keyof typeof travelModes;
+  origin: MapPoint;
+  contours_minutes: number[];
+  features: IsochroneFeature[];
+};
 export function offerKey(lead: Pick<RentalLead, "url" | "offer_id">) {
   return lead.offer_id ?? lead.url;
 }
@@ -138,7 +149,18 @@ export type Privacy = {
   deletion: { id?: string; status: string; requested_at?: number };
 };
 export type DuplicateWarning = {
-  saved_id: string; title: string; reason: "SAME_URL" | "SAME_ADDRESS_AND_AREA" | "SOURCE_FLAGGED";
+  saved_id: string;
+  title: string;
+  reason:
+    | "SAME_URL"
+    | "SAME_ADDRESS_AND_AREA"
+    | "SOURCE_FLAGGED"
+    | "PROBABILISTIC_MATCH"
+    | "VISUAL_DUPLICATE_PHOTO"
+    | "VISUAL_AND_STRUCTURED_MATCH";
+  match_probability?: number;
+  channel?: string;
+  waterfall_weights?: { feature: string; level: string; weight_bits: number }[];
 };
 export type SavedOffer = {
   id: string;
@@ -210,6 +232,44 @@ export type OfferCashflow = {
   combined_high_floor_vnd?: number | null;
   joint_exceeds_cap?: boolean;
 };
+export type LegalAlert = {
+  code: string;
+  severity: "HIGH" | "WARNING";
+  unit_vnd: number;
+  legal_tier2_ex_vat_vnd: number;
+  legal_tier2_inc_vat_vnd: number;
+  legal_tier5_inc_vat_vnd: number;
+  exceeds_tier5_cap: boolean;
+  overcharge_per_kwh_vnd: number;
+  estimated_monthly_kwh: number;
+  estimated_monthly_overcharge_vnd: number;
+  legal_basis: string;
+  penalty_reference: string;
+  summary: string;
+  negotiation_tip: string;
+  saved_id?: string;
+  offer_title?: string;
+};
+export type SmaaMetrics = {
+  smaa_rank: number;
+  rank1_acceptability_pct: number;
+  top2_acceptability_pct: number;
+  over_cap_prob_pct: number;
+  expected_utility: number;
+  axis_scores: { cost: number; commute: number; area: number; soft: number; trust: number };
+};
+export type BundledQuestion = {
+  saved_id: string;
+  offer_title: string;
+  fields: string[];
+  evsi_utility: number;
+  evsi_vnd: number;
+  effort_cost: number;
+  evsi_per_effort: number;
+  rank1_acceptability_pct: number;
+  over_cap_prob_pct: number;
+  zalo_draft_message: string;
+};
 export type DecisionQuestion = {
   saved_id: string;
   offer_title: string;
@@ -225,7 +285,7 @@ export type DecisionQuestion = {
   explanation: string;
   joint_risk?: boolean;
   dominated?: boolean;
-  bounds_source?: "COHORT" | "PROPORTIONAL" | null;
+  bounds_source?: "EMPIRICAL_BAYES" | "COMPONENT" | "COHORT" | "PROPORTIONAL" | null;
   regret_reduction_vnd?: number | null;
   voi_score?: number;
 };
@@ -242,16 +302,31 @@ export type RankedOffer = {
   can_undo: boolean;
   dominated_by?: string | null;
   max_regret_vnd?: number | null;
+  legal_alerts?: LegalAlert[];
+  smaa?: SmaaMetrics | null;
 };
 export type DecisionAnalysis = {
   search_id: string;
   versions: Versions;
-  scenario: { occupants: number; budget_cap_vnd: number | null; cost_scope: "RENT_ONLY" | "TOTAL_COST" | "UNSPECIFIED" };
+  scenario: {
+    occupants: number;
+    budget_cap_vnd: number | null;
+    cost_scope: "RENT_ONLY" | "TOTAL_COST" | "UNSPECIFIED";
+    vehicle_type?: "MOTORBIKE" | "CAR" | "NONE";
+  };
   ranked_offers: RankedOffer[];
   top2: { saved_id: string; title: string; rank: number }[];
   minimax_regret_id?: string | null;
   minimax_regret_vnd?: number | null;
   questions: DecisionQuestion[];
+  legal_alerts?: LegalAlert[];
+  smaa?: {
+    samples: number;
+    copula_rho: number;
+    recommended_id: string | null;
+    evpi_vnd: number;
+  };
+  bundled_questions?: BundledQuestion[];
 };
 export type AnswerMutationResponse = {
   analysis: DecisionAnalysis;

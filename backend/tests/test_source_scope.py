@@ -82,7 +82,7 @@ def test_scope_receipt_keeps_offsets_not_quotes():
 
 
 async def test_blind_source_precedes_reader_and_does_not_borrow_other_version(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools" / "f02_eval"))
     from f02_source_trial import SourceObserver
 
     from app.research_eno import ENO
@@ -119,7 +119,7 @@ async def test_blind_source_precedes_reader_and_does_not_borrow_other_version(mo
 
 
 async def test_conflicting_response_versions_are_not_selected_by_arrival_order(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools" / "f02_eval"))
     from f02_source_trial import SourceObserver
 
     from app.research_helprent import LISTINGS, SOURCE
@@ -149,7 +149,7 @@ async def test_conflicting_response_versions_are_not_selected_by_arrival_order(m
 
 
 async def test_trace_does_not_turn_an_unknown_into_an_assertion(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools" / "f02_eval"))
     from f02_source_trial import SourceObserver
 
     row = lead()

@@ -33,9 +33,14 @@ export const duplicateReasonLabels: Record<DuplicateWarning["reason"], string> =
   SAME_URL: "trùng đường dẫn",
   SAME_ADDRESS_AND_AREA: "trùng địa chỉ và diện tích gần bằng nhau",
   SOURCE_FLAGGED: "nguồn đánh dấu có thể đăng lại",
+  PROBABILISTIC_MATCH: "khớp xác suất cao theo địa chỉ, diện tích & mức giá (Fellegi-Sunter)",
+  VISUAL_DUPLICATE_PHOTO: "trùng ảnh phòng đã nén/đóng dấu lại (pHash 64-bit)",
+  VISUAL_AND_STRUCTURED_MATCH: "trùng cả ảnh phòng (pHash) và thông số cấu trúc (Fellegi-Sunter)",
 };
 
-export const boundsSourceLabels: Record<"COHORT" | "PROPORTIONAL", string> = {
+export const boundsSourceLabels: Record<"EMPIRICAL_BAYES" | "COMPONENT" | "COHORT" | "PROPORTIONAL", string> = {
+  EMPIRICAL_BAYES: "Ước lượng Empirical Bayes cùng phân khúc",
+  COMPONENT: "Mô hình thành phần EVN 5 bậc & phương tiện",
   COHORT: "Khoảng ước từ nhóm phòng đã lưu",
   PROPORTIONAL: "Khoảng ước theo tỷ lệ giá thuê",
 };

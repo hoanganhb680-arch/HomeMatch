@@ -27,6 +27,9 @@ test("shows progressive map pins and links the assessed shortlist to chat", asyn
     releaseCreation();
   }
   await created;
+  // Reset any Browse-First Catalog tile fetches so this assertion verifies strictly that the
+  // local Hanoi SVG Research Map preview makes zero external network requests.
+  externalRequests.length = 0;
   await page.getByRole("button", { name: "Xem thử tìm nhà", exact: true }).click();
 
   const map = page.getByRole("complementary", { name: "Bản đồ tìm nhà" });

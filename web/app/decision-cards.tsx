@@ -165,10 +165,30 @@ export function CostStackCard({
                 Rủi ro hớ tối đa: <strong>{formatCompactVnd(row.max_regret_vnd)}</strong>
               </span>
             )}
+            {row.smaa && (
+              <span className="subdued" title="Tỷ lệ kịch bản SMAA đa tiêu chí (10.000 mẫu Monte Carlo) mà phòng này đạt Hạng #1">
+                Xác suất Hạng #1: <strong>{row.smaa.rank1_acceptability_pct.toFixed(1)}%</strong>
+              </span>
+            )}
+            {row.smaa && row.smaa.over_cap_prob_pct > 0 && (
+              <span className="cost-risk-text" title="Xác suất tổng chi thực tế vượt trần ngân sách khi xét tương quan phụ phí">
+                Rủi ro vượt trần: <strong>{row.smaa.over_cap_prob_pct.toFixed(1)}%</strong>
+              </span>
+            )}
           </div>
         </div>
       ) : (
         <p className="subdued">Chưa đủ dữ kiện tiền thuê để dựng thanh dòng tiền.</p>
+      )}
+      {row.legal_alerts && row.legal_alerts.length > 0 && (
+        <div className="legal-risk-banner" role="alert">
+          {row.legal_alerts.map(alert => (
+            <p key={alert.code}>
+              <strong>Cảnh báo pháp lý giá điện ({alert.unit_vnd.toLocaleString("vi-VN")} đ/kWh):</strong>{" "}
+              {alert.summary} {alert.penalty_reference}
+            </p>
+          ))}
+        </div>
       )}
 
       <div className="cost-stack-foot">
@@ -196,11 +216,17 @@ export function QuestionAnswerRow({
   onRecord: (savedId: string, body: { field: string; value: number | boolean; source: AnswerSource; quote: string }) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [source, setSource] = useState<AnswerSource>("LANDLORD_REPLY");
   const [amount, setAmount] = useState("");
   const [boolVal, setBoolVal] = useState("true");
   const [quote, setQuote] = useState("");
+  const defaultInquiry = useMemo(
+    () => buildLandlordInquiryMessage(item.offer_title, offerQuestions.length ? offerQuestions : [item]) || item.question,
+    [item, offerQuestions],
+  );
+  const [draftMessage, setDraftMessage] = useState(defaultInquiry);
 
   const quickChips = useMemo(() => buildQuickChips(item.probe_bounds_vnd), [item.probe_bounds_vnd]);
 
@@ -224,9 +250,9 @@ export function QuestionAnswerRow({
     }
   }
 
-  function copyInquiry() {
-    const msg = buildLandlordInquiryMessage(item.offer_title, offerQuestions.length ? offerQuestions : [item]);
-    void navigator.clipboard?.writeText(msg || item.question);
+  function copyInquiry(text?: string) {
+    const msg = (text ?? defaultInquiry).trim() || item.question;
+    void navigator.clipboard?.writeText(msg);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
   }
@@ -254,8 +280,19 @@ export function QuestionAnswerRow({
           <strong>{item.offer_title} · {item.label}</strong>
         </div>
         <div className="voi-item-actions">
-          <button type="button" className="text-button" onClick={copyInquiry}>
+          <button type="button" className="text-button" onClick={() => copyInquiry()}>
             {copied ? "Đã chép tin nhắn ✓" : "Chép tin nhắn hỏi chủ nhà"}
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            aria-expanded={previewOpen}
+            onClick={() => {
+              if (!previewOpen) setDraftMessage(defaultInquiry);
+              setPreviewOpen(v => !v);
+            }}
+          >
+            {previewOpen ? "Ẩn duyệt HITL" : "Duyệt & sửa tin"}
           </button>
           <button type="button" className="button secondary" onClick={() => setOpen(v => !v)}>
             {open ? "Đóng" : "Ghi phản hồi"}
@@ -264,6 +301,33 @@ export function QuestionAnswerRow({
       </div>
       <p className="voi-question-text">{item.question}</p>
       <p className="subdued">{item.explanation}</p>
+      {previewOpen && (
+        <div className="hitl-preview-card" role="region" aria-label="Chốt duyệt tin nhắn hỏi chủ nhà (HITL)">
+          <div className="hitl-preview-head">
+            <span className="hitl-badge">HITL · Chốt duyệt trước khi gửi</span>
+            <button type="button" className="text-button" onClick={() => setDraftMessage(defaultInquiry)}>
+              Khôi phục mẫu
+            </button>
+          </div>
+          <label>
+            Nội dung tin nhắn gửi chủ nhà (có thể sửa trực tiếp)
+            <textarea
+              rows={3}
+              maxLength={2000}
+              value={draftMessage}
+              onChange={e => setDraftMessage(e.target.value)}
+            />
+          </label>
+          <div className="hitl-preview-foot">
+            <p className="hitl-safety-note">
+              Không chuyển khoản cọc trước khi xem phòng thực tế và xác minh chính chủ.
+            </p>
+            <button type="button" className="button primary" onClick={() => copyInquiry(draftMessage)}>
+              {copied ? "Đã chép tin đã duyệt ✓" : "Chép tin đã duyệt"}
+            </button>
+          </div>
+        </div>
+      )}
       {open && (
         <form className="voi-answer-form" onSubmit={submit}>
           {item.answer_kind === "VND" && quickChips.length > 0 && (

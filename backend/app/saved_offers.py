@@ -27,7 +27,8 @@ from pydantic import (
 from sqlalchemy import select
 
 from .chat import ChatError
-from .db import ResearchJob, SavedOffer, lock_account, uid
+from .cost_model import VehicleType
+from .db import ResearchJob, SavedOffer, lock_saved_offer, lock_search, uid
 from .decision_support import (
     DEFAULT_UNCERTAINTY_POLICY,
     AnswerSource,
@@ -38,9 +39,12 @@ from .decision_support import (
     analyze_decision,
     default_scenario_from_profile,
 )
+from .dedup_engine import score_record_pair
 from .domain import FIELD_POLICIES
+from .legal_tariffs import extract_metered_electricity_vnd
 from .listing_evidence import Lead
 from .listing_intake import parse_manual_listing_text
+from .multimodal_intake import MAX_MULTIMODAL_IMAGES, parse_multimodal_listing
 from .preferences import PreferenceService, fingerprint
 from .research_matching import assess_leads
 from .settings import Settings
@@ -157,6 +161,10 @@ class DecisionRequest(_Input):
     occupants: int | None = Field(default=None, ge=1, le=20)
     budget_cap_vnd: int | None = Field(default=None, ge=1, le=1_000_000_000)
     cost_scope: Literal["RENT_ONLY", "TOTAL_COST", "UNSPECIFIED"] | None = None
+    vehicle_type: VehicleType | None = None
+    vehicle_count: int | None = Field(default=None, ge=0, le=10)
+    max_commute_minutes: int | None = Field(default=None, ge=1, le=180)
+    criteria_weights: dict[str, float] | None = None
     offer_ids: list[UUID] | None = Field(default=None, max_length=50)
     simulated_fees: dict[str, SimulatedFees] = Field(default_factory=dict, max_length=50)
 
@@ -169,6 +177,33 @@ class ParseManualTextInput(_Input):
     @classmethod
     def validate_url(cls, value: HttpUrl | None):
         return _check_safe_url(value)
+
+
+class MultimodalImageInput(_Input):
+    filename: str = Field(default="image.png", min_length=1, max_length=120)
+    mime_type: Literal["image/png", "image/jpeg", "image/webp"] = "image/png"
+    data_base64: str = Field(min_length=8, max_length=6_000_000)
+    ocr_hint: str = Field(default="", max_length=4_000)
+    caption: str = Field(default="", max_length=1_000)
+
+
+class ParseMultimodalInput(_Input):
+    text: str = Field(default="", max_length=16_000)
+    url: HttpUrl | None = None
+    images: list[MultimodalImageInput] = Field(
+        default_factory=list, max_length=MAX_MULTIMODAL_IMAGES
+    )
+
+    @field_validator("url")
+    @classmethod
+    def validate_url(cls, value: HttpUrl | None):
+        return _check_safe_url(value)
+
+    @model_validator(mode="after")
+    def require_text_or_images(self):
+        if not self.text and not self.images:
+            raise ValueError("Provide text or at least one image.")
+        return self
 
 
 class RecordAnswerInput(_Input):
@@ -288,6 +323,7 @@ def _detect_duplicates(rows: list[SavedOffer]) -> dict[str, list[dict]]:
     for i, left in enumerate(active):
         for right in active[i + 1 :]:
             reason = None
+            extra: dict = {}
             if norm_urls[left.id] and norm_urls[left.id] == norm_urls[right.id]:
                 reason = "SAME_URL"
             elif (
@@ -303,12 +339,46 @@ def _detect_duplicates(rows: list[SavedOffer]) -> dict[str, list[dict]]:
                 and abs(left.floor_area_m2 - right.floor_area_m2) <= 1.0
             ):
                 reason = "SAME_ADDRESS_AND_AREA"
+            else:
+                scored = score_record_pair(
+                    {
+                        "id": left.id,
+                        "url": left.url,
+                        "address": left.address,
+                        "floor_area_m2": left.floor_area_m2,
+                        "rent_vnd": left.rent_vnd,
+                        "property_type": left.property_type,
+                        "image_phash": left.image_phash,
+                    },
+                    {
+                        "id": right.id,
+                        "url": right.url,
+                        "address": right.address,
+                        "floor_area_m2": right.floor_area_m2,
+                        "rent_vnd": right.rent_vnd,
+                        "property_type": right.property_type,
+                        "image_phash": right.image_phash,
+                    },
+                )
+                if scored["match_probability"] >= 0.85:
+                    reason = (
+                        "VISUAL_AND_STRUCTURED_MATCH"
+                        if scored["channel"] == "STRUCTURED_AND_VISUAL"
+                        else "VISUAL_DUPLICATE_PHOTO"
+                        if scored["channel"] == "VISUAL_PHASH"
+                        else "PROBABILISTIC_MATCH"
+                    )
+                    extra = {
+                        "match_probability": scored["match_probability"],
+                        "channel": scored["channel"],
+                        "waterfall_weights": scored["waterfall_weights"],
+                    }
             if reason:
                 warnings[left.id].append(
-                    {"saved_id": right.id, "title": right.title, "reason": reason}
+                    {"saved_id": right.id, "title": right.title, "reason": reason, **extra}
                 )
                 warnings[right.id].append(
-                    {"saved_id": left.id, "title": left.title, "reason": reason}
+                    {"saved_id": left.id, "title": left.title, "reason": reason, **extra}
                 )
     return warnings
 
@@ -457,8 +527,7 @@ class SavedOfferService:
             [search_id, body.model_dump(mode="json", exclude={"request_id"})]
         )
         with self.sessions.begin() as db:
-            lock_account(db, owner)
-            if self.preferences.owned_search(db, owner, search_id) is None:
+            if lock_search(db, owner, search_id) is None:
                 raise ChatError(403, "FORBIDDEN", "Bạn không có quyền truy cập đợt tìm nhà này.")
             if req_id:
                 replayed = db.scalar(
@@ -633,9 +702,8 @@ class SavedOfferService:
 
     def update(self, owner: str, saved_id: str, body: UpdateSavedOfferInput) -> dict:
         with self.sessions.begin() as db:
-            lock_account(db, owner)
-            row = db.get(SavedOffer, saved_id)
-            if row is None or row.owner_id != owner:
+            row = lock_saved_offer(db, owner, saved_id)
+            if row is None:
                 raise ChatError(404, "SAVED_OFFER_NOT_FOUND", "Không tìm thấy phòng đã lưu.")
             if row.origin != "MANUAL" and body.model_fields_set.intersection(_MANUAL_ONLY_FIELDS):
                 raise ChatError(
@@ -678,9 +746,8 @@ class SavedOfferService:
 
     def delete(self, owner: str, saved_id: str) -> dict:
         with self.sessions.begin() as db:
-            lock_account(db, owner)
-            row = db.get(SavedOffer, saved_id)
-            if row is None or row.owner_id != owner:
+            row = lock_saved_offer(db, owner, saved_id)
+            if row is None:
                 raise ChatError(404, "SAVED_OFFER_NOT_FOUND", "Không tìm thấy phòng đã lưu.")
             db.delete(row)
         return {"status": "DELETED", "id": saved_id}
@@ -695,6 +762,21 @@ class SavedOfferService:
                 continue
             row = by_id[item["id"]]
             snap = row.lead_snapshot or {}
+            raw_text = " ".join(
+                str(part)
+                for part in (
+                    snap.get("source_text"),
+                    snap.get("offer_excerpt"),
+                    snap.get("fee_coverage_quote"),
+                    row.note,
+                )
+                if part
+            )
+            elec_unit = (
+                snap.get("electricity_unit_vnd")
+                if isinstance(snap.get("electricity_unit_vnd"), int)
+                else extract_metered_electricity_vnd(raw_text)
+            )
             facts.append(
                 OfferFacts(
                     saved_id=row.id,
@@ -712,6 +794,23 @@ class SavedOfferService:
                     recorded_answers=_safe_answers(snap),
                     answer_history_depth=len(_safe_history(snap)),
                     availability=None if item["source_expired"] else snap.get("availability"),
+                    property_type=item.get("property_type"),
+                    electricity_unit_vnd=None if item["source_expired"] else elec_unit,
+                    commute_minutes=(
+                        snap.get("commute_minutes")
+                        if isinstance(snap.get("commute_minutes"), (int, float))
+                        else None
+                    ),
+                    soft_match_score=(
+                        snap.get("soft_match_score")
+                        if isinstance(snap.get("soft_match_score"), (int, float))
+                        else None
+                    ),
+                    trust_score=(
+                        snap.get("trust_score")
+                        if isinstance(snap.get("trust_score"), (int, float))
+                        else None
+                    ),
                 )
             )
         return facts
@@ -728,6 +827,22 @@ class SavedOfferService:
                 else base.budget_cap_vnd
             ),
             cost_scope=body.cost_scope if body.cost_scope is not None else base.cost_scope,
+            vehicle_type=(
+                body.vehicle_type if body.vehicle_type is not None else base.vehicle_type
+            ),
+            vehicle_count=(
+                body.vehicle_count if body.vehicle_count is not None else base.vehicle_count
+            ),
+            max_commute_minutes=(
+                body.max_commute_minutes
+                if body.max_commute_minutes is not None
+                else base.max_commute_minutes
+            ),
+            criteria_weights=(
+                body.criteria_weights
+                if body.criteria_weights is not None
+                else base.criteria_weights
+            ),
             simulated_fees=body.simulated_fees,
         )
 
@@ -806,9 +921,8 @@ class SavedOfferService:
 
     def record_answer(self, owner: str, saved_id: str, body: RecordAnswerInput) -> dict:
         with self.sessions.begin() as db:
-            lock_account(db, owner)
-            row = db.get(SavedOffer, saved_id)
-            if row is None or row.owner_id != owner:
+            row = lock_saved_offer(db, owner, saved_id)
+            if row is None:
                 raise ChatError(404, "SAVED_OFFER_NOT_FOUND", "Không tìm thấy phòng đã lưu.")
             self._ensure_answerable(row)
             search_id = row.search_id
@@ -869,9 +983,8 @@ class SavedOfferService:
 
     def undo_answer(self, owner: str, saved_id: str) -> dict:
         with self.sessions.begin() as db:
-            lock_account(db, owner)
-            row = db.get(SavedOffer, saved_id)
-            if row is None or row.owner_id != owner:
+            row = lock_saved_offer(db, owner, saved_id)
+            if row is None:
                 raise ChatError(404, "SAVED_OFFER_NOT_FOUND", "Không tìm thấy phòng đã lưu.")
             self._ensure_answerable(row)
             snap = dict(row.lead_snapshot) if isinstance(row.lead_snapshot, dict) else {}
@@ -948,6 +1061,17 @@ def mount_saved_offers(app: FastAPI, service: SavedOfferService, principal) -> N
     @app.post("/v1/saved-offers:parse-text", dependencies=[Depends(principal)])
     def parse_saved_offer_text(body: ParseManualTextInput):
         return parse_manual_listing_text(body.text, url=str(body.url) if body.url else None)
+
+    @app.post("/v1/saved-offers:parse-multimodal", dependencies=[Depends(principal)])
+    def parse_saved_offer_multimodal(body: ParseMultimodalInput):
+        try:
+            return parse_multimodal_listing(
+                text=body.text,
+                url=str(body.url) if body.url else None,
+                images=[img.model_dump() for img in body.images],
+            )
+        except ValueError as err:
+            raise ChatError(422, "INVALID_MULTIMODAL_INPUT", str(err)) from err
 
     @app.post("/v1/saved-offers/decision")
     def analyze_saved_offers(

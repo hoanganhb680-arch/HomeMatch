@@ -1,10 +1,16 @@
 import asyncio
 import logging
+import math
+import re
 import time
 from itertools import islice
+from typing import Literal
 
+from langgraph.store.memory import InMemoryStore
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 
+from .agents.guardrail_critic import detect_prompt_injection
 from .db import (
     Outbox,
     Privacy,
@@ -20,6 +26,114 @@ from .settings import Settings
 logger = logging.getLogger("homematch.memory")
 ACTIVE_DELETION = {"WAITING", "SUBMITTING", "DELETING", "NEEDS_RECONCILIATION", "FAILED"}
 ACTIVE_INGESTION = {"QUEUED", "DISPATCHING", "ACCEPTED", "UNKNOWN"}
+
+_EXTERNAL_AD_RE = re.compile(
+    r"(https?://\S+|zalo\s*[:.]|sđt\s*[:.]|lh\s*[:.]|liên\s*hệ\s*chính\s*chủ|"
+    r"cho\s*thuê\s*phòng.*điện\s*\d|địa\s*chỉ\s*:)",
+    re.IGNORECASE,
+)
+_PROVENANCE_TRUST = {
+    "user_verified": 1.0,
+    "inferred": 0.65,
+    "untrusted_external_excerpt": 0.0,
+}
+
+
+def classify_message_provenance(text: str, *, attached_listing: bool = False) -> str:
+    """Classify turn text provenance to prevent OWASP Agentic ASI06 memory poisoning."""
+    if attached_listing:
+        return "untrusted_external_excerpt"
+    injected, _ = detect_prompt_injection(text)
+    if injected:
+        return "untrusted_external_excerpt"
+    if len(text or "") >= 140 and _EXTERNAL_AD_RE.search(text or ""):
+        return "untrusted_external_excerpt"
+    return "user_verified"
+
+
+def rank_and_decay_facts(
+    facts: list[dict | str],
+    *,
+    now: float | None = None,
+    half_life_days: float = 30.0,
+    min_score: float = 0.25,
+    max_items: int = 5,
+) -> list[str]:
+    """Filter untrusted/injected facts and rank remaining memories by provenance * time-decay."""
+    ts = now if now is not None else time.time()
+    half_life_s = max(86_400.0, float(half_life_days) * 86_400.0)
+    scored: list[tuple[float, str]] = []
+    for raw in facts:
+        if isinstance(raw, str):
+            text = raw.strip()
+            provenance = "user_verified"
+            recorded_at = ts
+        elif isinstance(raw, dict):
+            text = str(raw.get("fact") or raw.get("text") or "").strip()
+            provenance = str(raw.get("provenance") or "inferred")
+            recorded_at = float(raw.get("recorded_at") or ts)
+        else:
+            continue
+        if not text:
+            continue
+        injected, _ = detect_prompt_injection(text)
+        if injected:
+            continue
+        trust = _PROVENANCE_TRUST.get(provenance, 0.5)
+        if trust <= 0.0:
+            continue
+        age_s = max(0.0, ts - recorded_at)
+        decay = math.pow(0.5, age_s / half_life_s)
+        score = trust * decay
+        if score >= min_score:
+            scored.append((score, text[:140]))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    return [text for _, text in scored[:max_items]]
+
+
+ReplyStyle = Literal["concise", "balanced", "detailed"]
+NegotiationTone = Literal["polite", "direct"]
+CommuteMode = Literal["WALK", "BICYCLE", "MOTORBIKE", "CAR"]
+
+
+class ProceduralProfile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reply_style: ReplyStyle = "balanced"
+    negotiation_tone: NegotiationTone = "polite"
+    preferred_commute_mode: CommuteMode | None = None
+    avoid_jargon: bool = False
+    updated_at: float = 0.0
+
+
+class ProceduralMemoryStore:
+    """Owner-isolated procedural memory backed by LangGraph BaseStore (InMemory or PostgresStore)."""
+
+    def __init__(self, store=None):
+        self._store = store if store is not None else InMemoryStore()
+
+    @staticmethod
+    def _ns(owner_id: str) -> tuple[str, str]:
+        return ("homematch_procedural", owner_id)
+
+    def get(self, owner_id: str) -> ProceduralProfile:
+        item = self._store.get(self._ns(owner_id), "preferences")
+        if item is None or not isinstance(item.value, dict):
+            return ProceduralProfile()
+        return ProceduralProfile.model_validate(item.value)
+
+    def update(self, owner_id: str, **changes) -> ProceduralProfile:
+        current = self.get(owner_id).model_dump()
+        for key, value in changes.items():
+            if value is not None:
+                current[key] = value
+        current["updated_at"] = time.time()
+        profile = ProceduralProfile.model_validate(current)
+        self._store.put(self._ns(owner_id), "preferences", profile.model_dump())
+        return profile
+
+    def clear(self, owner_id: str) -> None:
+        self._store.delete(self._ns(owner_id), "preferences")
 
 
 class IngestionRejected(RuntimeError):
@@ -171,8 +285,22 @@ class MemoryService:
             return public_deletion(privacy.deletion)
 
     def enqueue_turn(
-        self, db, owner, thread_id, user_message, assistant_message=None, *, accepted_revision
+        self,
+        db,
+        owner,
+        thread_id,
+        user_message,
+        assistant_message=None,
+        *,
+        accepted_revision,
+        untrusted_external: bool = False,
     ):
+        # OWASP Agentic ASI06: classify provenance & block untrusted external listing text.
+        provenance = classify_message_provenance(
+            user_message.text, attached_listing=untrusted_external
+        )
+        if provenance != "user_verified":
+            return
         privacy = db.get(Privacy, owner)
         if (
             not self.provider
@@ -191,7 +319,13 @@ class MemoryService:
                 owner_id=owner,
                 epoch=privacy.memory_epoch,
                 kind="ZEP_INGEST",
-                payload={"key": user_message.id, "thread_id": thread_id, "messages": messages},
+                payload={
+                    "key": user_message.id,
+                    "thread_id": thread_id,
+                    "provenance": provenance,
+                    "recorded_at": time.time(),
+                    "messages": messages,
+                },
             )
         )
 
@@ -236,8 +370,8 @@ class MemoryService:
             if remaining <= 0:
                 return []
             facts = self.provider.search(user, message_text[:1200], remaining)
-            # The chat adapter also applies its token budget before including these facts.
-            return [fact[:140] for fact in facts[:5]]
+            # Filter injected/untrusted facts and apply provenance * time-decay ranking (ASI06).
+            return rank_and_decay_facts(list(facts), max_items=5)
 
     def step(self) -> bool:
         if self.provider is None:
@@ -256,7 +390,7 @@ class MemoryService:
             if privacy.memory_provider != self.provider_name:
                 return False
             deletion = dict(privacy.deletion)
-            event = db.scalar(
+            event_query = (
                 select(Outbox)
                 .where(
                     Outbox.owner_id == owner,
@@ -266,6 +400,9 @@ class MemoryService:
                 .order_by(Outbox.id)
                 .limit(1)
             )
+            if db.bind is not None and db.bind.dialect.name == "postgresql":
+                event_query = event_query.with_for_update(skip_locked=True)
+            event = db.scalar(event_query)
         if event and event.state == "DISPATCHING":
             self._event(event.id, "UNKNOWN")
             event.state = "UNKNOWN"
